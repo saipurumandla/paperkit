@@ -30,5 +30,5 @@ if __name__ == '__main__':
     if args.every < 1:
         parser.error('--every must be 1 or more')
     os.makedirs(args.dir, exist_ok=True)
-    for path in split(args.input, args.dir):
+    for path in split(args.input, args.dir, args.every):
         print(path)
