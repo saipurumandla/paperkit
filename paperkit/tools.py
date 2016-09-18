@@ -1,0 +1,78 @@
+import os
+
+from PyPDF2 import PdfFileMerger, PdfFileReader, PdfFileWriter
+
+
+def parse_pages(text, total):
+    """Turn '1,4-6' into {1, 4, 5, 6}."""
+    pages = set()
+    for part in text.split(','):
+        first, dash, last = part.partition('-')
+        try:
+            first = int(first)
+            last = int(last) if dash else first
+        except ValueError:
+            raise ValueError('cant read pages "{}", use for example 1,4-6'.format(text))
+        if first > last:
+            raise ValueError('"{}" is backwards'.format(part.strip()))
+        if first < 1 or last > total:
+            raise ValueError('no page {}, the file has {}'.format(part.strip(), total))
+        pages.update(range(first, last + 1))
+    return pages
+
+
+def save(writer, output):
+    with open(output, 'wb') as f:
+        writer.write(f)
+
+
+def merge(inputs, output):
+    merger = PdfFileMerger()
+    for name in inputs:
+        merger.append(name)
+    merger.write(output)
+    merger.close()
+
+
+def split(name, outdir, every=1):
+    if every < 1:
+        raise ValueError('need at least 1 page in each file')
+    reader = PdfFileReader(name)
+    base = os.path.splitext(os.path.basename(name))[0]
+    total = reader.getNumPages()
+    os.makedirs(outdir, exist_ok=True)
+    files = []
+    for start in range(0, total, every):
+        writer = PdfFileWriter()
+        for i in range(start, min(start + every, total)):
+            writer.addPage(reader.getPage(i))
+        path = os.path.join(outdir, '{}-{}.pdf'.format(base, len(files) + 1))
+        save(writer, path)
+        files.append(path)
+    return files
+
+
+def rotate(name, output, angle, pages=None):
+    reader = PdfFileReader(name)
+    if pages:
+        wanted = parse_pages(pages, reader.getNumPages())
+    else:
+        wanted = range(1, reader.getNumPages() + 1)
+    writer = PdfFileWriter()
+    for number, page in enumerate(reader.pages, 1):
+        if number in wanted:
+            page.rotateClockwise(angle)
+        writer.addPage(page)
+    save(writer, output)
+
+
+def remove(name, output, pages):
+    reader = PdfFileReader(name)
+    unwanted = parse_pages(pages, reader.getNumPages())
+    writer = PdfFileWriter()
+    for number, page in enumerate(reader.pages, 1):
+        if number not in unwanted:
+            writer.addPage(page)
+    if writer.getNumPages() == 0:
+        raise ValueError('cant remove every page')
+    save(writer, output)
