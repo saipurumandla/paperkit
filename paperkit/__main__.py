@@ -52,6 +52,8 @@ def main():
         run(args)
     except ValueError as e:
         sys.exit('paperkit: {}'.format(e))
+    except FileNotFoundError as e:
+        sys.exit('paperkit: no file {}'.format(e.filename))
 
 
 if __name__ == '__main__':

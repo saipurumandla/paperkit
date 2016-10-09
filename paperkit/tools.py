@@ -21,23 +21,53 @@ def parse_pages(text, total):
     return pages
 
 
+def damaged(name):
+    return ValueError('cant read {}, the file is damaged'.format(os.path.basename(name)))
+
+
+def open_pdf(name):
+    with open(name, 'rb') as f:
+        if b'%PDF-' not in f.read(1024):
+            raise ValueError('{} is not a pdf file'.format(os.path.basename(name)))
+    try:
+        reader = PdfFileReader(name, strict=False)
+        if not reader.isEncrypted:
+            reader.getPage(0)
+    except Exception:
+        # pypdf2 can raise KeyError or TypeError too on a broken file
+        raise damaged(name)
+    if reader.isEncrypted:
+        raise ValueError('{} has a password'.format(os.path.basename(name)))
+    return reader
+
+
 def save(writer, output):
-    with open(output, 'wb') as f:
-        writer.write(f)
+    try:
+        with open(output, 'wb') as f:
+            writer.write(f)
+    except OSError:
+        raise
+    except Exception:
+        os.remove(output)
+        raise ValueError('cant save the result, a page is damaged')
 
 
 def merge(inputs, output):
     merger = PdfFileMerger()
     for name in inputs:
-        merger.append(name)
-    merger.write(output)
+        reader = open_pdf(name)
+        try:
+            merger.append(reader)
+        except Exception:
+            raise damaged(name)
+    save(merger, output)
     merger.close()
 
 
 def split(name, outdir, every=1):
     if every < 1:
         raise ValueError('need at least 1 page in each file')
-    reader = PdfFileReader(name)
+    reader = open_pdf(name)
     base = os.path.splitext(os.path.basename(name))[0]
     total = reader.getNumPages()
     os.makedirs(outdir, exist_ok=True)
@@ -53,7 +83,7 @@ def split(name, outdir, every=1):
 
 
 def rotate(name, output, angle, pages=None):
-    reader = PdfFileReader(name)
+    reader = open_pdf(name)
     if pages:
         wanted = parse_pages(pages, reader.getNumPages())
     else:
@@ -67,7 +97,7 @@ def rotate(name, output, angle, pages=None):
 
 
 def remove(name, output, pages):
-    reader = PdfFileReader(name)
+    reader = open_pdf(name)
     unwanted = parse_pages(pages, reader.getNumPages())
     writer = PdfFileWriter()
     for number, page in enumerate(reader.pages, 1):
