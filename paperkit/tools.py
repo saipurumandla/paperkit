@@ -41,6 +41,11 @@ def open_pdf(name):
     return reader
 
 
+def check_output(inputs, output):
+    if os.path.exists(output) and any(os.path.samefile(name, output) for name in inputs):
+        raise ValueError('{} is an input file, pick another name'.format(output))
+
+
 def save(writer, output):
     try:
         with open(output, 'wb') as f:
@@ -53,6 +58,7 @@ def save(writer, output):
 
 
 def merge(inputs, output):
+    check_output(inputs, output)
     merger = PdfFileMerger()
     for name in inputs:
         reader = open_pdf(name)
@@ -83,6 +89,7 @@ def split(name, outdir, every=1):
 
 
 def rotate(name, output, angle, pages=None):
+    check_output([name], output)
     reader = open_pdf(name)
     if pages:
         wanted = parse_pages(pages, reader.getNumPages())
@@ -97,6 +104,7 @@ def rotate(name, output, angle, pages=None):
 
 
 def remove(name, output, pages):
+    check_output([name], output)
     reader = open_pdf(name)
     unwanted = parse_pages(pages, reader.getNumPages())
     writer = PdfFileWriter()
