@@ -5,6 +5,7 @@ setup(
     version='1.0.0',
     description='Small tools for pdf files',
     packages=['paperkit'],
-    install_requires=['PyPDF2>=1.26.0'],
+    package_data={'paperkit': ['templates/*.html']},
+    install_requires=['Flask>=0.11.1', 'PyPDF2>=1.26.0'],
     entry_points={'console_scripts': ['paperkit = paperkit.__main__:main']},
 )

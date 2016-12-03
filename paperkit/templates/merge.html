@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Merge pdf files</title>
+</head>
+<body>
+  <h1>Merge pdf files</h1>
+  {% if error %}
+  <p><strong>{{ error }}</strong></p>
+  {% endif %}
+  <form method="post" enctype="multipart/form-data">
+    <p><input type="file" name="files" accept=".pdf" multiple></p>
+    <p>Files are joined by name, so 1.pdf comes before 2.pdf.</p>
+    <p><button>Merge files</button></p>
+  </form>
+</body>
+</html>
