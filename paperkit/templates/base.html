@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{% block title %}{% endblock %} - paperkit</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header><a href="/">paperkit</a></header>
+  <main>
+    <h1>{{ self.title() }}</h1>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

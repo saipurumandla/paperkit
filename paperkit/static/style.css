@@ -1,0 +1,36 @@
+body {
+  max-width: 600px;
+  margin: 30px auto;
+  font: 16px/1.5 "Helvetica Neue", Arial, sans-serif;
+  color: #222;
+}
+
+header a {
+  font-weight: bold;
+  color: #222;
+  text-decoration: none;
+}
+
+h1 {
+  font-size: 28px;
+}
+
+label {
+  display: block;
+  font-weight: bold;
+}
+
+button {
+  padding: 8px 16px;
+  font: inherit;
+  font-weight: bold;
+  color: #222;
+  background: #ffc93c;
+  border: 0;
+  cursor: pointer;
+}
+
+.error {
+  color: #b00020;
+  font-weight: bold;
+}
