@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block title %}Files are too big{% endblock %}
+{% block content %}
+<p class="error">All files together can have {{ limit }} MB.</p>
+<p><a href="{{ request.path }}">Try again with smaller files</a></p>
+{% endblock %}
