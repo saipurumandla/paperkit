@@ -2,9 +2,11 @@ import os
 import re
 import tempfile
 import uuid
+import zipfile
 from collections import OrderedDict
 
 from flask import Flask, render_template, request, send_file
+from werkzeug.utils import secure_filename
 
 from paperkit import tools
 
@@ -33,6 +35,20 @@ def save_uploads(folder):
     return files
 
 
+def make_zip(paths, output, upload_name):
+    base = secure_filename(os.path.splitext(upload_name)[0]) or 'file'
+    with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as z:
+        for number, path in enumerate(paths, 1):
+            z.write(path, '{}-{}{}'.format(base, number, os.path.splitext(path)[1]))
+
+
+def form_number(name):
+    try:
+        return int(request.form.get(name, ''))
+    except ValueError:
+        raise ValueError('{} must be a number'.format(name))
+
+
 def tool_page(template, work, least=1):
     if request.method == 'GET':
         return render_template(template)
@@ -43,7 +59,7 @@ def tool_page(template, work, least=1):
         if len(files) < least:
             raise ValueError('choose at least {} files'.format(least) if least > 1
                              else 'choose a file first')
-        output = work(list(files), folder)
+        output = work(files, folder)
     except ValueError as e:
         error = str(e)
         for path, name in files.items():
@@ -58,13 +74,29 @@ def too_big(e):
     return render_template('too_big.html', limit=limit), 413
 
 
-@app.route('/', methods=['GET', 'POST'])
+@app.route('/')
+def index():
+    return render_template('index.html')
+
+
+@app.route('/merge', methods=['GET', 'POST'])
 def merge():
-    def work(inputs, folder):
+    def work(files, folder):
         output = os.path.join(folder, 'merged.pdf')
-        tools.merge(inputs, output)
+        tools.merge(list(files), output)
         return output
     return tool_page('merge.html', work, least=2)
+
+
+@app.route('/split', methods=['GET', 'POST'])
+def split():
+    def work(files, folder):
+        path, name = list(files.items())[0]
+        parts = tools.split(path, os.path.join(folder, 'pages'), form_number('pages'))
+        output = os.path.join(folder, 'split.zip')
+        make_zip(parts, output, name)
+        return output
+    return tool_page('split.html', work)
 
 
 if __name__ == '__main__':
