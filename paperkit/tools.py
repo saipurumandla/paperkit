@@ -89,6 +89,8 @@ def split(name, outdir, every=1):
 
 
 def rotate(name, output, angle, pages=None):
+    if angle not in (90, 180, 270):
+        raise ValueError('angle must be 90, 180 or 270')
     check_output([name], output)
     reader = open_pdf(name)
     if pages:

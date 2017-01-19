@@ -1,0 +1,18 @@
+{% extends "tool.html" %}
+{% block title %}Rotate pages{% endblock %}
+{% block options %}
+<p>
+  <label for="angle">Turn</label>
+  <select name="angle" id="angle">
+    {% for angle, text in [('90', 'to the right'), ('270', 'to the left'), ('180', 'upside down')] %}
+    <option value="{{ angle }}" {% if request.form.angle == angle %}selected{% endif %}>{{ text }}</option>
+    {% endfor %}
+  </select>
+</p>
+<p>
+  <label for="pages">Only these pages</label>
+  <input type="text" name="pages" id="pages" placeholder="1,4-6" value="{{ request.form.pages }}">
+  <br>Leave empty to turn all pages.
+</p>
+{% endblock %}
+{% block button %}Rotate pages{% endblock %}

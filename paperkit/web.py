@@ -99,5 +99,23 @@ def split():
     return tool_page('split.html', work)
 
 
+@app.route('/rotate', methods=['GET', 'POST'])
+def rotate():
+    def work(files, folder):
+        output = os.path.join(folder, 'rotated.pdf')
+        tools.rotate(list(files)[0], output, form_number('angle'), request.form.get('pages'))
+        return output
+    return tool_page('rotate.html', work)
+
+
+@app.route('/remove', methods=['GET', 'POST'])
+def remove():
+    def work(files, folder):
+        output = os.path.join(folder, 'removed.pdf')
+        tools.remove(list(files)[0], output, request.form.get('pages', ''))
+        return output
+    return tool_page('remove.html', work)
+
+
 if __name__ == '__main__':
     app.run()
