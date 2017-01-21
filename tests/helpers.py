@@ -13,4 +13,4 @@ def make_pdf(path, widths):
 
 
 def widths(path):
-    return [int(page.mediaBox.getWidth()) for page in PdfFileReader(str(path)).pages]
+    return [int(page.mediaBox.getWidth()) for page in PdfFileReader(path).pages]

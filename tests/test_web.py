@@ -1,0 +1,97 @@
+import tempfile
+import zipfile
+from io import BytesIO
+
+import pytest
+from PyPDF2 import PdfFileReader
+
+from helpers import make_pdf, widths
+from paperkit import web
+
+
+@pytest.fixture
+def client(tmpdir, monkeypatch):
+    monkeypatch.setattr(tempfile, 'tempdir', str(tmpdir.mkdir('uploads')))
+    web.app.config['TESTING'] = True
+    return web.app.test_client()
+
+
+@pytest.fixture
+def three(tmpdir):
+    with open(make_pdf(tmpdir.join('three.pdf'), [101, 102, 103]), 'rb') as f:
+        return f.read()
+
+
+def send(client, url, files, **fields):
+    fields['files'] = [(BytesIO(data), name) for name, data in files]
+    return client.post(url, data=fields)
+
+
+@pytest.mark.parametrize('url', ['/', '/merge', '/split', '/rotate', '/remove'])
+def test_pages_open(client, url):
+    assert client.get(url).status_code == 200
+
+
+def test_merge_sorts_by_number_in_name(client, tmpdir, three):
+    with open(make_pdf(tmpdir.join('one.pdf'), [201]), 'rb') as f:
+        one = f.read()
+    r = send(client, '/merge', [('scan10.pdf', three), ('scan2.pdf', one)])
+    assert r.status_code == 200
+    assert 'merged.pdf' in r.headers['Content-Disposition']
+    assert widths(BytesIO(r.data)) == [201, 101, 102, 103]
+
+
+def test_merge_one_file(client, three):
+    r = send(client, '/merge', [('a.pdf', three)])
+    assert r.status_code == 400
+    assert b'at least 2 files' in r.data
+
+
+def test_split_gives_zip(client, three):
+    r = send(client, '/split', [('../bills.pdf', three)], pages='2')
+    z = zipfile.ZipFile(BytesIO(r.data))
+    assert z.namelist() == ['bills-1.pdf', 'bills-2.pdf']
+    assert widths(BytesIO(z.read('bills-2.pdf'))) == [103]
+
+
+def test_rotate(client, three):
+    r = send(client, '/rotate', [('a.pdf', three)], angle='90', pages='2')
+    pages = PdfFileReader(BytesIO(r.data)).pages
+    assert [p.get('/Rotate', 0) for p in pages] == [0, 90, 0]
+
+
+def test_remove(client, three):
+    r = send(client, '/remove', [('a.pdf', three)], pages='1-2')
+    assert widths(BytesIO(r.data)) == [103]
+
+
+@pytest.mark.parametrize('url,fields', [
+    ('/split', {'pages': '0'}),
+    ('/split', {'pages': 'two'}),
+    ('/rotate', {'angle': '45'}),
+    ('/rotate', {}),
+    ('/remove', {'pages': ''}),
+    ('/remove', {'pages': '9'}),
+])
+def test_wrong_options(client, three, url, fields):
+    r = send(client, url, [('a.pdf', three)], **fields)
+    assert r.status_code == 400
+    assert b'class="error"' in r.data
+
+
+def test_no_file(client):
+    assert client.post('/split', data={'pages': '1'}).status_code == 400
+
+
+def test_error_shows_name_of_user(client, three):
+    r = send(client, '/remove', [('<b>photo.pdf', b'\xff\xd8\xff')], pages='1')
+    assert r.status_code == 400
+    assert b'&lt;b&gt;photo.pdf is not a pdf file' in r.data
+    r = send(client, '/remove', [('half.pdf', three[:400])], pages='1')
+    assert b'half.pdf, the file is damaged' in r.data
+
+
+def test_too_big(client, three, monkeypatch):
+    monkeypatch.setitem(web.app.config, 'MAX_CONTENT_LENGTH', 1000)
+    r = send(client, '/split', [('a.pdf', three)], pages='1')
+    assert r.status_code == 413
