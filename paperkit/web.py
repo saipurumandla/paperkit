@@ -14,22 +14,30 @@ app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024
 
 
+def is_pdf(start):
+    return b'%PDF-' in start
+
+
+def is_image(start):
+    return start.startswith((b'\xff\xd8\xff', b'\x89PNG\r\n'))
+
+
 def by_name(upload):
     # so 2.pdf comes before 10.pdf
     return [int(part) if part.isdigit() else part
             for part in re.split(r'(\d+)', upload.filename.lower())]
 
 
-def save_uploads(folder):
+def save_uploads(folder, check, kind):
     """Returns path on our disk -> file name from the user."""
     files = OrderedDict()
     uploads = [u for u in request.files.getlist('files') if u.filename]
     for upload in sorted(uploads, key=by_name):
         start = upload.read(1024)
         upload.seek(0)
-        if b'%PDF-' not in start:
-            raise ValueError('{} is not a pdf file'.format(upload.filename))
-        path = os.path.join(folder, uuid.uuid4().hex + '.pdf')
+        if not check(start):
+            raise ValueError('{} is not a {}'.format(upload.filename, kind))
+        path = os.path.join(folder, uuid.uuid4().hex)
         upload.save(path)
         files[path] = upload.filename
     return files
@@ -49,13 +57,13 @@ def form_number(name):
         raise ValueError('{} must be a number'.format(name))
 
 
-def tool_page(template, work, least=1):
+def tool_page(template, work, least=1, check=is_pdf, kind='pdf file'):
     if request.method == 'GET':
         return render_template(template)
     folder = tempfile.mkdtemp(prefix='paperkit-')
     files = {}
     try:
-        files = save_uploads(folder)
+        files = save_uploads(folder, check, kind)
         if len(files) < least:
             raise ValueError('choose at least {} files'.format(least) if least > 1
                              else 'choose a file first')
@@ -115,6 +123,15 @@ def remove():
         tools.remove(list(files)[0], output, request.form.get('pages', ''))
         return output
     return tool_page('remove.html', work)
+
+
+@app.route('/images-to-pdf', methods=['GET', 'POST'])
+def images_to_pdf():
+    def work(files, folder):
+        output = os.path.join(folder, 'images.pdf')
+        tools.images_to_pdf(list(files), output)
+        return output
+    return tool_page('images_to_pdf.html', work, check=is_image, kind='jpg or png image')
 
 
 if __name__ == '__main__':

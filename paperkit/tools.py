@@ -1,6 +1,11 @@
 import os
+from io import BytesIO
 
+from PIL import Image
 from PyPDF2 import PdfFileMerger, PdfFileReader, PdfFileWriter
+
+MAX_PIXELS = 60 * 1000 * 1000
+TURNS = {3: Image.ROTATE_180, 6: Image.ROTATE_270, 8: Image.ROTATE_90}
 
 
 def parse_pages(text, total):
@@ -116,3 +121,44 @@ def remove(name, output, pages):
     if writer.getNumPages() == 0:
         raise ValueError('cant remove every page')
     save(writer, output)
+
+
+def exif_turn(image):
+    # phones save the photo lying and only write orientation in exif
+    try:
+        return TURNS.get(image._getexif()[274])
+    except Exception:
+        return None
+
+
+def open_image(name):
+    """Opens a photo the right way up, without transparent parts."""
+    try:
+        image = Image.open(name)
+        too_big = image.width * image.height > MAX_PIXELS
+        if not too_big:
+            image.load()
+    except Exception:
+        raise damaged(name)
+    if too_big:
+        raise ValueError('{} has too many pixels'.format(os.path.basename(name)))
+    turn = exif_turn(image)
+    if turn is not None:
+        image = image.transpose(turn)
+    if image.mode in ('RGBA', 'LA', 'P'):
+        image = image.convert('RGBA')
+        paper = Image.new('RGB', image.size, 'white')
+        paper.paste(image, mask=image.split()[3])
+        return paper
+    return image.convert('RGB')
+
+
+def images_to_pdf(inputs, output):
+    check_output(inputs, output)
+    merger = PdfFileMerger()
+    for name in inputs:
+        page = BytesIO()
+        open_image(name).save(page, 'PDF', resolution=150, quality=90)
+        merger.append(page)
+    save(merger, output)
+    merger.close()

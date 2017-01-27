@@ -3,6 +3,7 @@ import zipfile
 from io import BytesIO
 
 import pytest
+from PIL import Image
 from PyPDF2 import PdfFileReader
 
 from helpers import make_pdf, widths
@@ -27,7 +28,7 @@ def send(client, url, files, **fields):
     return client.post(url, data=fields)
 
 
-@pytest.mark.parametrize('url', ['/', '/merge', '/split', '/rotate', '/remove'])
+@pytest.mark.parametrize('url', ['/', '/merge', '/split', '/rotate', '/remove', '/images-to-pdf'])
 def test_pages_open(client, url):
     assert client.get(url).status_code == 200
 
@@ -63,6 +64,15 @@ def test_rotate(client, three):
 def test_remove(client, three):
     r = send(client, '/remove', [('a.pdf', three)], pages='1-2')
     assert widths(BytesIO(r.data)) == [103]
+
+
+def test_images_to_pdf(client, three):
+    image = BytesIO()
+    Image.new('RGB', (150, 300)).save(image, 'JPEG')
+    r = send(client, '/images-to-pdf', [('a.jpg', image.getvalue())])
+    assert widths(BytesIO(r.data)) == [72]
+    r = send(client, '/images-to-pdf', [('a.jpg', three)])
+    assert b'a.jpg is not a jpg or png image' in r.data
 
 
 @pytest.mark.parametrize('url,fields', [
