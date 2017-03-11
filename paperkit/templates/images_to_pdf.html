@@ -4,6 +4,14 @@
 {% block accept %}.jpg,.jpeg,.png{% endblock %}
 {% block multiple %}multiple{% endblock %}
 {% block options %}
+<p>
+  <label for="paper">Paper</label>
+  <select name="paper" id="paper">
+    {% for paper, text in [('a4', 'A4'), ('letter', 'US letter'), ('', 'same size as the image')] %}
+    <option value="{{ paper }}" {% if request.form.paper == paper %}selected{% endif %}>{{ text }}</option>
+    {% endfor %}
+  </select>
+</p>
 <p>Every image gets its own page, sorted by name.</p>
 {% endblock %}
 {% block button %}Make pdf{% endblock %}

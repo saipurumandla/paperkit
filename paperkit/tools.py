@@ -3,7 +3,10 @@ from io import BytesIO
 
 from PIL import Image
 from PyPDF2 import PdfFileMerger, PdfFileReader, PdfFileWriter
+from PyPDF2.pdf import PageObject
 
+PAPERS = {'a4': (595, 842), 'letter': (612, 792)}
+MARGIN = 20
 MAX_PIXELS = 60 * 1000 * 1000
 TURNS = {3: Image.ROTATE_180, 6: Image.ROTATE_270, 8: Image.ROTATE_90}
 
@@ -153,12 +156,28 @@ def open_image(name):
     return image.convert('RGB')
 
 
-def images_to_pdf(inputs, output):
+def put_on_paper(image_page, paper):
+    width, height = PAPERS[paper]
+    image_width = float(image_page.mediaBox.getWidth())
+    image_height = float(image_page.mediaBox.getHeight())
+    if image_width > image_height:
+        width, height = height, width
+    scale = min((width - 2 * MARGIN) / image_width, (height - 2 * MARGIN) / image_height)
+    page = PageObject.createBlankPage(None, width, height)
+    page.mergeScaledTranslatedPage(image_page, scale,
+                                   (width - image_width * scale) / 2,
+                                   (height - image_height * scale) / 2)
+    return page
+
+
+def images_to_pdf(inputs, output, paper=None):
+    if paper and paper not in PAPERS:
+        raise ValueError('paper must be a4 or letter')
     check_output(inputs, output)
-    merger = PdfFileMerger()
+    writer = PdfFileWriter()
     for name in inputs:
-        page = BytesIO()
-        open_image(name).save(page, 'PDF', resolution=150, quality=90)
-        merger.append(page)
-    save(merger, output)
-    merger.close()
+        data = BytesIO()
+        open_image(name).save(data, 'PDF', resolution=150, quality=90)
+        page = PdfFileReader(data).getPage(0)
+        writer.addPage(put_on_paper(page, paper) if paper else page)
+    save(writer, output)

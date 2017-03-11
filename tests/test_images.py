@@ -23,6 +23,21 @@ def test_every_image_gets_a_page(tmpdir):
     assert sizes(out) == [(144, 288), (72, 36)]
 
 
+def test_paper_follows_the_image(tmpdir):
+    tall = make_image(tmpdir.join('a.jpg'), (300, 600))
+    wide = make_image(tmpdir.join('b.jpg'), (3000, 600))
+    out = str(tmpdir.join('out.pdf'))
+    tools.images_to_pdf([tall, wide], out, 'a4')
+    assert sizes(out) == [(595, 842), (842, 595)]
+    tools.images_to_pdf([tall], out, 'letter')
+    assert sizes(out) == [(612, 792)]
+
+
+def test_unknown_paper(tmpdir):
+    with pytest.raises(ValueError):
+        tools.images_to_pdf([], str(tmpdir.join('out.pdf')), 'a3')
+
+
 def test_transparent_is_white(tmpdir):
     name = make_image(tmpdir.join('a.png'), (5, 5), 'RGBA', (0, 0, 0, 0))
     assert tools.open_image(name).getpixel((0, 0)) == (255, 255, 255)

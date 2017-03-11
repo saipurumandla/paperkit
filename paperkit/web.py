@@ -129,7 +129,7 @@ def remove():
 def images_to_pdf():
     def work(files, folder):
         output = os.path.join(folder, 'images.pdf')
-        tools.images_to_pdf(list(files), output)
+        tools.images_to_pdf(list(files), output, request.form.get('paper'))
         return output
     return tool_page('images_to_pdf.html', work, check=is_image, kind='jpg or png image')
 
