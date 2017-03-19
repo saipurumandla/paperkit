@@ -134,5 +134,16 @@ def images_to_pdf():
     return tool_page('images_to_pdf.html', work, check=is_image, kind='jpg or png image')
 
 
+@app.route('/extract-images', methods=['GET', 'POST'])
+def extract_images():
+    def work(files, folder):
+        path, name = list(files.items())[0]
+        images = tools.extract_images(path, os.path.join(folder, 'images'))
+        output = os.path.join(folder, 'images.zip')
+        make_zip(images, output, name)
+        return output
+    return tool_page('extract_images.html', work)
+
+
 if __name__ == '__main__':
     app.run()

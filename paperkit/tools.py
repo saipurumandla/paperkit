@@ -1,4 +1,5 @@
 import os
+import subprocess
 from io import BytesIO
 
 from PIL import Image
@@ -8,6 +9,7 @@ from PyPDF2.pdf import PageObject
 PAPERS = {'a4': (595, 842), 'letter': (612, 792)}
 MARGIN = 20
 MAX_PIXELS = 60 * 1000 * 1000
+PROGRAM_SECONDS = 60
 TURNS = {3: Image.ROTATE_180, 6: Image.ROTATE_270, 8: Image.ROTATE_90}
 
 
@@ -63,6 +65,20 @@ def save(writer, output):
     except Exception:
         os.remove(output)
         raise ValueError('cant save the result, a page is damaged')
+
+
+def run_program(args, name):
+    """Run an external program on an uploaded file."""
+    try:
+        subprocess.check_call(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL, timeout=PROGRAM_SECONDS)
+    except FileNotFoundError:
+        raise ValueError('{} is not installed on this server'.format(args[0]))
+    except subprocess.TimeoutExpired:
+        raise ValueError('{} takes too long, try a smaller file'.format(os.path.basename(name)))
+    except subprocess.CalledProcessError:
+        open_pdf(name)
+        raise damaged(name)
 
 
 def merge(inputs, output):
@@ -181,3 +197,12 @@ def images_to_pdf(inputs, output, paper=None):
         page = PdfFileReader(data).getPage(0)
         writer.addPage(put_on_paper(page, paper) if paper else page)
     save(writer, output)
+
+
+def extract_images(name, outdir):
+    os.makedirs(outdir, exist_ok=True)
+    run_program(['pdfimages', '-j', '-png', name, os.path.join(outdir, 'image')], name)
+    files = [os.path.join(outdir, f) for f in sorted(os.listdir(outdir))]
+    if not files:
+        raise ValueError('no images in {}'.format(os.path.basename(name)))
+    return files
