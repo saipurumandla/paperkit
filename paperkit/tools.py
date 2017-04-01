@@ -206,3 +206,18 @@ def extract_images(name, outdir):
     if not files:
         raise ValueError('no images in {}'.format(os.path.basename(name)))
     return files
+
+
+def compress(name, output):
+    check_output([name], output)
+    pages = open_pdf(name).getNumPages()
+    with open(name, 'rb') as f:
+        # ghostscript runs anything else as a postscript program
+        if f.read(5) != b'%PDF-':
+            raise damaged(name)
+    run_program(['gs', '-q', '-dSAFER', '-dBATCH', '-dNOPAUSE', '-sDEVICE=pdfwrite',
+                 '-dPDFSETTINGS=/ebook', '-sOutputFile=' + output, name], name)
+    if open_pdf(output).getNumPages() != pages:
+        raise damaged(name)
+    if os.path.getsize(output) >= os.path.getsize(name):
+        raise ValueError('{} is already small, nothing to win'.format(os.path.basename(name)))

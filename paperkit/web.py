@@ -145,5 +145,14 @@ def extract_images():
     return tool_page('extract_images.html', work)
 
 
+@app.route('/compress', methods=['GET', 'POST'])
+def compress():
+    def work(files, folder):
+        output = os.path.join(folder, 'compressed.pdf')
+        tools.compress(list(files)[0], output)
+        return output
+    return tool_page('compress.html', work)
+
+
 if __name__ == '__main__':
     app.run()
