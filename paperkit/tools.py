@@ -10,6 +10,7 @@ PAPERS = {'a4': (595, 842), 'letter': (612, 792)}
 MARGIN = 20
 MAX_PIXELS = 60 * 1000 * 1000
 PROGRAM_SECONDS = 60
+LEVELS = {'light': '/printer', 'normal': '/ebook', 'strong': '/screen'}
 TURNS = {3: Image.ROTATE_180, 6: Image.ROTATE_270, 8: Image.ROTATE_90}
 
 
@@ -208,7 +209,9 @@ def extract_images(name, outdir):
     return files
 
 
-def compress(name, output):
+def compress(name, output, level='normal'):
+    if level not in LEVELS:
+        raise ValueError('level must be light, normal or strong')
     check_output([name], output)
     pages = open_pdf(name).getNumPages()
     with open(name, 'rb') as f:
@@ -216,8 +219,8 @@ def compress(name, output):
         if f.read(5) != b'%PDF-':
             raise damaged(name)
     run_program(['gs', '-q', '-dSAFER', '-dBATCH', '-dNOPAUSE', '-sDEVICE=pdfwrite',
-                 '-dPDFSETTINGS=/ebook', '-sOutputFile=' + output, name], name)
+                 '-dPDFSETTINGS=' + LEVELS[level], '-sOutputFile=' + output, name], name)
     if open_pdf(output).getNumPages() != pages:
         raise damaged(name)
     if os.path.getsize(output) >= os.path.getsize(name):
-        raise ValueError('{} is already small, nothing to win'.format(os.path.basename(name)))
+        raise ValueError('{} does not get smaller with this'.format(os.path.basename(name)))

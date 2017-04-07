@@ -1,6 +1,17 @@
 {% extends "tool.html" %}
 {% block title %}Compress a pdf{% endblock %}
 {% block options %}
-<p>Images get fewer pixels, text stays sharp. Big scans can take a minute.</p>
+<fieldset>
+  <legend>How much</legend>
+  {% for level, text in [('light', 'Light, still good for printing'),
+                         ('normal', 'Normal, good on a screen'),
+                         ('strong', 'Strong, small text in scans can get hard to read')] %}
+  <label class="choice">
+    <input type="radio" name="level" value="{{ level }}" {% if request.form.get('level', 'normal') == level %}checked{% endif %}>
+    {{ text }}
+  </label>
+  {% endfor %}
+</fieldset>
+<p>Big scans can take a minute.</p>
 {% endblock %}
 {% block button %}Compress file{% endblock %}

@@ -28,11 +28,26 @@ def test_scan_gets_smaller(tmpdir, scan):
 
 
 @needs_gs
+def test_stronger_level_is_smaller(tmpdir, scan):
+    sizes = []
+    for level in ['light', 'normal', 'strong']:
+        out = str(tmpdir.join(level + '.pdf'))
+        tools.compress(scan, out, level)
+        sizes.append(os.path.getsize(out))
+    assert sizes[0] > sizes[1] > sizes[2]
+
+
+def test_unknown_level(tmpdir, scan):
+    with pytest.raises(ValueError):
+        tools.compress(scan, str(tmpdir.join('out.pdf')), 'extreme')
+
+
+@needs_gs
 def test_already_small(tmpdir):
     pdf = make_pdf(tmpdir.join('a.pdf'), [101])
     with pytest.raises(ValueError) as e:
         tools.compress(pdf, str(tmpdir.join('out.pdf')))
-    assert 'already small' in str(e.value)
+    assert 'not get smaller' in str(e.value)
 
 
 def test_postscript_with_pdf_inside(tmpdir):

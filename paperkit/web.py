@@ -149,7 +149,7 @@ def extract_images():
 def compress():
     def work(files, folder):
         output = os.path.join(folder, 'compressed.pdf')
-        tools.compress(list(files)[0], output)
+        tools.compress(list(files)[0], output, request.form.get('level', 'normal'))
         return output
     return tool_page('compress.html', work)
 

@@ -20,6 +20,21 @@ label {
   font-weight: bold;
 }
 
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+legend {
+  padding: 0;
+  font-weight: bold;
+}
+
+label.choice {
+  font-weight: normal;
+}
+
 button {
   padding: 8px 16px;
   font: inherit;
