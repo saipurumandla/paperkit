@@ -29,7 +29,7 @@ def send(client, url, files, **fields):
 
 
 @pytest.mark.parametrize('url', ['/', '/merge', '/split', '/rotate', '/remove', '/images-to-pdf',
-                                 '/extract-images', '/compress'])
+                                 '/extract-images', '/compress', '/password'])
 def test_pages_open(client, url):
     assert client.get(url).status_code == 200
 
@@ -83,11 +83,19 @@ def test_images_to_pdf(client, three):
     ('/rotate', {}),
     ('/remove', {'pages': ''}),
     ('/remove', {'pages': '9'}),
+    ('/password', {'password': 'blue7', 'repeat': 'blue8'}),
 ])
 def test_wrong_options(client, three, url, fields):
     r = send(client, url, [('a.pdf', three)], **fields)
     assert r.status_code == 400
     assert b'class="error"' in r.data
+
+
+def test_password_is_not_sent_back(client, three):
+    r = send(client, '/password', [('a.pdf', three)], password='blue7', repeat='blue8')
+    assert b'blue7' not in r.data
+    r = send(client, '/password', [('a.pdf', three)], password='blue7', repeat='blue7')
+    assert PdfFileReader(BytesIO(r.data)).isEncrypted
 
 
 def test_no_file(client):

@@ -154,5 +154,16 @@ def compress():
     return tool_page('compress.html', work)
 
 
+@app.route('/password', methods=['GET', 'POST'])
+def password():
+    def work(files, folder):
+        if request.form.get('password') != request.form.get('repeat'):
+            raise ValueError('the two passwords are not the same')
+        output = os.path.join(folder, 'locked.pdf')
+        tools.add_password(list(files)[0], output, request.form.get('password'))
+        return output
+    return tool_page('password.html', work)
+
+
 if __name__ == '__main__':
     app.run()

@@ -2,6 +2,9 @@ import os
 import subprocess
 from io import BytesIO
 
+import PyPDF2.generic
+import PyPDF2.utils
+from Crypto.Cipher import ARC4
 from PIL import Image
 from PyPDF2 import PdfFileMerger, PdfFileReader, PdfFileWriter
 from PyPDF2.pdf import PageObject
@@ -12,6 +15,16 @@ MAX_PIXELS = 60 * 1000 * 1000
 PROGRAM_SECONDS = 60
 LEVELS = {'light': '/printer', 'normal': '/ebook', 'strong': '/screen'}
 TURNS = {3: Image.ROTATE_180, 6: Image.ROTATE_270, 8: Image.ROTATE_90}
+
+
+def fast_rc4(key, data):
+    key, data = [x.encode('latin-1') if isinstance(x, str) else bytes(x)
+                 for x in (key, data)]
+    return ARC4.new(key).encrypt(data)
+
+
+# the one in pypdf2 needs minutes for a scan
+PyPDF2.utils.RC4_encrypt = PyPDF2.generic.RC4_encrypt = fast_rc4
 
 
 def parse_pages(text, total):
@@ -224,3 +237,18 @@ def compress(name, output, level='normal'):
         raise damaged(name)
     if os.path.getsize(output) >= os.path.getsize(name):
         raise ValueError('{} does not get smaller with this'.format(os.path.basename(name)))
+
+
+def add_password(name, output, password):
+    if not password:
+        raise ValueError('type a password')
+    if len(password) > 32:
+        raise ValueError('pdf passwords have at most 32 characters')
+    if not all(' ' <= c <= '~' for c in password):
+        raise ValueError('use only english letters, numbers and signs in the password')
+    check_output([name], output)
+    writer = PdfFileWriter()
+    for page in open_pdf(name).pages:
+        writer.addPage(page)
+    writer.encrypt(password)
+    save(writer, output)
