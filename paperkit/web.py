@@ -165,5 +165,14 @@ def password():
     return tool_page('password.html', work)
 
 
+@app.route('/web-page', methods=['GET', 'POST'])
+def web_page():
+    def work(files, folder):
+        output = os.path.join(folder, 'page.pdf')
+        tools.web_page_to_pdf(request.form.get('url', ''), output)
+        return output
+    return tool_page('web_page.html', work, least=0)
+
+
 if __name__ == '__main__':
     app.run()

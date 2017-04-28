@@ -7,6 +7,6 @@ setup(
     packages=['paperkit'],
     package_data={'paperkit': ['templates/*.html', 'static/*']},
     install_requires=['Flask>=0.11.1', 'Pillow>=3.4.2', 'PyPDF2>=1.26.0',
-                      'pycryptodome>=3.4.3'],
+                      'WeasyPrint>=0.33', 'pycryptodome>=3.4.3'],
     entry_points={'console_scripts': ['paperkit = paperkit.__main__:main']},
 )

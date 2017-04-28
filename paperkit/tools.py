@@ -8,6 +8,9 @@ from Crypto.Cipher import ARC4
 from PIL import Image
 from PyPDF2 import PdfFileMerger, PdfFileReader, PdfFileWriter
 from PyPDF2.pdf import PageObject
+from weasyprint import HTML
+
+from paperkit.fetch import fetch
 
 PAPERS = {'a4': (595, 842), 'letter': (612, 792)}
 MARGIN = 20
@@ -252,3 +255,25 @@ def add_password(name, output, password):
         writer.addPage(page)
     writer.encrypt(password)
     save(writer, output)
+
+
+def web_page_to_pdf(url, output):
+    url = url.strip()
+    if '://' not in url:
+        url = 'http://' + url
+    try:
+        result = fetch(url)
+        content = result['string'] if 'string' in result else result['file_obj'].read()
+    except Exception:
+        raise ValueError('cant open {}'.format(url))
+    if result['mime_type'] not in ('text/html', 'application/xhtml+xml'):
+        raise ValueError('{} is not a web page'.format(url))
+    page = HTML(string=content, encoding=result['encoding'],
+                base_url=result['redirected_url'], url_fetcher=fetch)
+    try:
+        page.write_pdf(output)
+    except OSError:
+        raise
+    except Exception:
+        # weasyprint give up on some big pages with an assert
+        raise ValueError('cant make a pdf of {}, the page is too complex'.format(url))
