@@ -263,12 +263,11 @@ def web_page_to_pdf(url, output):
         url = 'http://' + url
     try:
         result = fetch(url)
-        content = result['string'] if 'string' in result else result['file_obj'].read()
     except Exception:
         raise ValueError('cant open {}'.format(url))
     if result['mime_type'] not in ('text/html', 'application/xhtml+xml'):
         raise ValueError('{} is not a web page'.format(url))
-    page = HTML(string=content, encoding=result['encoding'],
+    page = HTML(string=result['string'], encoding=result['encoding'],
                 base_url=result['redirected_url'], url_fetcher=fetch)
     try:
         page.write_pdf(output)

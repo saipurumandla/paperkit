@@ -8,7 +8,7 @@ from paperkit import fetch, tools
 
 
 @pytest.fixture
-def site(request):
+def site(request, monkeypatch):
     """Small web server, site.pages is path -> (type, body)."""
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -16,6 +16,10 @@ def site(request):
             if self.path not in server.pages:
                 return self.send_error(404)
             kind, body = server.pages[self.path]
+            if kind == 'redirect':
+                self.send_response(302)
+                self.send_header('Location', body)
+                return self.end_headers()
             self.send_response(200)
             self.send_header('Content-Type', kind)
             self.end_headers()
@@ -24,10 +28,13 @@ def site(request):
         def log_message(self, *args):
             pass
 
-    server = HTTPServer(('127.0.0.1', 0), Handler)
+    # only this one counts as public, 127.0.0.2 is the private neighbour
+    monkeypatch.setattr(fetch, 'is_public', lambda ip: ip == '127.0.0.1')
+    server = HTTPServer(('', 0), Handler)
     server.pages = {}
     server.asked = []
     server.url = 'http://127.0.0.1:{}'.format(server.server_port)
+    server.private = 'http://127.0.0.2:{}'.format(server.server_port)
     thread = threading.Thread(target=server.serve_forever)
     thread.start()
 
@@ -94,3 +101,74 @@ def test_svg_goes_through_our_fetch(tmpdir, site, monkeypatch):
 def test_fetch_refuses_files():
     with pytest.raises(ValueError):
         fetch.fetch_for_svg('file:///etc/hostname', 'image/*')
+
+
+@pytest.mark.parametrize('ip', [
+    '127.0.0.1', '10.1.2.3', '172.16.0.1', '192.168.1.1', '169.254.169.254', '100.64.0.1',
+    '0.0.0.0', '224.0.0.1', '::1', '::', 'fe80::1%eth0', 'fd00::1', 'ff02::1',
+    '::ffff:192.168.1.1', '::127.0.0.1', '64:ff9b::7f00:1', '2002:7f00:1::1',
+])
+def test_private_addresses(ip):
+    assert not fetch.is_public(ip)
+
+
+@pytest.mark.parametrize('ip', ['8.8.8.8', '93.184.216.34', '2001:4860:4860::8888'])
+def test_public_addresses(ip):
+    assert fetch.is_public(ip)
+
+
+@pytest.mark.parametrize('url', [
+    'http://localhost/', 'http://127.0.0.1:5000/', 'http://2130706433/', 'http://0x7f.1/',
+    'http://[::1]/', 'http://[::ffff:127.0.0.1]/', 'http://192.168.1.1/',
+    'https://169.254.169.254/latest/meta-data/',
+])
+def test_private_page_is_refused(tmpdir, monkeypatch, url):
+    def no_connection(*args):
+        raise AssertionError('it tried to connect')
+    monkeypatch.setattr(fetch.socket, 'create_connection', no_connection)
+    with pytest.raises(ValueError) as e:
+        fetch.fetch(url)
+    assert 'public' in str(e.value)
+
+
+def test_redirect_to_private(tmpdir, site):
+    site.pages = {
+        '/go': ('redirect', site.private + '/secret'),
+        '/file': ('redirect', 'file:///etc/hostname'),
+        '/ftp': ('redirect', 'ftp://127.0.0.2/secret'),
+        '/secret': ('text/html', 'secret'),
+    }
+    for path in ['/go', '/file', '/ftp']:
+        with pytest.raises(ValueError):
+            tools.web_page_to_pdf(site.url + path, str(tmpdir.join('out.pdf')))
+    assert '/secret' not in site.asked
+
+
+def test_redirect_to_public(tmpdir, site):
+    site.pages = {'/go': ('redirect', '/a'), '/a': ('text/html', 'hello')}
+    tools.web_page_to_pdf(site.url + '/go', str(tmpdir.join('out.pdf')))
+    assert site.asked == ['/go', '/a']
+
+
+def test_page_cant_load_private_parts(tmpdir, site):
+    bad = site.private
+    site.pages = {
+        '/': ('text/html',
+              '<link rel=stylesheet href={0}/1><style>@import "{0}/2"; '
+              'body {{ background: url({0}/3) }}</style><img src={0}/4>'
+              '<img src=a.svg><img src=go><object data={0}/6></object>'.format(bad)),
+        '/go': ('redirect', bad + '/5'),
+        '/a.svg': ('image/svg+xml',
+                   '<svg xmlns="http://www.w3.org/2000/svg" width="50" height="50" '
+                   'xmlns:xlink="http://www.w3.org/1999/xlink">'
+                   '<image xlink:href="{}/7" width="9" height="9"/></svg>'.format(bad)),
+    }
+    tools.web_page_to_pdf(site.url + '/', str(tmpdir.join('out.pdf')))
+    assert sorted(site.asked) == ['/', '/a.svg', '/go']
+
+
+def test_page_too_big(tmpdir, site, monkeypatch):
+    monkeypatch.setattr(fetch, 'MAX_BYTES', 10)
+    site.pages = {'/': ('text/html', 'hello world')}
+    with pytest.raises(ValueError):
+        tools.web_page_to_pdf(site.url + '/', str(tmpdir.join('out.pdf')))

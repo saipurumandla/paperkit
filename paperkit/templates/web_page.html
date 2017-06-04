@@ -5,6 +5,6 @@
   <label for="url">Address of the page</label>
   <input type="text" name="url" id="url" placeholder="https://" value="{{ request.form.url }}" required>
 </p>
-<p>Pages that need a login or javascript dont work.</p>
+<p>Only pages that everyone can open. A login or javascript does not work.</p>
 {% endblock %}
 {% block button %}Save as pdf{% endblock %}
