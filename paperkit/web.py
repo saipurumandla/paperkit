@@ -1,6 +1,9 @@
 import os
 import re
+import shutil
 import tempfile
+import threading
+import time
 import uuid
 import zipfile
 from collections import OrderedDict
@@ -12,6 +15,30 @@ from paperkit import tools
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024
+PREFIX = 'paperkit-'
+HOUR = 60 * 60
+
+
+def delete_old_files():
+    base = tempfile.gettempdir()
+    for name in os.listdir(base):
+        path = os.path.join(base, name)
+        try:
+            if name.startswith(PREFIX) and os.path.getmtime(path) < time.time() - HOUR:
+                shutil.rmtree(path)
+        except OSError as e:
+            app.logger.warning('cant delete %s: %s', path, e)
+
+
+def clean_forever():
+    while True:
+        delete_old_files()
+        time.sleep(HOUR)
+
+
+@app.before_first_request
+def start_cleaner():
+    threading.Thread(target=clean_forever, daemon=True).start()
 
 
 def is_pdf(start):
@@ -60,7 +87,7 @@ def form_number(name):
 def tool_page(template, work, least=1, check=is_pdf, kind='pdf file'):
     if request.method == 'GET':
         return render_template(template)
-    folder = tempfile.mkdtemp(prefix='paperkit-')
+    folder = tempfile.mkdtemp(prefix=PREFIX)
     files = {}
     try:
         files = save_uploads(folder, check, kind)

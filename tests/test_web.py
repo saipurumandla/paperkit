@@ -1,4 +1,6 @@
+import os
 import tempfile
+import time
 import zipfile
 from io import BytesIO
 
@@ -114,3 +116,14 @@ def test_too_big(client, three, monkeypatch):
     monkeypatch.setitem(web.app.config, 'MAX_CONTENT_LENGTH', 1000)
     r = send(client, '/split', [('a.pdf', three)], pages='1')
     assert r.status_code == 413
+
+
+def test_old_files_are_deleted(tmpdir, monkeypatch):
+    monkeypatch.setattr(tempfile, 'tempdir', str(tmpdir))
+    old_time = time.time() - 2 * web.HOUR
+    for name in ['paperkit-old', 'paperkit-new', 'other']:
+        tmpdir.mkdir(name).join('a.pdf').write('x')
+        if name != 'paperkit-new':
+            os.utime(str(tmpdir.join(name)), (old_time, old_time))
+    web.delete_old_files()
+    assert sorted(os.listdir(str(tmpdir))) == ['other', 'paperkit-new']
