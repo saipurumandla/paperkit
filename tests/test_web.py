@@ -1,3 +1,4 @@
+import json
 import os
 import tempfile
 import time
@@ -98,6 +99,15 @@ def test_password_is_not_sent_back(client, three):
     assert b'blue7' not in r.data
     r = send(client, '/password', [('a.pdf', three)], password='blue7', repeat='blue7')
     assert PdfFileReader(BytesIO(r.data)).isEncrypted
+
+
+def test_page_count(client, three):
+    r = send(client, '/page-count', [('a.pdf', three)])
+    assert json.loads(r.data.decode()) == {'pages': 3}
+    r = send(client, '/page-count', [('a.pdf', b'hello')])
+    assert r.status_code == 400
+    assert json.loads(r.data.decode()) == {'error': 'a.pdf is not a pdf file'}
+    assert os.listdir(tempfile.gettempdir()) == []
 
 
 def test_no_file(client):

@@ -20,6 +20,12 @@ label {
   font-weight: bold;
 }
 
+#chosen {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 fieldset {
   margin: 0;
   padding: 0;

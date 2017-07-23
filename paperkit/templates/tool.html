@@ -7,10 +7,12 @@
   {% block files %}
   <p>
     <label for="files">{% block label %}Pdf file{% endblock %}</label>
-    <input type="file" name="files" id="files" accept="{% block accept %}.pdf{% endblock %}" {% block multiple %}{% endblock %}>
+    <input type="file" name="files" id="files" accept="{% block accept %}.pdf{% endblock %}" {% block multiple %}{% endblock %} {% block count %}data-count{% endblock %}>
   </p>
+  <ul id="chosen" aria-live="polite"></ul>
   {% endblock %}
   {% block options %}{% endblock %}
-  <p><button>{% block button %}{% endblock %}</button></p>
+  <p><button {% block many %}{% endblock %}>{% block button %}{% endblock %}</button></p>
 </form>
+<script src="{{ url_for('static', filename='upload.js') }}"></script>
 {% endblock %}

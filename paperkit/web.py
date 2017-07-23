@@ -8,7 +8,7 @@ import uuid
 import zipfile
 from collections import OrderedDict
 
-from flask import Flask, render_template, request, send_file
+from flask import Flask, jsonify, render_template, request, send_file
 from werkzeug.utils import secure_filename
 
 from paperkit import tools
@@ -84,6 +84,13 @@ def form_number(name):
         raise ValueError('{} must be a number'.format(name))
 
 
+def user_message(error, files):
+    message = str(error)
+    for path, name in files.items():
+        message = message.replace(os.path.basename(path), name)
+    return message
+
+
 def tool_page(template, work, least=1, check=is_pdf, kind='pdf file'):
     if request.method == 'GET':
         return render_template(template)
@@ -96,10 +103,7 @@ def tool_page(template, work, least=1, check=is_pdf, kind='pdf file'):
                              else 'choose a file first')
         output = work(files, folder)
     except ValueError as e:
-        error = str(e)
-        for path, name in files.items():
-            error = error.replace(os.path.basename(path), name)
-        return render_template(template, error=error), 400
+        return render_template(template, error=user_message(e, files)), 400
     return send_file(output, as_attachment=True)
 
 
@@ -112,6 +116,19 @@ def too_big(e):
 @app.route('/')
 def index():
     return render_template('index.html')
+
+
+@app.route('/page-count', methods=['POST'])
+def page_count():
+    with tempfile.TemporaryDirectory(prefix=PREFIX) as folder:
+        files = {}
+        try:
+            files = save_uploads(folder, is_pdf, 'pdf file')
+            if len(files) != 1:
+                raise ValueError('send one file')
+            return jsonify(pages=tools.open_pdf(list(files)[0]).getNumPages())
+        except ValueError as e:
+            return jsonify(error=user_message(e, files)), 400
 
 
 @app.route('/merge', methods=['GET', 'POST'])
