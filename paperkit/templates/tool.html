@@ -1,18 +1,19 @@
 {% extends "base.html" %}
 {% block content %}
 {% if error %}
-<p class="error">{{ error }}</p>
+<p class="error" role="alert">{{ error }}</p>
 {% endif %}
 <form method="post" enctype="multipart/form-data">
   {% block files %}
-  <p>
-    <label for="files">{% block label %}Pdf file{% endblock %}</label>
+  <div class="files">
     <input type="file" name="files" id="files" accept="{% block accept %}.pdf{% endblock %}" {% block multiple %}{% endblock %} {% block count %}data-count{% endblock %}>
-  </p>
+    <label for="files"><strong>{% block label %}Choose a pdf file{% endblock %}</strong> or drop {% block it %}it{% endblock %} here</label>
+  </div>
   <ul id="chosen" aria-live="polite"></ul>
   {% endblock %}
   {% block options %}{% endblock %}
-  <p><button {% block many %}{% endblock %}>{% block button %}{% endblock %}</button></p>
+  <button {% block many %}{% endblock %}>{% block button %}{% endblock %}</button>
+  <p class="hint">The download starts when the file is ready.</p>
 </form>
 <script src="{{ url_for('static', filename='upload.js') }}"></script>
 {% endblock %}

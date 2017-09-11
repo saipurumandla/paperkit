@@ -1,10 +1,10 @@
 {% extends "tool.html" %}
 {% block title %}Split a pdf{% endblock %}
 {% block options %}
-<p>
+<div class="field">
   <label for="pages">Pages in each new file</label>
   <input type="number" name="pages" id="pages" min="1" value="{{ request.form.pages or 1 }}">
-</p>
-<p>You get a zip with all new files.</p>
+  <p class="hint">You get a zip with all new files.</p>
+</div>
 {% endblock %}
 {% block button %}Split file{% endblock %}

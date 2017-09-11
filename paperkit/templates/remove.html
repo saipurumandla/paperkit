@@ -1,9 +1,9 @@
 {% extends "tool.html" %}
 {% block title %}Remove pages{% endblock %}
 {% block options %}
-<p>
+<div class="field">
   <label for="pages">Pages to remove</label>
   <input type="text" name="pages" id="pages" placeholder="1,4-6" value="{{ request.form.pages }}" required>
-</p>
+</div>
 {% endblock %}
 {% block button %}Remove pages{% endblock %}

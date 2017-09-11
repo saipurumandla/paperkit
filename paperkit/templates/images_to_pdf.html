@@ -1,19 +1,20 @@
 {% extends "tool.html" %}
 {% block title %}Images to pdf{% endblock %}
-{% block label %}Photos or scans, jpg or png{% endblock %}
+{% block label %}Choose jpg or png images{% endblock %}
 {% block accept %}.jpg,.jpeg,.png{% endblock %}
 {% block multiple %}multiple{% endblock %}
 {% block options %}
-<p>
+<div class="field">
   <label for="paper">Paper</label>
   <select name="paper" id="paper">
     {% for paper, text in [('a4', 'A4'), ('letter', 'US letter'), ('', 'same size as the image')] %}
     <option value="{{ paper }}" {% if request.form.paper == paper %}selected{% endif %}>{{ text }}</option>
     {% endfor %}
   </select>
-</p>
-<p>Every image gets its own page, sorted by name.</p>
+  <p class="hint">Every image gets its own page, sorted by name.</p>
+</div>
 {% endblock %}
 {% block button %}Make pdf{% endblock %}
 {% block many %}data-many="Make pdf from {n} images"{% endblock %}
 {% block count %}{% endblock %}
+{% block it %}them{% endblock %}
