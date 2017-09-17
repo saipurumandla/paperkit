@@ -10,12 +10,12 @@ from PyPDF2 import PdfFileMerger, PdfFileReader, PdfFileWriter
 from PyPDF2.pdf import PageObject
 from weasyprint import HTML
 
+from paperkit import settings
 from paperkit.fetch import fetch
 
 PAPERS = {'a4': (595, 842), 'letter': (612, 792)}
 MARGIN = 20
 MAX_PIXELS = 60 * 1000 * 1000
-PROGRAM_SECONDS = 60
 LEVELS = {'light': '/printer', 'normal': '/ebook', 'strong': '/screen'}
 TURNS = {3: Image.ROTATE_180, 6: Image.ROTATE_270, 8: Image.ROTATE_90}
 
@@ -88,7 +88,7 @@ def run_program(args, name):
     """Run an external program on an uploaded file."""
     try:
         subprocess.check_call(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                              stderr=subprocess.DEVNULL, timeout=PROGRAM_SECONDS)
+                              stderr=subprocess.DEVNULL, timeout=settings.PROGRAM_SECONDS)
     except FileNotFoundError:
         raise ValueError('{} is not installed on this server'.format(args[0]))
     except subprocess.TimeoutExpired:

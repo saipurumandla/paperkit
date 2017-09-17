@@ -4,7 +4,7 @@ import pytest
 from PIL import Image
 
 from helpers import make_pdf
-from paperkit import tools
+from paperkit import settings, tools
 
 needs_pdfimages = pytest.mark.skipif(not shutil.which('pdfimages'),
                                      reason='pdfimages is not installed')
@@ -44,7 +44,7 @@ def test_program_is_missing(tmpdir):
 
 
 def test_program_too_slow(monkeypatch):
-    monkeypatch.setattr(tools, 'PROGRAM_SECONDS', 0.1)
+    monkeypatch.setattr(settings, 'PROGRAM_SECONDS', 0.1)
     with pytest.raises(ValueError) as e:
         tools.run_program(['sleep', '5'], 'a.pdf')
     assert 'too long' in str(e.value)

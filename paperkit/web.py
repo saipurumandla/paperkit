@@ -11,20 +11,20 @@ from collections import OrderedDict
 from flask import Flask, jsonify, render_template, request, send_file
 from werkzeug.utils import secure_filename
 
-from paperkit import tools
+from paperkit import settings, tools
 
 app = Flask(__name__)
-app.config['MAX_CONTENT_LENGTH'] = 100 * 1024 * 1024
+app.config['MAX_CONTENT_LENGTH'] = settings.MAX_MB * 1024 * 1024
 PREFIX = 'paperkit-'
 HOUR = 60 * 60
 
 
 def delete_old_files():
-    base = tempfile.gettempdir()
-    for name in os.listdir(base):
-        path = os.path.join(base, name)
+    oldest = time.time() - settings.KEEP_HOURS * HOUR
+    for name in os.listdir(settings.FOLDER):
+        path = os.path.join(settings.FOLDER, name)
         try:
-            if name.startswith(PREFIX) and os.path.getmtime(path) < time.time() - HOUR:
+            if name.startswith(PREFIX) and os.path.getmtime(path) < oldest:
                 shutil.rmtree(path)
         except OSError as e:
             app.logger.warning('cant delete %s: %s', path, e)
@@ -34,6 +34,11 @@ def clean_forever():
     while True:
         delete_old_files()
         time.sleep(HOUR)
+
+
+@app.context_processor
+def for_templates():
+    return {'keep_hours': settings.KEEP_HOURS}
 
 
 @app.before_first_request
@@ -94,7 +99,7 @@ def user_message(error, files):
 def tool_page(template, work, least=1, check=is_pdf, kind='pdf file'):
     if request.method == 'GET':
         return render_template(template)
-    folder = tempfile.mkdtemp(prefix=PREFIX)
+    folder = tempfile.mkdtemp(prefix=PREFIX, dir=settings.FOLDER)
     files = {}
     try:
         files = save_uploads(folder, check, kind)
@@ -109,8 +114,7 @@ def tool_page(template, work, least=1, check=is_pdf, kind='pdf file'):
 
 @app.errorhandler(413)
 def too_big(e):
-    limit = app.config['MAX_CONTENT_LENGTH'] // (1024 * 1024)
-    return render_template('too_big.html', limit=limit), 413
+    return render_template('too_big.html', limit=settings.MAX_MB), 413
 
 
 @app.route('/')
@@ -120,7 +124,7 @@ def index():
 
 @app.route('/page-count', methods=['POST'])
 def page_count():
-    with tempfile.TemporaryDirectory(prefix=PREFIX) as folder:
+    with tempfile.TemporaryDirectory(prefix=PREFIX, dir=settings.FOLDER) as folder:
         files = {}
         try:
             files = save_uploads(folder, is_pdf, 'pdf file')

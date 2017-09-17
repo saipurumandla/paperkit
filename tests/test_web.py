@@ -1,6 +1,5 @@
 import json
 import os
-import tempfile
 import time
 import zipfile
 from io import BytesIO
@@ -10,12 +9,12 @@ from PIL import Image
 from PyPDF2 import PdfFileReader
 
 from helpers import make_pdf, widths
-from paperkit import web
+from paperkit import settings, web
 
 
 @pytest.fixture
 def client(tmpdir, monkeypatch):
-    monkeypatch.setattr(tempfile, 'tempdir', str(tmpdir.mkdir('uploads')))
+    monkeypatch.setattr(settings, 'FOLDER', str(tmpdir.mkdir('uploads')))
     web.app.config['TESTING'] = True
     return web.app.test_client()
 
@@ -107,7 +106,7 @@ def test_page_count(client, three):
     r = send(client, '/page-count', [('a.pdf', b'hello')])
     assert r.status_code == 400
     assert json.loads(r.data.decode()) == {'error': 'a.pdf is not a pdf file'}
-    assert os.listdir(tempfile.gettempdir()) == []
+    assert os.listdir(settings.FOLDER) == []
 
 
 def test_no_file(client):
@@ -129,7 +128,7 @@ def test_too_big(client, three, monkeypatch):
 
 
 def test_old_files_are_deleted(tmpdir, monkeypatch):
-    monkeypatch.setattr(tempfile, 'tempdir', str(tmpdir))
+    monkeypatch.setattr(settings, 'FOLDER', str(tmpdir))
     old_time = time.time() - 2 * web.HOUR
     for name in ['paperkit-old', 'paperkit-new', 'other']:
         tmpdir.mkdir(name).join('a.pdf').write('x')

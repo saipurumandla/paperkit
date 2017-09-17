@@ -14,6 +14,6 @@
     <h1>{{ self.title() }}</h1>
     {% block content %}{% endblock %}
   </main>
-  <footer>Files are deleted from this server after one or two hours.</footer>
+  <footer>Files are deleted from this server after {{ keep_hours }} to {{ keep_hours + 1 }} hours.</footer>
 </body>
 </html>
