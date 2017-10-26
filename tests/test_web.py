@@ -125,6 +125,9 @@ def test_too_big(client, three, monkeypatch):
     monkeypatch.setitem(web.app.config, 'MAX_CONTENT_LENGTH', 1000)
     r = send(client, '/split', [('a.pdf', three)], pages='1')
     assert r.status_code == 413
+    r = client.get('/too-big')
+    assert r.status_code == 413
+    assert b'too big' in r.data
 
 
 def test_old_files_are_deleted(tmpdir, monkeypatch):

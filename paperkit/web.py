@@ -112,8 +112,9 @@ def tool_page(template, work, least=1, check=is_pdf, kind='pdf file'):
     return send_file(output, as_attachment=True)
 
 
+@app.route('/too-big')
 @app.errorhandler(413)
-def too_big(e):
+def too_big(e=None):
     return render_template('too_big.html', limit=settings.MAX_MB), 413
 
 

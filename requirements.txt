@@ -3,4 +3,5 @@ Flask==0.11.1
 Pillow==3.4.2
 PyPDF2==1.26.0
 WeasyPrint==0.33
+gunicorn==19.6.0
 pycryptodome==3.4.3
