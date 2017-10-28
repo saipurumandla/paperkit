@@ -1,38 +1,67 @@
 # paperkit
 
-Small command line tools for pdf files. Merge, split, rotate and remove pages.
+Small pdf tools for home. A web page for everybody in the house, and a command
+line for the simple things. Files stay on your own server.
+
+## Tools
+
+| Tool | What it does |
+|---|---|
+| Merge | join many files, sorted by name |
+| Split | one file into parts of n pages, as zip |
+| Rotate | all pages or only some |
+| Remove pages | for example 2,7-9 |
+| Images to pdf | jpg and png, on A4, US letter or same size |
+| Extract images | all images of a pdf, as zip |
+| Compress | three levels, for scans |
+| Add a password | RC4 with 128 bit, it stops curious people but not an expert |
+| Web page to pdf | public pages only, no javascript |
+
+Page numbers start with 1.
 
 ## Install
 
-Needs Python 3.5.
+Needs Python 3.5 and some system packages. On Debian or Ubuntu:
+
+    sudo apt-get install ghostscript poppler-utils libcairo2 libpango1.0-0 \
+        libgdk-pixbuf2.0-0 libffi-dev python3-dev
+    python3 -m venv env
+    env/bin/pip install cffi
+    env/bin/pip install -r requirements.txt
+
+Try it on your own computer:
+
+    FLASK_APP=paperkit.web env/bin/python -m flask run
+
+## Run on a server
+
+    env/bin/gunicorn -c deploy/gunicorn.conf.py paperkit.web:app
+
+`deploy/nginx.conf` is an example for nginx in front of it. There is no login, so
+keep it in your home network.
+
+## Settings
+
+All of them are environment variables.
+
+| Name | Default | |
+|---|---|---|
+| PAPERKIT_MAX_MB | 100 | size of one upload, nginx needs the same number |
+| PAPERKIT_KEEP_HOURS | 1 | older files are deleted, it checks every hour |
+| PAPERKIT_PROGRAM_SECONDS | 60 | time limit for Ghostscript and pdfimages |
+| PAPERKIT_FOLDER | /tmp | place for uploads and results |
+
+## Command line
 
     pip3 install --user .
-
-## Usage
-
-Merge, the order is the order you type:
-
     paperkit merge january.pdf february.pdf -o bills.pdf
-
-Split, one file for every page or for every 2 pages:
-
-    paperkit split bills.pdf -d pages
     paperkit split bills.pdf -d pages -n 2
-
-Rotate clockwise, all pages or only some:
-
-    paperkit rotate scan.pdf 90 -o fixed.pdf
     paperkit rotate scan.pdf 180 -p 1,4-6 -o fixed.pdf
-
-Remove pages:
-
     paperkit remove scan.pdf 2,7-9 -o short.pdf
 
-Page numbers start with 1. The input file is never changed.
-
-Files with a password dont work yet.
+The input file is never changed.
 
 ## Tests
 
     pip3 install -r requirements.txt -r requirements-dev.txt
-    python3 -m pytest
+    python3 -m pytest tests
