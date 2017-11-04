@@ -3,6 +3,7 @@ from PyPDF2 import PdfFileReader, PdfFileWriter
 
 from helpers import make_pdf
 from paperkit import tools
+from paperkit.tools import common
 
 
 @pytest.mark.parametrize('content', [b'', b'hello', b'\xff\xd8\xff\xe0 jpg'])
@@ -39,7 +40,7 @@ def test_pdf_with_password(tmpdir):
     writer.appendPagesFromReader(PdfFileReader(make_pdf(tmpdir.join('a.pdf'), [101])))
     writer.encrypt('secret')
     locked = str(tmpdir.join('locked.pdf'))
-    tools.save(writer, locked)
+    common.save(writer, locked)
     with pytest.raises(ValueError) as e:
         tools.open_pdf(locked)
     assert 'password' in str(e.value)

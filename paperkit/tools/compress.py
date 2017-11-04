@@ -1,0 +1,22 @@
+import os
+
+from paperkit.tools.common import check_output, damaged, open_pdf, run_program
+
+LEVELS = {'light': '/printer', 'normal': '/ebook', 'strong': '/screen'}
+
+
+def compress(name, output, level='normal'):
+    if level not in LEVELS:
+        raise ValueError('level must be light, normal or strong')
+    check_output([name], output)
+    pages = open_pdf(name).getNumPages()
+    with open(name, 'rb') as f:
+        # ghostscript runs anything else as a postscript program
+        if f.read(5) != b'%PDF-':
+            raise damaged(name)
+    run_program(['gs', '-q', '-dSAFER', '-dBATCH', '-dNOPAUSE', '-sDEVICE=pdfwrite',
+                 '-dPDFSETTINGS=' + LEVELS[level], '-sOutputFile=' + output, name], name)
+    if open_pdf(output).getNumPages() != pages:
+        raise damaged(name)
+    if os.path.getsize(output) >= os.path.getsize(name):
+        raise ValueError(f'{os.path.basename(name)} does not get smaller with this')

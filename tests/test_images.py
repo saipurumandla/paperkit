@@ -3,6 +3,7 @@ from PIL import Image
 from PyPDF2 import PdfFileReader
 
 from paperkit import tools
+from paperkit.tools import images
 
 
 def make_image(path, size, mode='RGB', color=None, **options):
@@ -40,7 +41,7 @@ def test_unknown_paper(tmpdir):
 
 def test_transparent_is_white(tmpdir):
     name = make_image(tmpdir.join('a.png'), (5, 5), 'RGBA', (0, 0, 0, 0))
-    assert tools.open_image(name).getpixel((0, 0)) == (255, 255, 255)
+    assert images.open_image(name).getpixel((0, 0)) == (255, 255, 255)
 
 
 def test_phone_photo_is_turned(tmpdir):
@@ -48,12 +49,12 @@ def test_phone_photo_is_turned(tmpdir):
     exif = (b'Exif\x00\x00MM\x00*\x00\x00\x00\x08\x00\x01'
             b'\x01\x12\x00\x03\x00\x00\x00\x01\x00\x06\x00\x00\x00\x00\x00\x00')
     name = make_image(tmpdir.join('a.jpg'), (40, 20), exif=exif)
-    assert tools.open_image(name).size == (20, 40)
+    assert images.open_image(name).size == (20, 40)
 
 
 def test_broken_exif_is_ignored(tmpdir):
     name = make_image(tmpdir.join('a.jpg'), (40, 20), exif=b'Exif\x00\x00garbage!!')
-    assert tools.open_image(name).size == (40, 20)
+    assert images.open_image(name).size == (40, 20)
 
 
 def test_broken_image(tmpdir):
@@ -68,6 +69,6 @@ def test_broken_image(tmpdir):
 
 
 def test_too_many_pixels(tmpdir, monkeypatch):
-    monkeypatch.setattr(tools, 'MAX_PIXELS', 99)
+    monkeypatch.setattr(images, 'MAX_PIXELS', 99)
     with pytest.raises(ValueError):
-        tools.open_image(make_image(tmpdir.join('a.png'), (10, 10)))
+        images.open_image(make_image(tmpdir.join('a.png'), (10, 10)))

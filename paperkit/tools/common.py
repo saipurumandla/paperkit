@@ -1,0 +1,74 @@
+import os
+import subprocess
+
+from PyPDF2 import PdfFileReader
+
+from paperkit import settings
+
+
+def parse_pages(text, total):
+    """Turn '1,4-6' into {1, 4, 5, 6}."""
+    pages = set()
+    for part in text.split(','):
+        first, dash, last = part.partition('-')
+        try:
+            first = int(first)
+            last = int(last) if dash else first
+        except ValueError:
+            raise ValueError(f'cant read pages "{text}", use for example 1,4-6')
+        if first > last:
+            raise ValueError(f'"{part.strip()}" is backwards')
+        if first < 1 or last > total:
+            raise ValueError(f'no page {part.strip()}, the file has {total}')
+        pages.update(range(first, last + 1))
+    return pages
+
+
+def damaged(name):
+    return ValueError(f'cant read {os.path.basename(name)}, the file is damaged')
+
+
+def open_pdf(name):
+    with open(name, 'rb') as f:
+        if b'%PDF-' not in f.read(1024):
+            raise ValueError(f'{os.path.basename(name)} is not a pdf file')
+    try:
+        reader = PdfFileReader(name, strict=False)
+        if not reader.isEncrypted:
+            reader.getPage(0)
+    except Exception:
+        # pypdf2 can raise KeyError or TypeError too on a broken file
+        raise damaged(name)
+    if reader.isEncrypted:
+        raise ValueError(f'{os.path.basename(name)} has a password')
+    return reader
+
+
+def check_output(inputs, output):
+    if os.path.exists(output) and any(os.path.samefile(name, output) for name in inputs):
+        raise ValueError(f'{output} is an input file, pick another name')
+
+
+def save(writer, output):
+    try:
+        with open(output, 'wb') as f:
+            writer.write(f)
+    except OSError:
+        raise
+    except Exception:
+        os.remove(output)
+        raise ValueError('cant save the result, a page is damaged')
+
+
+def run_program(args, name):
+    """Run an external program on an uploaded file."""
+    try:
+        subprocess.check_call(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                              stderr=subprocess.DEVNULL, timeout=settings.PROGRAM_SECONDS)
+    except FileNotFoundError:
+        raise ValueError(f'{args[0]} is not installed on this server')
+    except subprocess.TimeoutExpired:
+        raise ValueError(f'{os.path.basename(name)} takes too long, try a smaller file')
+    except subprocess.CalledProcessError:
+        open_pdf(name)
+        raise damaged(name)

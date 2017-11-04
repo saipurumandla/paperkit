@@ -5,6 +5,7 @@ import pytest
 
 from helpers import widths
 from paperkit import fetch, tools
+from paperkit.tools import web_page
 
 
 @pytest.fixture
@@ -93,7 +94,7 @@ def test_svg_goes_through_our_fetch(tmpdir, site, monkeypatch):
         raise ValueError(url)
     real_fetch = fetch.fetch
     monkeypatch.setattr(fetch, 'fetch', refuse)
-    monkeypatch.setattr(tools, 'fetch', real_fetch)
+    monkeypatch.setattr(web_page, 'fetch', real_fetch)
     tools.web_page_to_pdf(site.url + '/', str(tmpdir.join('out.pdf')))
     assert asked == ['file:///etc/hostname']
 

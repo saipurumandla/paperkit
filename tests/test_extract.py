@@ -5,6 +5,7 @@ from PIL import Image
 
 from helpers import make_pdf
 from paperkit import settings, tools
+from paperkit.tools import common
 
 needs_pdfimages = pytest.mark.skipif(not shutil.which('pdfimages'),
                                      reason='pdfimages is not installed')
@@ -39,12 +40,12 @@ def test_broken_pdf(tmpdir):
 
 def test_program_is_missing(tmpdir):
     with pytest.raises(ValueError) as e:
-        tools.run_program(['no-such-program'], 'a.pdf')
+        common.run_program(['no-such-program'], 'a.pdf')
     assert 'not installed' in str(e.value)
 
 
 def test_program_too_slow(monkeypatch):
     monkeypatch.setattr(settings, 'PROGRAM_SECONDS', 0.1)
     with pytest.raises(ValueError) as e:
-        tools.run_program(['sleep', '5'], 'a.pdf')
+        common.run_program(['sleep', '5'], 'a.pdf')
     assert 'too long' in str(e.value)

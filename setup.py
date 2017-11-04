@@ -4,9 +4,10 @@ setup(
     name='paperkit',
     version='1.0.0',
     description='Small tools for pdf files',
-    packages=['paperkit'],
+    packages=['paperkit', 'paperkit.tools'],
+    python_requires='>=3.6',
     package_data={'paperkit': ['templates/*.html', 'static/*']},
-    install_requires=['Flask>=0.11.1', 'Pillow>=3.4.2', 'PyPDF2>=1.26.0',
+    install_requires=['Flask>=0.12.2', 'Pillow>=3.4.2', 'PyPDF2>=1.26.0',
                       'CairoSVG>=2.0.0', 'WeasyPrint>=0.33', 'pycryptodome>=3.4.3'],
     entry_points={'console_scripts': ['paperkit = paperkit.__main__:main']},
 )
