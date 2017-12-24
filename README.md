@@ -23,8 +23,8 @@ Page numbers start with 1.
 
 Needs Python 3.6 and some system packages. On Debian or Ubuntu:
 
-    sudo apt-get install ghostscript poppler-utils libcairo2 libpango1.0-0 \
-        libgdk-pixbuf2.0-0 libffi-dev python3-dev
+    sudo apt-get install redis-server ghostscript poppler-utils libcairo2 \
+        libpango1.0-0 libgdk-pixbuf2.0-0 libffi-dev python3-dev
     python3 -m venv env
     env/bin/pip install cffi
     env/bin/pip install -r requirements.txt
@@ -32,10 +32,15 @@ Needs Python 3.6 and some system packages. On Debian or Ubuntu:
 Try it on your own computer:
 
     FLASK_APP=paperkit.web env/bin/python -m flask run
+    env/bin/python -m paperkit.worker
+
+The worker does the slow tools (compress, extract images, web page). It gets its
+work over Redis and must see the same folder as the web app.
 
 ## Run on a server
 
     env/bin/gunicorn -c deploy/gunicorn.conf.py paperkit.web:app
+    env/bin/python -m paperkit.worker
 
 `deploy/nginx.conf` is an example for nginx in front of it. There is no login, so
 keep it in your home network.
@@ -48,7 +53,9 @@ All of them are environment variables.
 |---|---|---|
 | PAPERKIT_MAX_MB | 100 | size of one upload, nginx needs the same number |
 | PAPERKIT_KEEP_HOURS | 1 | older files are deleted, it checks every hour |
-| PAPERKIT_PROGRAM_SECONDS | 60 | time limit for Ghostscript and pdfimages |
+| PAPERKIT_PROGRAM_SECONDS | 600 | time limit for Ghostscript and pdfimages |
+| PAPERKIT_JOB_SECONDS | 900 | time limit for a whole job in the worker |
+| PAPERKIT_REDIS_URL | redis://localhost:6379/0 | |
 | PAPERKIT_FOLDER | /tmp | place for uploads and results |
 
 ## Command line

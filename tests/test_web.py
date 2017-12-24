@@ -13,13 +13,6 @@ from paperkit import settings, web
 
 
 @pytest.fixture
-def client(tmpdir, monkeypatch):
-    monkeypatch.setattr(settings, 'FOLDER', str(tmpdir.mkdir('uploads')))
-    web.app.config['TESTING'] = True
-    return web.app.test_client()
-
-
-@pytest.fixture
 def three(tmpdir):
     with open(make_pdf(tmpdir.join('three.pdf'), [101, 102, 103]), 'rb') as f:
         return f.read()

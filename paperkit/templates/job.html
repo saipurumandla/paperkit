@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{{ 'This did not work' if error else 'Working' }}{% endblock %}
+{% block head %}{% if not error %}<meta http-equiv="refresh" content="3">{% endif %}{% endblock %}
+{% block content %}
+{% if error %}
+<p class="error" role="alert">{{ error }}</p>
+<p><a href="/">Back to the tools</a></p>
+{% else %}
+<p>The download starts when the file is ready.</p>
+{% endif %}
+{% endblock %}
