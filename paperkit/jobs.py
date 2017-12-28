@@ -1,12 +1,16 @@
 import os
+import uuid
 
 from redis import StrictRedis
 from rq import Queue
 from rq.exceptions import NoSuchJobError
 from rq.job import Job
+from rq.timeouts import JobTimeoutException
 
 from paperkit import settings, tools
 from paperkit.files import make_zip, user_message
+
+BROKEN = 'something went wrong on the server'
 
 connection = StrictRedis.from_url(settings.REDIS_URL)
 
@@ -38,23 +42,54 @@ SLOW_TOOLS = {
 }
 
 
-def run(tool, files, folder, options):
-    try:
-        return {'result': SLOW_TOOLS[tool](files, folder, options)}
-    except ValueError as e:
-        return {'error': user_message(e, files)}
+def key(job_id):
+    return f'paperkit:job:{job_id}'
 
 
-def start(tool, files, folder, options):
-    queue = Queue('paperkit', connection=connection)
-    # without description rq writes file names and addresses to the log
-    return queue.enqueue_call(run, (tool, files, folder, options), description=tool,
-                              timeout=settings.JOB_SECONDS,
-                              result_ttl=settings.KEEP_HOURS * 60 * 60)
+def update(job_id, **fields):
+    connection.hmset(key(job_id), fields)
+    connection.expire(key(job_id), (settings.KEEP_HOURS + 1) * 60 * 60)
 
 
 def find(job_id):
-    try:
-        return Job.fetch(job_id, connection=connection)
-    except NoSuchJobError:
+    saved = connection.hgetall(key(job_id))
+    if not saved:
         return None
+    job = {name.decode(): value.decode() for name, value in saved.items()}
+    if job['state'] in ('queued', 'running') and is_lost(job_id):
+        job.update(state='failed', error=BROKEN)
+    return job
+
+
+def is_lost(job_id):
+    # a killed worker process cant write its own state
+    try:
+        return Job.fetch(job_id, connection=connection).is_failed
+    except NoSuchJobError:
+        return False
+
+
+def run(job_id, tool, files, folder, options):
+    update(job_id, state='running')
+    try:
+        result = SLOW_TOOLS[tool](files, folder, options)
+    except ValueError as e:
+        update(job_id, state='failed', error=user_message(e, files))
+    except JobTimeoutException:
+        update(job_id, state='failed', error='this takes too long, try a smaller file')
+        raise
+    except Exception:
+        update(job_id, state='failed', error=BROKEN)
+        raise
+    else:
+        update(job_id, state='done', result=result)
+
+
+def start(tool, files, folder, options):
+    job_id = str(uuid.uuid4())
+    update(job_id, id=job_id, tool=tool, state='queued', progress='', error='', result='')
+    queue = Queue('paperkit', connection=connection)
+    # without description rq writes file names and addresses to the log
+    queue.enqueue_call(run, (job_id, tool, files, folder, options), job_id=job_id,
+                       description=tool, timeout=settings.JOB_SECONDS, result_ttl=0)
+    return job_id

@@ -4,7 +4,7 @@ from PIL import Image
 from rq import Queue, SimpleWorker
 
 from helpers import make_pdf
-from paperkit import jobs, tools
+from paperkit import jobs, settings, tools
 
 
 def work():
@@ -36,6 +36,30 @@ def test_job_shows_the_error(client, queue, tmpdir):
     work()
     page = client.get(r.headers['Location'])
     assert b'no images in bills.pdf' in page.data
+
+
+def test_states(client, queue, tmpdir, monkeypatch):
+    seen = []
+
+    def fake(files, folder, options):
+        seen.append(jobs.find(job_id)['state'])
+        raise KeyError('oops')
+    monkeypatch.setitem(jobs.SLOW_TOOLS, 'compress', fake)
+    job_id = jobs.start('compress', {}, str(tmpdir), {})
+    assert jobs.find(job_id)['state'] == 'queued'
+    work()
+    assert seen == ['running']
+    job = jobs.find(job_id)
+    assert (job['state'], job['error']) == ('failed', jobs.BROKEN)
+    page = client.get('/job/' + job_id)
+    assert b'went wrong' in page.data
+    assert b'oops' not in page.data
+
+
+def test_job_is_forgotten(queue, tmpdir):
+    job_id = jobs.start('compress', {}, str(tmpdir), {})
+    left = jobs.connection.ttl(jobs.key(job_id))
+    assert 0 < left <= (settings.KEEP_HOURS + 1) * 60 * 60
 
 
 def test_unknown_job(client, queue):

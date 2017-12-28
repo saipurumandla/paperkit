@@ -107,10 +107,10 @@ def slow_tool_page(template, tool, option_names=(), least=1):
         if len(files) < least:
             raise ValueError('choose a file first')
         options = {name: request.form.get(name, '') for name in option_names}
-        job = jobs.start(tool, files, folder, options)
+        job_id = jobs.start(tool, files, folder, options)
     except ValueError as e:
         return render_template(template, error=e), 400
-    return redirect(url_for('show_job', job_id=job.id), 303)
+    return redirect(url_for('show_job', job_id=job_id), 303)
 
 
 @app.route('/job/<job_id>')
@@ -118,15 +118,13 @@ def show_job(job_id):
     job = jobs.find(job_id)
     if job is None:
         abort(404)
-    if job.is_failed:
-        return render_template('job.html', error='something went wrong on the server'), 500
-    if not job.is_finished:
+    if job['state'] == 'failed':
+        return render_template('job.html', error=job['error'])
+    if job['state'] != 'done':
         return render_template('job.html')
-    if 'error' in job.result:
-        return render_template('job.html', error=job.result['error'])
-    if not os.path.exists(job.result['result']):
+    if not os.path.exists(job['result']):
         abort(404)
-    return send_file(job.result['result'], as_attachment=True, cache_timeout=0)
+    return send_file(job['result'], as_attachment=True, cache_timeout=0)
 
 
 @app.errorhandler(RedisDown)
