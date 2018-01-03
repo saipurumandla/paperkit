@@ -13,7 +13,7 @@
   {% endblock %}
   {% block options %}{% endblock %}
   <button {% block many %}{% endblock %}>{% block button %}{% endblock %}</button>
-  <p class="hint">The download starts when the file is ready.</p>
+  {% block after %}<p class="hint">The download starts when the file is ready.</p>{% endblock %}
 </form>
 <script src="{{ url_for('static', filename='upload.js') }}"></script>
 {% endblock %}

@@ -15,13 +15,13 @@ BROKEN = 'something went wrong on the server'
 connection = StrictRedis.from_url(settings.REDIS_URL)
 
 
-def compress(files, folder, options):
+def compress(files, folder, options, progress):
     output = os.path.join(folder, 'compressed.pdf')
-    tools.compress(list(files)[0], output, **options)
+    tools.compress(list(files)[0], output, options['level'], progress)
     return output
 
 
-def extract_images(files, folder, options):
+def extract_images(files, folder, options, progress):
     path, name = list(files.items())[0]
     images = tools.extract_images(path, os.path.join(folder, 'images'))
     output = os.path.join(folder, 'images.zip')
@@ -29,7 +29,7 @@ def extract_images(files, folder, options):
     return output
 
 
-def web_page(files, folder, options):
+def web_page(files, folder, options, progress):
     output = os.path.join(folder, 'page.pdf')
     tools.web_page_to_pdf(options['url'], output)
     return output
@@ -70,9 +70,12 @@ def is_lost(job_id):
 
 
 def run(job_id, tool, files, folder, options):
+    def progress(done, total):
+        update(job_id, progress=f'{done}/{total}')
+
     update(job_id, state='running')
     try:
-        result = SLOW_TOOLS[tool](files, folder, options)
+        result = SLOW_TOOLS[tool](files, folder, options, progress)
     except ValueError as e:
         update(job_id, state='failed', error=user_message(e, files))
     except JobTimeoutException:
@@ -86,8 +89,10 @@ def run(job_id, tool, files, folder, options):
 
 
 def start(tool, files, folder, options):
+    name = ', '.join(files.values()) or options.get('url', '')
     job_id = str(uuid.uuid4())
-    update(job_id, id=job_id, tool=tool, state='queued', progress='', error='', result='')
+    update(job_id, id=job_id, tool=tool, name=name, state='queued', progress='',
+           error='', result='')
     queue = Queue('paperkit', connection=connection)
     # without description rq writes file names and addresses to the log
     queue.enqueue_call(run, (job_id, tool, files, folder, options), job_id=job_id,

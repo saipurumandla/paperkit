@@ -1,3 +1,4 @@
+import json
 from io import BytesIO
 
 from PIL import Image
@@ -18,6 +19,10 @@ def post(client, url, path, **fields):
     return client.post(url, data=fields)
 
 
+def get_json(client, url):
+    return json.loads(client.get(url).data.decode())
+
+
 def test_job_gives_the_file(client, queue, tmpdir):
     Image.new('RGB', (30, 40), 'red').save(str(tmpdir.join('a.jpg')))
     pdf = str(tmpdir.join('a.pdf'))
@@ -25,9 +30,12 @@ def test_job_gives_the_file(client, queue, tmpdir):
     r = post(client, '/extract-images', pdf)
     assert r.status_code == 303
     page = client.get(r.headers['Location'])
-    assert b'Working' in page.data
+    assert b'Waiting' in page.data
+    assert client.get(r.headers['Location'] + '/file').status_code == 404
     work()
-    done = client.get(r.headers['Location'])
+    page = client.get(r.headers['Location'])
+    assert b'Download images.zip' in page.data
+    done = client.get(r.headers['Location'] + '/file')
     assert 'images.zip' in done.headers['Content-Disposition']
 
 
@@ -41,14 +49,15 @@ def test_job_shows_the_error(client, queue, tmpdir):
 def test_states(client, queue, tmpdir, monkeypatch):
     seen = []
 
-    def fake(files, folder, options):
-        seen.append(jobs.find(job_id)['state'])
+    def fake(files, folder, options, progress):
+        progress(2, 5)
+        seen.append(get_json(client, f'/job/{job_id}/state'))
         raise KeyError('oops')
     monkeypatch.setitem(jobs.SLOW_TOOLS, 'compress', fake)
     job_id = jobs.start('compress', {}, str(tmpdir), {})
     assert jobs.find(job_id)['state'] == 'queued'
     work()
-    assert seen == ['running']
+    assert seen == [{'state': 'running', 'progress': '2/5'}]
     job = jobs.find(job_id)
     assert (job['state'], job['error']) == ('failed', jobs.BROKEN)
     page = client.get('/job/' + job_id)
@@ -63,7 +72,8 @@ def test_job_is_forgotten(queue, tmpdir):
 
 
 def test_unknown_job(client, queue):
-    assert client.get('/job/nothing').status_code == 404
+    for url in ['/job/nothing', '/job/nothing/state', '/job/nothing/file']:
+        assert client.get(url).status_code == 404
 
 
 def test_redis_is_down(client, monkeypatch, tmpdir):

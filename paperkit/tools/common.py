@@ -1,5 +1,7 @@
 import os
 import subprocess
+import tempfile
+import time
 
 from PyPDF2 import PdfFileReader
 
@@ -60,15 +62,28 @@ def save(writer, output):
         raise ValueError('cant save the result, a page is damaged')
 
 
-def run_program(args, name):
-    """Run an external program on an uploaded file."""
-    try:
-        subprocess.check_call(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                              stderr=subprocess.DEVNULL, timeout=settings.PROGRAM_SECONDS)
-    except FileNotFoundError:
-        raise ValueError(f'{args[0]} is not installed on this server')
-    except subprocess.TimeoutExpired:
-        raise ValueError(f'{os.path.basename(name)} takes too long, try a smaller file')
-    except subprocess.CalledProcessError:
+def run_program(args, name, watch=None):
+    """Run an external program on an uploaded file, watch gets its output so far."""
+    with tempfile.TemporaryFile() as log:
+        try:
+            process = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=log,
+                                       stderr=subprocess.DEVNULL)
+        except FileNotFoundError:
+            raise ValueError(f'{args[0]} is not installed on this server')
+        try:
+            end = time.monotonic() + settings.PROGRAM_SECONDS
+            while process.poll() is None:
+                if time.monotonic() > end:
+                    raise ValueError(f'{os.path.basename(name)} takes too long, '
+                                     'try a smaller file')
+                if watch:
+                    log.seek(0)
+                    watch(log.read().decode('utf-8', 'replace'))
+                time.sleep(0.2)
+        finally:
+            if process.poll() is None:
+                process.kill()
+                process.wait()
+    if process.returncode:
         open_pdf(name)
         raise damaged(name)

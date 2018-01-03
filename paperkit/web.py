@@ -17,6 +17,11 @@ app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = settings.MAX_MB * 1024 * 1024
 PREFIX = 'paperkit-'
 HOUR = 60 * 60
+TITLES = {
+    'compress': 'Compress',
+    'extract_images': 'Extract images',
+    'web_page': 'Web page to pdf',
+}
 
 
 def delete_old_files():
@@ -118,11 +123,27 @@ def show_job(job_id):
     job = jobs.find(job_id)
     if job is None:
         abort(404)
-    if job['state'] == 'failed':
-        return render_template('job.html', error=job['error'])
-    if job['state'] != 'done':
-        return render_template('job.html')
-    if not os.path.exists(job['result']):
+    size = 0
+    if job['state'] == 'done':
+        if not os.path.exists(job['result']):
+            abort(404)
+        size = os.path.getsize(job['result'])
+    return render_template('job.html', job=job, title=TITLES[job['tool']], size=size,
+                           filename=os.path.basename(job['result']))
+
+
+@app.route('/job/<job_id>/state')
+def job_state(job_id):
+    job = jobs.find(job_id)
+    if job is None:
+        return jsonify(state='gone'), 404
+    return jsonify(state=job['state'], progress=job['progress'])
+
+
+@app.route('/job/<job_id>/file')
+def job_file(job_id):
+    job = jobs.find(job_id)
+    if job is None or job['state'] != 'done' or not os.path.exists(job['result']):
         abort(404)
     return send_file(job['result'], as_attachment=True, cache_timeout=0)
 
@@ -130,7 +151,7 @@ def show_job(job_id):
 @app.errorhandler(RedisDown)
 def redis_down(e):
     app.logger.error('cant reach redis: %s', e)
-    return render_template('job.html', error='slow tools are switched off now, try later'), 503
+    return render_template('switched_off.html'), 503
 
 
 @app.errorhandler(404)

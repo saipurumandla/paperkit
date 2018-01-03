@@ -10,6 +10,7 @@ body {
     Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
   font-size: 17px;
   line-height: 1.5;
+  word-wrap: break-word;
 }
 
 header,
@@ -133,7 +134,6 @@ select:focus {
 #chosen li {
   padding: 8px 10px;
   overflow: hidden;
-  word-wrap: break-word;
   border-bottom: 1px solid #d8d6cf;
 }
 
@@ -220,20 +220,91 @@ form > .hint {
   border: 2px solid #a6120d;
 }
 
-button {
+button,
+.button {
+  display: inline-block;
   margin: 8px 0 0;
   padding: 13px 28px;
   font: inherit;
   font-weight: bold;
   color: #1d1d1b;
+  text-align: center;
+  text-decoration: none;
   background: #ffc93c;
   border: 0;
   border-radius: 3px;
   cursor: pointer;
 }
 
-button:hover {
+button:hover,
+.button:hover {
   background: #f5b90f;
+}
+
+h2 {
+  margin: 48px 0 12px;
+  font-size: 22px;
+}
+
+.what {
+  margin: 0 0 28px;
+}
+
+.bar {
+  height: 18px;
+  overflow: hidden;
+  background: #fff3cf;
+  border: 2px solid #1d1d1b;
+}
+
+.bar div {
+  width: 30%;
+  height: 100%;
+  background: #ffc93c;
+  animation: slide 1.6s ease-in-out infinite alternate;
+}
+
+.bar.idle div {
+  display: none;
+}
+
+.bar.counted div {
+  animation: none;
+  transition: width 0.4s;
+}
+
+@keyframes slide {
+  from { margin-left: 0; }
+  to { margin-left: 70%; }
+}
+
+#progress + .hint {
+  margin-top: 20px;
+}
+
+.jobs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid #d8d6cf;
+}
+
+.jobs li {
+  display: flex;
+  padding: 10px;
+  border-bottom: 1px solid #d8d6cf;
+}
+
+.jobs a {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jobs span {
+  margin-left: 16px;
+  color: #5f5d57;
 }
 
 footer {
@@ -263,7 +334,8 @@ footer {
     padding: 28px 16px;
   }
 
-  button {
+  button,
+  .button {
     width: 100%;
   }
 }

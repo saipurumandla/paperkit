@@ -37,6 +37,15 @@ def test_stronger_level_is_smaller(tmpdir, scan):
     assert sizes[0] > sizes[1] > sizes[2]
 
 
+@needs_gs
+def test_progress_counts_pages(tmpdir, scan):
+    calls = []
+    tools.compress(scan, str(tmpdir.join('out.pdf')),
+                   progress=lambda done, total: calls.append((done, total)))
+    assert calls
+    assert all(0 <= done <= total == 2 for done, total in calls)
+
+
 def test_unknown_level(tmpdir, scan):
     with pytest.raises(ValueError):
         tools.compress(scan, str(tmpdir.join('out.pdf')), 'extreme')
