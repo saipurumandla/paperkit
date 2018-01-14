@@ -1,5 +1,9 @@
 import os
+import shutil
+import signal
+import threading
 import uuid
+from contextlib import contextmanager
 
 from redis import StrictRedis
 from rq import Queue
@@ -56,7 +60,9 @@ def find(job_id):
     if not saved:
         return None
     job = {name.decode(): value.decode() for name, value in saved.items()}
-    if job['state'] in ('queued', 'running') and is_lost(job_id):
+    if 'canceled' in job:
+        job['state'] = 'canceled'
+    elif job['state'] in ('queued', 'running') and is_lost(job_id):
         job.update(state='failed', error=BROKEN)
     return job
 
@@ -69,10 +75,53 @@ def is_lost(job_id):
         return False
 
 
+class Canceled(BaseException):
+    """Not an Exception, so no tool can catch it by mistake."""
+
+
+def raise_canceled(signum, frame):
+    raise Canceled()
+
+
+def is_canceled(job_id):
+    # own field, so the worker cant overwrite it with a new state
+    return connection.hexists(key(job_id), 'canceled')
+
+
+@contextmanager
+def stop_when_canceled(job_id):
+    finished = threading.Event()
+
+    def watch():
+        while not finished.wait(0.5):
+            if is_canceled(job_id):
+                os.kill(os.getpid(), signal.SIGUSR1)
+                return
+    signal.signal(signal.SIGUSR1, raise_canceled)
+    watcher = threading.Thread(target=watch, daemon=True)
+    watcher.start()
+    try:
+        yield
+    finally:
+        finished.set()
+        watcher.join()
+        signal.signal(signal.SIGUSR1, signal.SIG_IGN)
+
+
 def run(job_id, tool, files, folder, options):
+    try:
+        with stop_when_canceled(job_id):
+            run_tool(job_id, tool, files, folder, options)
+    except Canceled:
+        shutil.rmtree(folder, ignore_errors=True)
+
+
+def run_tool(job_id, tool, files, folder, options):
     def progress(done, total):
         update(job_id, progress=f'{done}/{total}')
 
+    if is_canceled(job_id):
+        raise Canceled()
     update(job_id, state='running')
     try:
         result = SLOW_TOOLS[tool](files, folder, options, progress)
@@ -85,14 +134,25 @@ def run(job_id, tool, files, folder, options):
         update(job_id, state='failed', error=BROKEN)
         raise
     else:
+        if is_canceled(job_id):
+            raise Canceled()
         update(job_id, state='done', result=result)
+
+
+def cancel(job_id):
+    job = find(job_id)
+    if job is None or job['state'] not in ('queued', 'running'):
+        return
+    update(job_id, canceled='yes')
+    if job['state'] == 'queued':
+        shutil.rmtree(job['folder'], ignore_errors=True)
 
 
 def start(tool, files, folder, options):
     name = ', '.join(files.values()) or options.get('url', '')
     job_id = str(uuid.uuid4())
     update(job_id, id=job_id, tool=tool, name=name, state='queued', progress='',
-           error='', result='')
+           folder=folder, error='', result='')
     queue = Queue('paperkit', connection=connection)
     # without description rq writes file names and addresses to the log
     queue.enqueue_call(run, (job_id, tool, files, folder, options), job_id=job_id,

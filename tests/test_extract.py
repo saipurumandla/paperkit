@@ -49,3 +49,8 @@ def test_program_too_slow(monkeypatch):
     with pytest.raises(ValueError) as e:
         common.run_program(['sleep', '5'], 'a.pdf')
     assert 'too long' in str(e.value)
+
+
+def test_temp_files_stay_with_the_job(tmpdir):
+    common.run_program(['sh', '-c', 'mktemp'], str(tmpdir.join('a.pdf')))
+    assert len(tmpdir.listdir()) == 1

@@ -1,4 +1,6 @@
 import json
+import os
+import time
 from io import BytesIO
 
 from PIL import Image
@@ -6,6 +8,7 @@ from rq import Queue, SimpleWorker
 
 from helpers import make_pdf
 from paperkit import jobs, settings, tools
+from paperkit.tools import common
 
 
 def work():
@@ -63,6 +66,40 @@ def test_states(client, queue, tmpdir, monkeypatch):
     page = client.get('/job/' + job_id)
     assert b'went wrong' in page.data
     assert b'oops' not in page.data
+
+
+def test_cancel_waiting_job(client, queue, tmpdir):
+    r = post(client, '/compress', make_pdf(tmpdir.join('a.pdf'), [101]), level='normal')
+    url = r.headers['Location']
+    assert len(os.listdir(settings.FOLDER)) == 1
+    client.post(url + '/cancel')
+    assert b'Canceled' in client.get(url).data
+    assert os.listdir(settings.FOLDER) == []
+    work()
+    assert get_json(client, url + '/state')['state'] == 'canceled'
+
+
+def test_cancel_running_job(client, queue, tmpdir, monkeypatch):
+    def slow(files, folder, options, progress):
+        client.post(f'/job/{job_id}/cancel')
+        common.run_program(['sleep', '20'], 'a.pdf')
+    monkeypatch.setitem(jobs.SLOW_TOOLS, 'compress', slow)
+    folder = tmpdir.mkdir('job')
+    job_id = jobs.start('compress', {}, str(folder), {})
+    start = time.time()
+    work()
+    assert time.time() - start < 10
+    assert get_json(client, f'/job/{job_id}/state')['state'] == 'canceled'
+    assert not folder.check()
+
+
+def test_cancel_finished_job(client, queue, tmpdir, monkeypatch):
+    monkeypatch.setitem(jobs.SLOW_TOOLS, 'compress', lambda *args: 'a.pdf')
+    job_id = jobs.start('compress', {}, str(tmpdir), {})
+    work()
+    client.post(f'/job/{job_id}/cancel')
+    client.post('/job/nothing/cancel')
+    assert get_json(client, f'/job/{job_id}/state')['state'] == 'done'
 
 
 def test_job_is_forgotten(queue, tmpdir):

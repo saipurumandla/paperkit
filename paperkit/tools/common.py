@@ -64,10 +64,12 @@ def save(writer, output):
 
 def run_program(args, name, watch=None):
     """Run an external program on an uploaded file, watch gets its output so far."""
+    # a killed program leaves its temp files, this way they go with the job
+    env = dict(os.environ, TMPDIR=os.path.dirname(os.path.abspath(name)))
     with tempfile.TemporaryFile() as log:
         try:
             process = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=log,
-                                       stderr=subprocess.DEVNULL)
+                                       stderr=subprocess.DEVNULL, env=env)
         except FileNotFoundError:
             raise ValueError(f'{args[0]} is not installed on this server')
         try:

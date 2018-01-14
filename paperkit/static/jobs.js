@@ -3,7 +3,8 @@
     queued: 'waiting',
     running: 'working',
     done: 'ready',
-    failed: 'did not work'
+    failed: 'did not work',
+    canceled: 'canceled'
   };
 
   function load() {

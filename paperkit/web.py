@@ -140,6 +140,12 @@ def job_state(job_id):
     return jsonify(state=job['state'], progress=job['progress'])
 
 
+@app.route('/job/<job_id>/cancel', methods=['POST'])
+def cancel_job(job_id):
+    jobs.cancel(job_id)
+    return redirect(url_for('show_job', job_id=job_id), 303)
+
+
 @app.route('/job/<job_id>/file')
 def job_file(job_id):
     job = jobs.find(job_id)

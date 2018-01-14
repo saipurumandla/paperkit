@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% set waiting = job.state in ('queued', 'running') %}
-{% block title %}{{ {'queued': 'Waiting', 'running': 'Working', 'done': 'Your file is ready', 'failed': 'This did not work'}[job.state] }}{% endblock %}
+{% block title %}{{ {'queued': 'Waiting', 'running': 'Working', 'done': 'Your file is ready', 'failed': 'This did not work', 'canceled': 'Canceled'}[job.state] }}{% endblock %}
 {% block head %}{% if waiting %}<noscript><meta http-equiv="refresh" content="4"></noscript>{% endif %}{% endblock %}
 {% block content %}
 <div id="job" data-id="{{ job.id }}" data-text="{{ title }}, {{ job.name }}" data-state="{{ job.state }}">
@@ -9,10 +9,16 @@
   <div class="bar{{ ' idle' if job.state == 'queued' }}" role="progressbar" aria-label="Progress"><div></div></div>
   <p id="progress" class="hint" aria-live="polite">{{ 'Other files are first.' if job.state == 'queued' else 'Started.' }}</p>
   <p class="hint">You can close this page. The file waits for you on the first page.</p>
+  <form method="post" action="{{ url_for('cancel_job', job_id=job.id) }}">
+    <button class="quiet">Cancel</button>
+  </form>
   {% elif job.state == 'done' %}
   <p><a class="button" href="{{ url_for('job_file', job_id=job.id) }}">Download {{ filename }}</a></p>
   <p class="hint">{{ size | filesizeformat }}</p>
   <p><a href="{{ url_for(job.tool) }}">Do another one</a></p>
+  {% elif job.state == 'canceled' %}
+  <p>Your file is deleted from the server.</p>
+  <p><a href="{{ url_for(job.tool) }}">Start again</a></p>
   {% else %}
   <p class="error" role="alert">{{ job.error }}</p>
   <p><a href="{{ url_for(job.tool) }}">Try again</a></p>
