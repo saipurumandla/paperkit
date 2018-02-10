@@ -20,6 +20,7 @@ HOUR = 60 * 60
 TITLES = {
     'compress': 'Compress',
     'extract_images': 'Extract images',
+    'pdf_to_jpg': 'Pdf to jpg',
     'web_page': 'Web page to pdf',
 }
 
@@ -239,6 +240,11 @@ def images_to_pdf():
 @app.route('/extract-images', methods=['GET', 'POST'])
 def extract_images():
     return slow_tool_page('extract_images.html', 'extract_images')
+
+
+@app.route('/pdf-to-jpg', methods=['GET', 'POST'])
+def pdf_to_jpg():
+    return slow_tool_page('pdf_to_jpg.html', 'pdf_to_jpg')
 
 
 @app.route('/compress', methods=['GET', 'POST'])

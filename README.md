@@ -12,6 +12,7 @@ line for the simple things. Files stay on your own server.
 | Rotate | all pages or only some |
 | Remove pages | for example 2,7-9 |
 | Images to pdf | jpg and png, on A4, US letter or same size |
+| Pdf to jpg | a picture of every page, as zip |
 | Extract images | all images of a pdf, as zip |
 | Compress | three levels, for scans |
 | Add a password | RC4 with 128 bit, it stops curious people but not an expert |
@@ -34,7 +35,7 @@ Try it on your own computer:
     FLASK_APP=paperkit.web env/bin/python -m flask run
     env/bin/python -m paperkit.worker
 
-The worker does the slow tools (compress, extract images, web page). It gets its
+The worker does the slow tools (compress, pdf to jpg, extract images, web page). It gets its
 work over Redis and must see the same folder as the web app.
 
 ## Run on a server
@@ -53,7 +54,7 @@ All of them are environment variables.
 |---|---|---|
 | PAPERKIT_MAX_MB | 100 | size of one upload, nginx needs the same number |
 | PAPERKIT_KEEP_HOURS | 1 | older files are deleted, it checks every hour |
-| PAPERKIT_PROGRAM_SECONDS | 600 | time limit for Ghostscript and pdfimages |
+| PAPERKIT_PROGRAM_SECONDS | 600 | time limit for one run of Ghostscript, pdftoppm or pdfimages |
 | PAPERKIT_JOB_SECONDS | 900 | time limit for a whole job in the worker |
 | PAPERKIT_REDIS_URL | redis://localhost:6379/0 | |
 | PAPERKIT_FOLDER | /tmp | place for uploads and results |

@@ -62,6 +62,14 @@ def save(writer, output):
         raise ValueError('cant save the result, a page is damaged')
 
 
+def is_finished(process):
+    try:
+        process.wait(0.2)
+    except subprocess.TimeoutExpired:
+        return False
+    return True
+
+
 def run_program(args, name, watch=None):
     """Run an external program on an uploaded file, watch gets its output so far."""
     # a killed program leaves its temp files, this way they go with the job
@@ -74,14 +82,15 @@ def run_program(args, name, watch=None):
             raise ValueError(f'{args[0]} is not installed on this server')
         try:
             end = time.monotonic() + settings.PROGRAM_SECONDS
-            while process.poll() is None:
-                if time.monotonic() > end:
-                    raise ValueError(f'{os.path.basename(name)} takes too long, '
-                                     'try a smaller file')
+            finished = False
+            while not finished:
+                finished = is_finished(process)
                 if watch:
                     log.seek(0)
                     watch(log.read().decode('utf-8', 'replace'))
-                time.sleep(0.2)
+                if not finished and time.monotonic() > end:
+                    raise ValueError(f'{os.path.basename(name)} takes too long, '
+                                     'try a smaller file')
         finally:
             if process.poll() is None:
                 process.kill()

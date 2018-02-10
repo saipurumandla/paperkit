@@ -33,6 +33,16 @@ def extract_images(files, folder, options, progress):
     return output
 
 
+def pdf_to_jpg(files, folder, options, progress):
+    path, name = list(files.items())[0]
+    pages = tools.pdf_to_jpg(path, os.path.join(folder, 'pages'), progress)
+    if len(pages) == 1:
+        return pages[0]
+    output = os.path.join(folder, 'pages.zip')
+    make_zip(pages, output, name)
+    return output
+
+
 def web_page(files, folder, options, progress):
     output = os.path.join(folder, 'page.pdf')
     tools.web_page_to_pdf(options['url'], output)
@@ -42,6 +52,7 @@ def web_page(files, folder, options, progress):
 SLOW_TOOLS = {
     'compress': compress,
     'extract_images': extract_images,
+    'pdf_to_jpg': pdf_to_jpg,
     'web_page': web_page,
 }
 
