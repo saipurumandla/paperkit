@@ -4,10 +4,10 @@ import zipfile
 from werkzeug.utils import secure_filename
 
 
-def make_zip(paths, output, upload_name):
+def make_zip(paths, output, upload_name, numbers=None):
     base = secure_filename(os.path.splitext(upload_name)[0]) or 'file'
     with zipfile.ZipFile(output, 'w', zipfile.ZIP_DEFLATED) as z:
-        for number, path in enumerate(paths, 1):
+        for number, path in zip(numbers or range(1, len(paths) + 1), paths):
             z.write(path, f'{base}-{number}{os.path.splitext(path)[1]}')
 
 

@@ -1,4 +1,5 @@
 import os
+import re
 import shutil
 import signal
 import threading
@@ -35,11 +36,14 @@ def extract_images(files, folder, options, progress):
 
 def pdf_to_jpg(files, folder, options, progress):
     path, name = list(files.items())[0]
-    pages = tools.pdf_to_jpg(path, os.path.join(folder, 'pages'), progress)
+    dpi = int(options['dpi']) if options['dpi'].isdecimal() else 0
+    pages = tools.pdf_to_jpg(path, os.path.join(folder, 'pages'), dpi,
+                             options['pages'], progress)
     if len(pages) == 1:
         return pages[0]
     output = os.path.join(folder, 'pages.zip')
-    make_zip(pages, output, name)
+    numbers = [re.search(r'(\d+)\.jpg$', page).group(1) for page in pages]
+    make_zip(pages, output, name, numbers)
     return output
 
 

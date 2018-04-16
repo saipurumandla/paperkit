@@ -1,6 +1,19 @@
 {% extends "tool.html" %}
 {% block title %}Pdf to jpg{% endblock %}
 {% block options %}
+<div class="field">
+  <label for="dpi">Size</label>
+  <select name="dpi" id="dpi">
+    {% for dpi, text in [('75', 'small, for a message'), ('150', 'normal, for a screen'), ('300', 'big, for printing')] %}
+    <option value="{{ dpi }}" {% if request.form.get('dpi', '150') == dpi %}selected{% endif %}>{{ text }} ({{ dpi }} dpi)</option>
+    {% endfor %}
+  </select>
+</div>
+<div class="field">
+  <label for="pages">Only these pages</label>
+  <input type="text" name="pages" id="pages" placeholder="1,4-6" value="{{ request.form.pages }}">
+  <p class="hint">Leave empty for all pages.</p>
+</div>
 <p class="hint">Every page becomes one picture. More than one page comes as a zip.</p>
 {% endblock %}
 {% block button %}Make pictures{% endblock %}

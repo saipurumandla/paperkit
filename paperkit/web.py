@@ -244,7 +244,7 @@ def extract_images():
 
 @app.route('/pdf-to-jpg', methods=['GET', 'POST'])
 def pdf_to_jpg():
-    return slow_tool_page('pdf_to_jpg.html', 'pdf_to_jpg')
+    return slow_tool_page('pdf_to_jpg.html', 'pdf_to_jpg', ['dpi', 'pages'])
 
 
 @app.route('/compress', methods=['GET', 'POST'])

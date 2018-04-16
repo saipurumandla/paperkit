@@ -1,29 +1,32 @@
 import os
 
-from paperkit.tools.common import open_pdf, run_program
+from paperkit.tools.common import open_pdf, parse_pages, run_program
 
-DPI = 150
+DPIS = (75, 150, 300)
 MAX_PIXELS = 60 * 1000 * 1000
 
 
-def check_size(page, number):
-    width = float(page.mediaBox.getWidth()) / 72 * DPI
-    height = float(page.mediaBox.getHeight()) / 72 * DPI
+def check_size(page, number, dpi):
+    width = float(page.mediaBox.getWidth()) / 72 * dpi
+    height = float(page.mediaBox.getHeight()) / 72 * dpi
     if abs(width * height) > MAX_PIXELS:
-        raise ValueError(f'page {number} is too big for a jpg')
+        raise ValueError(f'page {number} is too big for {dpi} dpi')
 
 
-def pdf_to_jpg(name, outdir, progress=None):
+def pdf_to_jpg(name, outdir, dpi=150, pages=None, progress=None):
+    if dpi not in DPIS:
+        raise ValueError('dpi must be 75, 150 or 300')
     reader = open_pdf(name)
     total = reader.getNumPages()
+    wanted = sorted(parse_pages(pages, total)) if pages else range(1, total + 1)
     os.makedirs(outdir, exist_ok=True)
     files = []
-    for number in range(1, total + 1):
-        check_size(reader.getPage(number - 1), number)
+    for done, number in enumerate(wanted, 1):
+        check_size(reader.getPage(number - 1), number, dpi)
         root = os.path.join(outdir, f'page-{number}')
-        run_program(['pdftoppm', '-jpeg', '-singlefile', '-r', str(DPI),
+        run_program(['pdftoppm', '-jpeg', '-singlefile', '-r', str(dpi),
                      '-f', str(number), '-l', str(number), name, root], name)
         files.append(root + '.jpg')
         if progress:
-            progress(number, total)
+            progress(done, len(wanted))
     return files

@@ -12,7 +12,7 @@ line for the simple things. Files stay on your own server.
 | Rotate | all pages or only some |
 | Remove pages | for example 2,7-9 |
 | Images to pdf | jpg and png, on A4, US letter or same size |
-| Pdf to jpg | a picture of every page, as zip |
+| Pdf to jpg | all pages or only some, in 75, 150 or 300 dpi |
 | Extract images | all images of a pdf, as zip |
 | Compress | three levels, for scans |
 | Add a password | RC4 with 128 bit, it stops curious people but not an expert |
