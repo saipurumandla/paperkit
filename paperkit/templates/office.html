@@ -1,0 +1,10 @@
+{% extends "tool.html" %}
+{% block title %}Office to pdf{% endblock %}
+{% block label %}Choose a document{% endblock %}
+{% block accept %}.doc,.docx,.odt,.xls,.xlsx,.ods,.ppt,.pptx,.odp{% endblock %}
+{% block count %}{% endblock %}
+{% block options %}
+<p class="hint">Word, Excel, PowerPoint and LibreOffice files. Linked pictures do not work, put them inside first. Rare fonts can look different.</p>
+{% endblock %}
+{% block button %}Make pdf{% endblock %}
+{% block after %}<p class="hint">Big documents need some time.</p>{% endblock %}

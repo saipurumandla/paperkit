@@ -34,6 +34,13 @@ def extract_images(files, folder, options, progress):
     return output
 
 
+def office(files, folder, options, progress):
+    converted = tools.office_to_pdf(list(files)[0], os.path.join(folder, 'office'))
+    output = os.path.join(folder, 'document.pdf')
+    os.rename(converted, output)
+    return output
+
+
 def pdf_to_jpg(files, folder, options, progress):
     path, name = list(files.items())[0]
     dpi = int(options['dpi']) if options['dpi'].isdecimal() else 0
@@ -56,6 +63,7 @@ def web_page(files, folder, options, progress):
 SLOW_TOOLS = {
     'compress': compress,
     'extract_images': extract_images,
+    'office': office,
     'pdf_to_jpg': pdf_to_jpg,
     'web_page': web_page,
 }

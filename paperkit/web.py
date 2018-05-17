@@ -20,6 +20,7 @@ HOUR = 60 * 60
 TITLES = {
     'compress': 'Compress',
     'extract_images': 'Extract images',
+    'office': 'Office to pdf',
     'pdf_to_jpg': 'Pdf to jpg',
     'web_page': 'Web page to pdf',
 }
@@ -58,6 +59,11 @@ def is_pdf(start):
 
 def is_image(start):
     return start.startswith((b'\xff\xd8\xff', b'\x89PNG\r\n'))
+
+
+def is_office(start):
+    # docx and odt are zip files, doc is the old microsoft container
+    return start.startswith((b'PK\x03\x04', b'\xd0\xcf\x11\xe0'))
 
 
 def by_name(upload):
@@ -104,12 +110,12 @@ def tool_page(template, work, least=1, check=is_pdf, kind='pdf file'):
     return send_file(output, as_attachment=True)
 
 
-def slow_tool_page(template, tool, option_names=(), least=1):
+def slow_tool_page(template, tool, option_names=(), least=1, check=is_pdf, kind='pdf file'):
     if request.method == 'GET':
         return render_template(template)
     folder = tempfile.mkdtemp(prefix=PREFIX, dir=settings.FOLDER)
     try:
-        files = save_uploads(folder, is_pdf, 'pdf file')
+        files = save_uploads(folder, check, kind)
         if len(files) < least:
             raise ValueError('choose a file first')
         options = {name: request.form.get(name, '') for name in option_names}
@@ -240,6 +246,12 @@ def images_to_pdf():
 @app.route('/extract-images', methods=['GET', 'POST'])
 def extract_images():
     return slow_tool_page('extract_images.html', 'extract_images')
+
+
+@app.route('/office', methods=['GET', 'POST'])
+def office():
+    return slow_tool_page('office.html', 'office', check=is_office,
+                          kind='word, excel, powerpoint or libreoffice file')
 
 
 @app.route('/pdf-to-jpg', methods=['GET', 'POST'])
