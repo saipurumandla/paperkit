@@ -1,10 +1,12 @@
+import os
 import shutil
+import time
 import zipfile
 
 import pytest
 from PIL import Image
 
-from paperkit import tools
+from paperkit import settings, tools
 from paperkit.tools import common, office
 
 needs_office = pytest.mark.skipif(not shutil.which('soffice'),
@@ -103,3 +105,24 @@ def test_refuse_zip_bomb(tmpdir, monkeypatch):
     with pytest.raises(ValueError) as e:
         tools.office_to_pdf(str(tmpdir.join('a.docx')), str(tmpdir.join('out')))
     assert 'too big when unpacked' in str(e.value)
+
+
+def is_running(pid):
+    try:
+        with open(f'/proc/{pid}/stat') as f:
+            return f.read().split()[2] != 'Z'
+    except FileNotFoundError:
+        return False
+
+
+def test_time_limit_stops_the_child_too(tmpdir, monkeypatch):
+    fake = tmpdir.mkdir('bin').join('soffice')
+    fake.write(f'#!/bin/sh\nsleep 30 &\necho $! > {tmpdir}/pid\nwait\n')
+    fake.chmod(0o755)
+    monkeypatch.setenv('PATH', f'{fake.dirname}:{os.environ["PATH"]}')
+    monkeypatch.setattr(settings, 'OFFICE_SECONDS', 1)
+    with pytest.raises(ValueError) as e:
+        tools.office_to_pdf(make_odt(tmpdir.join('a.odt')), str(tmpdir.join('out')))
+    assert 'takes too long' in str(e.value)
+    time.sleep(0.5)
+    assert not is_running(int(tmpdir.join('pid').read()))

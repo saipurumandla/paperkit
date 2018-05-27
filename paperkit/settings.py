@@ -16,6 +16,7 @@ def number(name, default):
 MAX_MB = number('PAPERKIT_MAX_MB', 100)
 KEEP_HOURS = number('PAPERKIT_KEEP_HOURS', 1)
 PROGRAM_SECONDS = number('PAPERKIT_PROGRAM_SECONDS', 600)
+OFFICE_SECONDS = number('PAPERKIT_OFFICE_SECONDS', 120)
 JOB_SECONDS = number('PAPERKIT_JOB_SECONDS', 900)
 FOLDER = os.environ.get('PAPERKIT_FOLDER') or tempfile.gettempdir()
 REDIS_URL = os.environ.get('PAPERKIT_REDIS_URL') or 'redis://localhost:6379/0'

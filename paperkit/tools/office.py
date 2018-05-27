@@ -4,6 +4,7 @@ import zipfile
 import zlib
 from xml.etree import ElementTree
 
+from paperkit import settings
 from paperkit.tools.common import damaged, open_pdf, run_program
 
 MAX_UNPACKED = 500 * 1024 * 1024
@@ -75,7 +76,8 @@ def office_to_pdf(name, outdir):
     profile = os.path.join(os.path.abspath(outdir), 'profile')
     write_profile(profile)
     run_program(['soffice', f'-env:UserInstallation=file://{profile}', '--headless',
-                 '--norestore', '--convert-to', 'pdf', '--outdir', outdir, name], name)
+                 '--norestore', '--convert-to', 'pdf', '--outdir', outdir, name], name,
+                seconds=settings.OFFICE_SECONDS)
     output = os.path.join(outdir, os.path.splitext(os.path.basename(name))[0] + '.pdf')
     # soffice says ok also when it could not read the file
     if not os.path.exists(output):

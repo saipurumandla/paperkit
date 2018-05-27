@@ -58,7 +58,8 @@ All of them are environment variables.
 |---|---|---|
 | PAPERKIT_MAX_MB | 100 | size of one upload, nginx needs the same number |
 | PAPERKIT_KEEP_HOURS | 1 | older files are deleted, it checks every hour |
-| PAPERKIT_PROGRAM_SECONDS | 600 | time limit for one run of an external program |
+| PAPERKIT_PROGRAM_SECONDS | 600 | time limit for one run of Ghostscript or a Poppler program |
+| PAPERKIT_OFFICE_SECONDS | 120 | time limit for one LibreOffice run |
 | PAPERKIT_JOB_SECONDS | 900 | time limit for a whole job in the worker |
 | PAPERKIT_REDIS_URL | redis://localhost:6379/0 | |
 | PAPERKIT_FOLDER | /tmp | place for uploads and results |

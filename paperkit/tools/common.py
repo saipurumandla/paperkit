@@ -1,4 +1,5 @@
 import os
+import signal
 import subprocess
 import tempfile
 import time
@@ -70,18 +71,19 @@ def is_finished(process):
     return True
 
 
-def run_program(args, name, watch=None):
+def run_program(args, name, watch=None, seconds=None):
     """Run an external program on an uploaded file, watch gets its output so far."""
     # a killed program leaves its temp files, this way they go with the job
     env = dict(os.environ, TMPDIR=os.path.dirname(os.path.abspath(name)))
     with tempfile.TemporaryFile() as log:
         try:
             process = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=log,
-                                       stderr=subprocess.DEVNULL, env=env)
+                                       stderr=subprocess.DEVNULL, env=env,
+                                       start_new_session=True)
         except FileNotFoundError:
             raise ValueError(f'{args[0]} is not installed on this server')
         try:
-            end = time.monotonic() + settings.PROGRAM_SECONDS
+            end = time.monotonic() + (seconds or settings.PROGRAM_SECONDS)
             finished = False
             while not finished:
                 finished = is_finished(process)
@@ -93,7 +95,8 @@ def run_program(args, name, watch=None):
                                      'try a smaller file')
         finally:
             if process.poll() is None:
-                process.kill()
+                # soffice is a shell script, the real program is its child
+                os.killpg(process.pid, signal.SIGKILL)
                 process.wait()
     if process.returncode:
         open_pdf(name)
