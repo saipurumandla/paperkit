@@ -24,7 +24,7 @@ def send(client, url, files, **fields):
 
 
 @pytest.mark.parametrize('url', ['/', '/merge', '/split', '/rotate', '/remove', '/images-to-pdf',
-                                 '/extract-images', '/compress', '/password', '/web-page', '/pdf-to-jpg', '/office'])
+                                 '/extract-images', '/compress', '/password', '/web-page', '/pdf-to-jpg', '/office', '/ocr'])
 def test_pages_open(client, url):
     assert client.get(url).status_code == 200
 

@@ -34,6 +34,12 @@ def extract_images(files, folder, options, progress):
     return output
 
 
+def ocr(files, folder, options, progress):
+    output = os.path.join(folder, 'searchable.pdf')
+    tools.ocr(list(files)[0], output, progress)
+    return output
+
+
 def office(files, folder, options, progress):
     converted = tools.office_to_pdf(list(files)[0], os.path.join(folder, 'office'))
     output = os.path.join(folder, 'document.pdf')
@@ -63,6 +69,7 @@ def web_page(files, folder, options, progress):
 SLOW_TOOLS = {
     'compress': compress,
     'extract_images': extract_images,
+    'ocr': ocr,
     'office': office,
     'pdf_to_jpg': pdf_to_jpg,
     'web_page': web_page,

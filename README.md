@@ -12,6 +12,7 @@ line for the simple things. Files stay on your own server.
 | Rotate | all pages or only some |
 | Remove pages | for example 2,7-9 |
 | Images to pdf | jpg and png, on A4, US letter or same size |
+| Ocr | makes the text of a scan searchable, reads english |
 | Office to pdf | doc, docx, odt, xls, xlsx, ods, ppt, pptx, odp |
 | Pdf to jpg | all pages or only some, in 75, 150 or 300 dpi |
 | Extract images | all images of a pdf, as zip |
@@ -27,7 +28,8 @@ Needs Python 3.6 and some system packages. On Debian or Ubuntu:
 
     sudo apt-get install redis-server ghostscript poppler-utils libcairo2 \
         libpango1.0-0 libgdk-pixbuf2.0-0 libffi-dev python3-dev \
-        libreoffice-writer libreoffice-calc libreoffice-impress
+        libreoffice-writer libreoffice-calc libreoffice-impress \
+        tesseract-ocr qpdf unpaper
     python3 -m venv env
     env/bin/pip install cffi
     env/bin/pip install -r requirements.txt
@@ -37,7 +39,7 @@ Try it on your own computer:
     FLASK_APP=paperkit.web env/bin/python -m flask run
     env/bin/python -m paperkit.worker
 
-The worker does the slow tools (compress, office, pdf to jpg, extract images, web page).
+The worker does the slow tools (compress, ocr, office, pdf to jpg, extract images, web page).
 It gets its work over Redis and must see the same folder as the web app. Run it as its
 own user that can not read your other files, because documents from other people are
 opened there.
@@ -58,7 +60,7 @@ All of them are environment variables.
 |---|---|---|
 | PAPERKIT_MAX_MB | 100 | size of one upload, nginx needs the same number |
 | PAPERKIT_KEEP_HOURS | 1 | older files are deleted, it checks every hour |
-| PAPERKIT_PROGRAM_SECONDS | 600 | time limit for one run of Ghostscript or a Poppler program |
+| PAPERKIT_PROGRAM_SECONDS | 600 | time limit for one run of Ghostscript, OCRmyPDF or a Poppler program |
 | PAPERKIT_OFFICE_SECONDS | 120 | time limit for one LibreOffice run |
 | PAPERKIT_JOB_SECONDS | 900 | time limit for a whole job in the worker |
 | PAPERKIT_REDIS_URL | redis://localhost:6379/0 | |

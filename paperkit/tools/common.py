@@ -71,7 +71,7 @@ def is_finished(process):
     return True
 
 
-def run_program(args, name, watch=None, seconds=None):
+def run_program(args, name, watch=None, seconds=None, errors=None):
     """Run an external program on an uploaded file, watch gets its output so far."""
     # a killed program leaves its temp files, this way they go with the job
     env = dict(os.environ, TMPDIR=os.path.dirname(os.path.abspath(name)))
@@ -98,6 +98,8 @@ def run_program(args, name, watch=None, seconds=None):
                 # soffice is a shell script, the real program is its child
                 os.killpg(process.pid, signal.SIGKILL)
                 process.wait()
+    if process.returncode in (errors or {}):
+        raise ValueError(errors[process.returncode])
     if process.returncode:
         open_pdf(name)
         raise damaged(name)

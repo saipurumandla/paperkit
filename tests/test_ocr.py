@@ -1,0 +1,61 @@
+import os
+import shutil
+
+import pytest
+import reportlab
+from PIL import Image, ImageDraw, ImageFont
+from PyPDF2 import PdfFileReader
+from reportlab.lib.utils import ImageReader
+from reportlab.pdfgen import canvas
+
+from paperkit import tools
+
+needs_tesseract = pytest.mark.skipif(not shutil.which('tesseract'),
+                                     reason='tesseract is not installed')
+
+
+FONT = os.path.join(os.path.dirname(reportlab.__file__), 'fonts', 'Vera.ttf')
+
+
+def make_scan(path, texts, printed=''):
+    page = canvas.Canvas(str(path), pagesize=(400, 200))
+    for text in texts:
+        font = ImageFont.truetype(FONT, 80)
+        image = Image.new('L', (1600, 800), 255)
+        ImageDraw.Draw(image).text((100, 300), text, font=font, fill=0)
+        page.drawImage(ImageReader(image), 0, 0, 400, 200)
+        page.drawString(20, 20, printed)
+        page.showPage()
+    page.save()
+    return str(path)
+
+
+def read_text(path):
+    return [page.extractText() for page in PdfFileReader(str(path)).pages]
+
+
+@needs_tesseract
+def test_text_of_scan(tmpdir):
+    calls = []
+    out = str(tmpdir.join('out.pdf'))
+    tools.ocr(make_scan(tmpdir.join('a.pdf'), ['Invoice from March', 'second page']), out,
+              progress=lambda *args: calls.append(args))
+    first, second = read_text(out)
+    assert 'Invoice' in first
+    assert 'second' in second
+    assert all(0 <= done <= total == 2 for done, total in calls)
+    assert max(calls) > (0, 2)
+
+
+@needs_tesseract
+def test_file_with_text(tmpdir):
+    scan = make_scan(tmpdir.join('a.pdf'), ['Invoice'], printed='real text')
+    with pytest.raises(ValueError) as e:
+        tools.ocr(scan, str(tmpdir.join('out.pdf')))
+    assert 'has text already' in str(e.value)
+
+
+def test_not_a_pdf(tmpdir):
+    tmpdir.join('a.pdf').write('hello')
+    with pytest.raises(ValueError):
+        tools.ocr(str(tmpdir.join('a.pdf')), str(tmpdir.join('out.pdf')))

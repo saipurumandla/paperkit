@@ -65,7 +65,7 @@
         bar.className = 'bar counted';
         bar.firstElementChild.style.width = 100 * parts[0] / parts[1] + '%';
         bar.setAttribute('aria-valuenow', Math.round(100 * parts[0] / parts[1]));
-        text.textContent = 'Page ' + parts[0] + ' of ' + parts[1];
+        text.textContent = parts[0] + ' of ' + parts[1] + ' pages';
       } else if (answer.state === 'running') {
         text.textContent = 'Working for ' + seconds();
       }
