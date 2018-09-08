@@ -1,5 +1,6 @@
 import os
 import shutil
+import subprocess
 
 import pytest
 import reportlab
@@ -59,3 +60,27 @@ def test_not_a_pdf(tmpdir):
     tmpdir.join('a.pdf').write('hello')
     with pytest.raises(ValueError):
         tools.ocr(str(tmpdir.join('a.pdf')), str(tmpdir.join('out.pdf')))
+
+
+@needs_tesseract
+def test_language_of_the_text(tmpdir):
+    if 'deu' not in tools.ocr_languages():
+        pytest.skip('german is not installed for tesseract')
+    out = str(tmpdir.join('out.pdf'))
+    tools.ocr(make_scan(tmpdir.join('a.pdf'), ['Größe für Müller']), out, 'deu')
+    assert 'Müller' in read_text(out)[0]
+
+
+def test_list_of_languages(monkeypatch):
+    text = b'List of available languages (3):\neng\nosd\nchi_sim\nxyz\n'
+    monkeypatch.setattr(subprocess, 'check_output', lambda *args, **options: text)
+    tools.ocr_languages.cache_clear()
+    names = list(tools.ocr_languages().items())
+    tools.ocr_languages.cache_clear()
+    assert names == [('chi_sim', 'Chinese, simplified'), ('eng', 'English'), ('xyz', 'xyz')]
+
+
+def test_unknown_language(tmpdir):
+    with pytest.raises(ValueError):
+        tools.ocr(make_scan(tmpdir.join('a.pdf'), ['hello']), str(tmpdir.join('out.pdf')),
+                  '../eng')

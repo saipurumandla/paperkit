@@ -249,9 +249,12 @@ def extract_images():
     return slow_tool_page('extract_images.html', 'extract_images')
 
 
+app.jinja_env.globals['ocr_languages'] = tools.ocr_languages
+
+
 @app.route('/ocr', methods=['GET', 'POST'])
 def ocr():
-    return slow_tool_page('ocr.html', 'ocr')
+    return slow_tool_page('ocr.html', 'ocr', ['language'])
 
 
 @app.route('/office', methods=['GET', 'POST'])

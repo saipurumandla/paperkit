@@ -36,7 +36,7 @@ def extract_images(files, folder, options, progress):
 
 def ocr(files, folder, options, progress):
     output = os.path.join(folder, 'searchable.pdf')
-    tools.ocr(list(files)[0], output, progress)
+    tools.ocr(list(files)[0], output, options['language'], progress)
     return output
 
 

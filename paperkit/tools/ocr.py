@@ -1,18 +1,67 @@
 import glob
 import os
+import re
+import subprocess
 import sys
+from collections import OrderedDict
+from functools import lru_cache
 
 from paperkit.tools.common import check_output, open_pdf, run_program
 
+LANGUAGES = {
+    'ara': 'Arabic',
+    'chi_sim': 'Chinese, simplified',
+    'chi_tra': 'Chinese, traditional',
+    'ces': 'Czech',
+    'dan': 'Danish',
+    'deu': 'German',
+    'ell': 'Greek',
+    'eng': 'English',
+    'fin': 'Finnish',
+    'fra': 'French',
+    'hin': 'Hindi',
+    'hun': 'Hungarian',
+    'ita': 'Italian',
+    'jpn': 'Japanese',
+    'kor': 'Korean',
+    'nld': 'Dutch',
+    'nor': 'Norwegian',
+    'pol': 'Polish',
+    'por': 'Portuguese',
+    'rus': 'Russian',
+    'spa': 'Spanish',
+    'swe': 'Swedish',
+    'tur': 'Turkish',
+    'ukr': 'Ukrainian',
+}
 ERRORS = {
     3: 'ocr is not installed correctly on this server',
     6: 'this file has text already, you can search it as it is',
 }
 
 
-def ocr(name, output, progress=None):
+@lru_cache()
+def ocr_languages():
+    """Code -> name of every language that tesseract can read here."""
+    try:
+        # old tesseract prints the list to stderr
+        text = subprocess.check_output(['tesseract', '--list-langs'],
+                                       stderr=subprocess.STDOUT, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    codes = [line for line in text.decode('utf-8', 'replace').splitlines()
+             if re.match(r'[a-z]{3}(_\w+)?$', line) and line not in ('osd', 'equ')]
+    languages = {code: LANGUAGES.get(code, code) for code in codes}
+    return OrderedDict(sorted(languages.items(), key=lambda item: item[1]))
+
+
+def ocr(name, output, language='eng', progress=None):
     """Put invisible text behind the scanned pages."""
     check_output([name], output)
+    if not ocr_languages():
+        raise ValueError('tesseract is not installed on this server')
+    if language not in ocr_languages():
+        raise ValueError(f'this server cant read the language {language}')
     pages = open_pdf(name).getNumPages()
     folder = os.path.dirname(os.path.abspath(name))
 
@@ -22,4 +71,4 @@ def ocr(name, output, progress=None):
         if progress:
             progress(min(len(ready), pages), pages)
     run_program([sys.executable, '-m', 'ocrmypdf', '--output-type', 'pdf', '--quiet',
-                 '--skip-big', '100', name, output], name, watch, errors=ERRORS)
+                 '--skip-big', '100', '-l', language, name, output], name, watch, errors=ERRORS)

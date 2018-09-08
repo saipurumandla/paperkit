@@ -1,6 +1,14 @@
 {% extends "tool.html" %}
 {% block title %}Ocr{% endblock %}
 {% block options %}
+<div class="field">
+  <label for="language">Language of the text</label>
+  <select name="language" id="language">
+    {% for code, name in ocr_languages().items() %}
+    <option value="{{ code }}" {% if request.form.get('language', 'eng') == code %}selected{% endif %}>{{ name }}</option>
+    {% endfor %}
+  </select>
+</div>
 <p class="hint">Reads the text in scanned pages, so you can search and copy it. The pages look the same. It makes mistakes, check names and numbers.</p>
 {% endblock %}
 {% block button %}Read the text{% endblock %}

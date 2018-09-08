@@ -12,7 +12,7 @@ line for the simple things. Files stay on your own server.
 | Rotate | all pages or only some |
 | Remove pages | for example 2,7-9 |
 | Images to pdf | jpg and png, on A4, US letter or same size |
-| Ocr | makes the text of a scan searchable, reads english |
+| Ocr | makes the text of a scan searchable, in the languages you install |
 | Office to pdf | doc, docx, odt, xls, xlsx, ods, ppt, pptx, odp |
 | Pdf to jpg | all pages or only some, in 75, 150 or 300 dpi |
 | Extract images | all images of a pdf, as zip |
@@ -29,10 +29,13 @@ Needs Python 3.6 and some system packages. On Debian or Ubuntu:
     sudo apt-get install redis-server ghostscript poppler-utils libcairo2 \
         libpango1.0-0 libgdk-pixbuf2.0-0 libffi-dev python3-dev \
         libreoffice-writer libreoffice-calc libreoffice-impress \
-        tesseract-ocr qpdf unpaper
+        tesseract-ocr tesseract-ocr-deu qpdf unpaper
     python3 -m venv env
     env/bin/pip install cffi
     env/bin/pip install -r requirements.txt
+
+Ocr needs one `tesseract-ocr-...` package for every language, english is always there.
+Restart the web app after you add one.
 
 Try it on your own computer:
 
