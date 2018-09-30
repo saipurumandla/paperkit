@@ -12,7 +12,7 @@ line for the simple things. Files stay on your own server.
 | Rotate | all pages or only some |
 | Remove pages | for example 2,7-9 |
 | Images to pdf | jpg and png, on A4, US letter or same size |
-| Ocr | makes the text of a scan searchable, in the languages you install |
+| Ocr | makes the text of a scan searchable, in the languages you install, pages with text stay as they are |
 | Office to pdf | doc, docx, odt, xls, xlsx, ods, ppt, pptx, odp |
 | Pdf to jpg | all pages or only some, in 75, 150 or 300 dpi |
 | Extract images | all images of a pdf, as zip |

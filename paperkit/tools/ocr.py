@@ -34,10 +34,7 @@ LANGUAGES = {
     'tur': 'Turkish',
     'ukr': 'Ukrainian',
 }
-ERRORS = {
-    3: 'ocr is not installed correctly on this server',
-    6: 'this file has text already, you can search it as it is',
-}
+ERRORS = {3: 'ocr is not installed correctly on this server'}
 
 
 @lru_cache()
@@ -64,11 +61,21 @@ def ocr(name, output, language='eng', progress=None):
         raise ValueError(f'this server cant read the language {language}')
     pages = open_pdf(name).getNumPages()
     folder = os.path.dirname(os.path.abspath(name))
+    text_file = output + '.txt'
 
     def watch(text):
-        # ocrmypdf prints nothing useful, but every page leaves a file with its text
-        ready = glob.glob(os.path.join(glob.escape(folder), '*', '0*.hocr'))
+        # ocrmypdf prints nothing useful, but it leaves one of these for every page
+        ready = []
+        for pattern in ('0*.hocr', '0*.skip.page.pdf'):
+            ready += glob.glob(os.path.join(glob.escape(folder), '*', pattern))
         if progress:
             progress(min(len(ready), pages), pages)
     run_program([sys.executable, '-m', 'ocrmypdf', '--output-type', 'pdf', '--quiet',
-                 '--skip-big', '100', '-l', language, name, output], name, watch, errors=ERRORS)
+                 '--skip-big', '100', '--skip-text', '--sidecar', text_file,
+                 '-l', language, name, output], name, watch, errors=ERRORS)
+    with open(text_file, encoding='utf-8') as f:
+        skipped = f.read().count('[OCR skipped on page')
+    os.remove(text_file)
+    if skipped == pages:
+        os.remove(output)
+        raise ValueError('found no scanned page without text in this file')

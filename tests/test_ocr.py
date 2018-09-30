@@ -18,14 +18,15 @@ needs_tesseract = pytest.mark.skipif(not shutil.which('tesseract'),
 FONT = os.path.join(os.path.dirname(reportlab.__file__), 'fonts', 'Vera.ttf')
 
 
-def make_scan(path, texts, printed=''):
+def make_scan(path, texts, printed=()):
     page = canvas.Canvas(str(path), pagesize=(400, 200))
     for text in texts:
         font = ImageFont.truetype(FONT, 80)
         image = Image.new('L', (1600, 800), 255)
         ImageDraw.Draw(image).text((100, 300), text, font=font, fill=0)
         page.drawImage(ImageReader(image), 0, 0, 400, 200)
-        page.drawString(20, 20, printed)
+        if text in printed:
+            page.drawString(20, 20, 'real text')
         page.showPage()
     page.save()
     return str(path)
@@ -49,11 +50,22 @@ def test_text_of_scan(tmpdir):
 
 
 @needs_tesseract
+def test_skip_pages_with_text(tmpdir):
+    scan = make_scan(tmpdir.join('a.pdf'), ['Invoice', 'Letter'], printed=['Letter'])
+    out = str(tmpdir.join('out.pdf'))
+    tools.ocr(scan, out)
+    first, second = read_text(out)
+    assert 'Invoice' in first
+    assert 'real text' in second
+    assert 'Letter' not in second
+
+
+@needs_tesseract
 def test_file_with_text(tmpdir):
-    scan = make_scan(tmpdir.join('a.pdf'), ['Invoice'], printed='real text')
+    scan = make_scan(tmpdir.join('a.pdf'), ['Invoice'], printed=['Invoice'])
     with pytest.raises(ValueError) as e:
         tools.ocr(scan, str(tmpdir.join('out.pdf')))
-    assert 'has text already' in str(e.value)
+    assert 'no scanned page' in str(e.value)
 
 
 def test_not_a_pdf(tmpdir):
