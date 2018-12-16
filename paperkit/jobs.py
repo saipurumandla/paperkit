@@ -1,8 +1,10 @@
+import logging
 import os
 import re
 import shutil
 import signal
 import threading
+import time
 import uuid
 from contextlib import contextmanager
 
@@ -17,6 +19,7 @@ from paperkit.files import make_zip, user_message
 
 BROKEN = 'something went wrong on the server'
 
+log = logging.getLogger('paperkit')
 connection = StrictRedis.from_url(settings.REDIS_URL)
 
 
@@ -143,6 +146,7 @@ def run(job_id, tool, files, folder, options):
         with stop_when_canceled(job_id):
             run_tool(job_id, tool, files, folder, options)
     except Canceled:
+        log.info('job %s stopped, user canceled it', job_id)
         shutil.rmtree(folder, ignore_errors=True)
 
 
@@ -153,20 +157,27 @@ def run_tool(job_id, tool, files, folder, options):
     if is_canceled(job_id):
         raise Canceled()
     update(job_id, state='running')
+    log.info('job %s started, %s', job_id, tool)
+    start = time.monotonic()
     try:
         result = SLOW_TOOLS[tool](files, folder, options, progress)
     except ValueError as e:
+        # e has only the random file name, but for a web page it has the address
+        log.info('job %s refused, %s', job_id, e if files else 'no details for web pages')
         update(job_id, state='failed', error=user_message(e, files))
     except JobTimeoutException:
+        log.warning('job %s stopped after %s seconds', job_id, settings.JOB_SECONDS)
         update(job_id, state='failed', error='this takes too long, try a smaller file')
         raise
-    except Exception:
+    except Exception as e:
+        log.error('job %s broke, %s', job_id, type(e).__name__)
         update(job_id, state='failed', error=BROKEN)
         raise
     else:
         if is_canceled(job_id):
             raise Canceled()
         update(job_id, state='done', result=result)
+        log.info('job %s done in %.1f seconds', job_id, time.monotonic() - start)
 
 
 def cancel(job_id):
@@ -174,6 +185,7 @@ def cancel(job_id):
     if job is None or job['state'] not in ('queued', 'running'):
         return
     update(job_id, canceled='yes')
+    log.info('job %s canceled while %s', job_id, job['state'])
     if job['state'] == 'queued':
         shutil.rmtree(job['folder'], ignore_errors=True)
 
@@ -183,6 +195,8 @@ def start(tool, files, folder, options):
     job_id = str(uuid.uuid4())
     update(job_id, id=job_id, tool=tool, name=name, state='queued', progress='',
            folder=folder, error='', result='')
+    size = sum(os.path.getsize(path) for path in files)
+    log.info('job %s queued, %s, %.1f MB', job_id, tool, size / 1024 / 1024)
     queue = Queue('paperkit', connection=connection)
     # without description rq writes file names and addresses to the log
     queue.enqueue_call(run, (job_id, tool, files, folder, options), job_id=job_id,

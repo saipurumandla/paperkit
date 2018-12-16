@@ -55,6 +55,9 @@ opened there.
 `deploy/nginx.conf` is an example for nginx in front of it. There is no login, so
 keep it in your home network.
 
+Both write one line for every step of a slow job, with the job id from the address of the
+progress page. File names, web addresses and passwords are not in the log.
+
 ## Settings
 
 All of them are environment variables.

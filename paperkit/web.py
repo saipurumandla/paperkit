@@ -10,9 +10,10 @@ from collections import OrderedDict
 from flask import Flask, abort, jsonify, redirect, render_template, request, send_file, url_for
 from redis.exceptions import ConnectionError as RedisDown
 
-from paperkit import jobs, settings, tools
+from paperkit import jobs, log, settings, tools
 from paperkit.files import make_zip, user_message
 
+log.setup()
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = settings.MAX_MB * 1024 * 1024
 PREFIX = 'paperkit-'

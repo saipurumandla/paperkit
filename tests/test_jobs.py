@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import time
 from io import BytesIO
@@ -119,3 +120,23 @@ def test_redis_is_down(client, monkeypatch, tmpdir):
     r = post(client, '/compress', make_pdf(tmpdir.join('a.pdf'), [101]))
     assert r.status_code == 503
     assert b'try later' in r.data
+
+
+def test_log_has_job_id_but_no_names(client, queue, tmpdir):
+    lines = []
+    handler = logging.Handler()
+    handler.emit = lambda record: lines.append(record.getMessage())
+    logging.getLogger().addHandler(handler)
+    try:
+        r = post(client, '/extract-images', make_pdf(tmpdir.join('a.pdf'), [101]))
+        page = client.post('/web-page', data={'url': 'http://127.0.0.1:1/secret'})
+        work()
+    finally:
+        logging.getLogger().removeHandler(handler)
+    for response in (r, page):
+        job_id = response.headers['Location'].split('/')[-1]
+        steps = [line.split()[2].rstrip(',') for line in lines
+                 if line.startswith(f'job {job_id}')]
+        assert steps == ['queued', 'started', 'refused']
+    assert 'bills' not in ''.join(lines)
+    assert 'secret' not in ''.join(lines)
