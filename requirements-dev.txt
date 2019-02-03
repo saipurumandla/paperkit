@@ -1,2 +1,2 @@
-pytest==3.0.4
-reportlab==3.3.0
+pytest==4.2.0
+reportlab==3.5.13

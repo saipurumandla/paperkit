@@ -1,6 +1,7 @@
 import shutil
 import socket
 import subprocess
+import tempfile
 import time
 
 import pytest
@@ -10,10 +11,12 @@ from paperkit import jobs, settings, web
 
 
 @pytest.fixture
-def client(tmpdir, monkeypatch):
-    monkeypatch.setattr(settings, 'FOLDER', str(tmpdir.mkdir('uploads')))
-    web.app.config['TESTING'] = True
-    return web.app.test_client()
+def client(monkeypatch):
+    # ocrmypdf makes a socket there, so the path must be short
+    with tempfile.TemporaryDirectory() as folder:
+        monkeypatch.setattr(settings, 'FOLDER', folder)
+        web.app.config['TESTING'] = True
+        yield web.app.test_client()
 
 
 @pytest.fixture(scope='session')

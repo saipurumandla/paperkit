@@ -24,7 +24,7 @@ Page numbers start with 1.
 
 ## Install
 
-Needs Python 3.6 and some system packages. On Debian or Ubuntu:
+Needs Python 3.7 and some system packages. On Debian or Ubuntu:
 
     sudo apt-get install redis-server ghostscript poppler-utils libcairo2 \
         libpango1.0-0 libgdk-pixbuf2.0-0 libffi-dev python3-dev \

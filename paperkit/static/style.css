@@ -152,6 +152,28 @@ select:focus {
   border: 0;
 }
 
+#thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 20px -8px 0;
+  padding: 0;
+  list-style: none;
+}
+
+#thumbs li {
+  width: 136px;
+  padding: 8px;
+  font-size: 15px;
+  text-align: center;
+}
+
+#thumbs canvas {
+  display: block;
+  width: 120px;
+  margin-bottom: 4px;
+  border: 1px solid #a09d94;
+}
+
 .field {
   margin: 28px 0;
 }

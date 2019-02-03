@@ -10,10 +10,17 @@
     <label for="files"><strong>{% block label %}Choose a pdf file{% endblock %}</strong> or drop {% block it %}it{% endblock %} here</label>
   </div>
   <ul id="chosen" aria-live="polite"></ul>
+  {% if self.count() and not self.multiple() %}
+  <ol id="thumbs" data-worker="{{ url_for('static', filename='pdfjs/pdf.worker.min.js') }}"></ol>
+  {% endif %}
   {% endblock %}
   {% block options %}{% endblock %}
   <button {% block many %}{% endblock %}>{% block button %}{% endblock %}</button>
   {% block after %}<p class="hint">The download starts when the file is ready.</p>{% endblock %}
 </form>
 <script src="{{ url_for('static', filename='upload.js') }}"></script>
+{% if self.count() and not self.multiple() %}
+<script src="{{ url_for('static', filename='pdfjs/pdf.min.js') }}"></script>
+<script src="{{ url_for('static', filename='pages.js') }}"></script>
+{% endif %}
 {% endblock %}

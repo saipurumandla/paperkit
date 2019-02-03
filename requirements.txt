@@ -1,10 +1,10 @@
 CairoSVG==2.0.0
-Flask==0.12.2
-Pillow==4.3.0
+Flask==1.0.2
+Pillow==5.4.1
 PyPDF2==1.26.0
 WeasyPrint==0.33
-gunicorn==19.6.0
-ocrmypdf==5.4.2
-pycryptodome==3.4.3
-redis==2.10.6
-rq==0.9.1
+gunicorn==19.9.0
+ocrmypdf==6.2.5
+pycryptodome==3.7.3
+redis==3.1.0
+rq==0.13.0

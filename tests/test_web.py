@@ -132,3 +132,9 @@ def test_old_files_are_deleted(tmpdir, monkeypatch):
             os.utime(str(tmpdir.join(name)), (old_time, old_time))
     web.delete_old_files()
     assert sorted(os.listdir(str(tmpdir))) == ['other', 'paperkit-new']
+
+
+def test_thumbnails_only_for_one_pdf(client):
+    assert b'id="thumbs"' in client.get('/rotate').data
+    for url in ['/merge', '/images-to-pdf', '/office', '/web-page']:
+        assert b'pdf.min.js' not in client.get(url).data
