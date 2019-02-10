@@ -3,10 +3,12 @@
   const list = document.getElementById('thumbs');
   const WIDTH = 120;
   let current = 0;
+  let pdf = null;
 
-  if (!input || !list || !window.pdfjsLib || !window.Promise) {
+  if (!input || !list || !window.pdfjsLib || !window.IntersectionObserver) {
     return;
   }
+  const observer = new IntersectionObserver(drawVisible, {rootMargin: '300px'});
   pdfjsLib.GlobalWorkerOptions.workerSrc = list.getAttribute('data-worker');
 
   function readFile(file) {
@@ -18,17 +20,30 @@
     });
   }
 
-  function draw(page, canvas) {
+  async function draw(number, canvas) {
+    const page = await pdf.getPage(number);
     const dense = window.devicePixelRatio || 1;
     const viewport = page.getViewport(WIDTH / page.getViewport(1).width * dense);
     canvas.width = viewport.width;
     canvas.height = viewport.height;
-    return page.render({canvasContext: canvas.getContext('2d'), viewport: viewport}).promise;
+    await page.render({canvasContext: canvas.getContext('2d'), viewport: viewport}).promise;
+    page.cleanup();
   }
 
-  function addPage(number) {
+  function drawVisible(entries) {
+    entries.filter(entry => entry.isIntersecting).forEach(entry => {
+      observer.unobserve(entry.target);
+      draw(Number(entry.target.getAttribute('data-page')), entry.target).catch(() => {});
+    });
+  }
+
+  function addPage(number, ratio) {
     const item = document.createElement('li');
     const canvas = document.createElement('canvas');
+    canvas.width = WIDTH;
+    // a guess until it is drawn, so the list does not jump much
+    canvas.height = WIDTH * ratio;
+    canvas.setAttribute('data-page', number);
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', 'Page ' + number);
     item.appendChild(canvas);
@@ -39,22 +54,29 @@
 
   async function show() {
     const mine = ++current;
+    observer.disconnect();
     list.textContent = '';
+    if (pdf) {
+      pdf.destroy();
+      pdf = null;
+    }
     if (input.files.length !== 1) {
       return;
     }
     // no eval, the file can come from a stranger
-    const pdf = await pdfjsLib.getDocument({
+    const opened = await pdfjsLib.getDocument({
       data: await readFile(input.files[0]),
       isEvalSupported: false
     }).promise;
-    for (let number = 1; number <= pdf.numPages && mine === current; number++) {
-      const page = await pdf.getPage(number);
-      if (mine === current) {
-        await draw(page, addPage(number));
-      }
+    if (mine !== current) {
+      opened.destroy();
+      return;
     }
-    pdf.destroy();
+    pdf = opened;
+    const first = (await pdf.getPage(1)).getViewport(1);
+    for (let number = 1; number <= opened.numPages && mine === current; number++) {
+      observer.observe(addPage(number, first.height / first.width));
+    }
   }
 
   function start() {
