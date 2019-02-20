@@ -33,17 +33,17 @@
   function drawVisible(entries) {
     entries.filter(entry => entry.isIntersecting).forEach(entry => {
       observer.unobserve(entry.target);
-      draw(Number(entry.target.getAttribute('data-page')), entry.target).catch(() => {});
+      draw(Number(entry.target.parentNode.getAttribute('data-page')), entry.target).catch(() => {});
     });
   }
 
   function addPage(number, ratio) {
     const item = document.createElement('li');
     const canvas = document.createElement('canvas');
+    item.setAttribute('data-page', number);
     canvas.width = WIDTH;
     // a guess until it is drawn, so the list does not jump much
     canvas.height = WIDTH * ratio;
-    canvas.setAttribute('data-page', number);
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', 'Page ' + number);
     item.appendChild(canvas);
@@ -77,6 +77,7 @@
     for (let number = 1; number <= opened.numPages && mine === current; number++) {
       observer.observe(addPage(number, first.height / first.width));
     }
+    list.dispatchEvent(new Event('pages'));
   }
 
   function start() {

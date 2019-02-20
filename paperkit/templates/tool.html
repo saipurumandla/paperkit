@@ -22,5 +22,6 @@
 {% if self.count() and not self.multiple() %}
 <script src="{{ url_for('static', filename='pdfjs/pdf.min.js') }}"></script>
 <script src="{{ url_for('static', filename='pages.js') }}"></script>
+{% block scripts %}{% endblock %}
 {% endif %}
 {% endblock %}

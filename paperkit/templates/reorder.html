@@ -1,0 +1,11 @@
+{% extends "tool.html" %}
+{% block title %}Move pages{% endblock %}
+{% block options %}
+<div class="field">
+  <label for="order">New order</label>
+  <input type="text" name="order" id="order" placeholder="3,1,2,4-9" value="{{ request.form.order }}" autocomplete="off" required>
+  <p class="hint">Drag a page to its new place, or type the numbers here.</p>
+</div>
+{% endblock %}
+{% block button %}Save new order{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='order.js') }}"></script>{% endblock %}

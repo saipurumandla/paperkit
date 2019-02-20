@@ -236,6 +236,15 @@ def remove():
     return tool_page('remove.html', work)
 
 
+@app.route('/reorder', methods=['GET', 'POST'])
+def reorder():
+    def work(files, folder):
+        output = os.path.join(folder, 'reordered.pdf')
+        tools.reorder(list(files)[0], output, request.form.get('order', ''))
+        return output
+    return tool_page('reorder.html', work)
+
+
 @app.route('/images-to-pdf', methods=['GET', 'POST'])
 def images_to_pdf():
     def work(files, folder):

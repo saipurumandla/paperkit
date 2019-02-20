@@ -8,6 +8,7 @@ from paperkit.tools.ocr import ocr, ocr_languages
 from paperkit.tools.office import office_to_pdf
 from paperkit.tools.password import add_password
 from paperkit.tools.remove import remove
+from paperkit.tools.reorder import reorder
 from paperkit.tools.rotate import rotate
 from paperkit.tools.split import split
 from paperkit.tools.web_page import web_page_to_pdf

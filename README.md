@@ -11,6 +11,7 @@ line for the simple things. Files stay on your own server.
 | Split | one file into parts of n pages, as zip |
 | Rotate | all pages or only some |
 | Remove pages | for example 2,7-9 |
+| Move pages | drag them into another order |
 | Images to pdf | jpg and png, on A4, US letter or same size |
 | Ocr | makes the text of a scan searchable, in the languages you install, pages with text stay as they are |
 | Office to pdf | doc, docx, odt, xls, xlsx, ods, ppt, pptx, odp |

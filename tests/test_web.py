@@ -23,7 +23,7 @@ def send(client, url, files, **fields):
     return client.post(url, data=fields)
 
 
-@pytest.mark.parametrize('url', ['/', '/merge', '/split', '/rotate', '/remove', '/images-to-pdf',
+@pytest.mark.parametrize('url', ['/', '/merge', '/split', '/rotate', '/remove', '/reorder', '/images-to-pdf',
                                  '/extract-images', '/compress', '/password', '/web-page', '/pdf-to-jpg', '/office', '/ocr'])
 def test_pages_open(client, url):
     assert client.get(url).status_code == 200
@@ -60,6 +60,11 @@ def test_rotate(client, three):
 def test_remove(client, three):
     r = send(client, '/remove', [('a.pdf', three)], pages='1-2')
     assert widths(BytesIO(r.data)) == [103]
+
+
+def test_reorder(client, three):
+    r = send(client, '/reorder', [('a.pdf', three)], order='3,1-2')
+    assert widths(BytesIO(r.data)) == [103, 101, 102]
 
 
 def test_images_to_pdf(client, three):
