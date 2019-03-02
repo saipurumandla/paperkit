@@ -182,6 +182,27 @@ select:focus {
   opacity: 0.35;
 }
 
+#thumbs .held canvas {
+  border-color: #1d1d1b;
+  box-shadow: 0 0 0 5px #ffc93c;
+}
+
+#thumbs [tabindex]:focus {
+  outline: 3px solid #1d1d1b;
+}
+
+#thumbs button {
+  width: 34px;
+  margin: 0 2px;
+  padding: 2px 0;
+  font-weight: normal;
+  background: #fff3cf;
+}
+
+#thumbs button:hover {
+  background: #ffc93c;
+}
+
 .field {
   margin: 28px 0;
 }

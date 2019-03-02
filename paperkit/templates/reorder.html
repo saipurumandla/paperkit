@@ -4,7 +4,7 @@
 <div class="field">
   <label for="order">New order</label>
   <input type="text" name="order" id="order" placeholder="3,1,2,4-9" value="{{ request.form.order }}" autocomplete="off" required>
-  <p class="hint">Drag a page to its new place, or type the numbers here.</p>
+  <p id="news" class="hint" aria-live="polite">Drag a page to its new place, or type the numbers here. On the keyboard press space on a page, then the arrow keys.</p>
 </div>
 {% endblock %}
 {% block button %}Save new order{% endblock %}
