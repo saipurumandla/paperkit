@@ -23,7 +23,7 @@ def send(client, url, files, **fields):
     return client.post(url, data=fields)
 
 
-@pytest.mark.parametrize('url', ['/', '/merge', '/split', '/rotate', '/remove', '/reorder', '/images-to-pdf',
+@pytest.mark.parametrize('url', ['/', '/merge', '/split', '/rotate', '/remove', '/reorder', '/crop', '/images-to-pdf',
                                  '/extract-images', '/compress', '/password', '/web-page', '/pdf-to-jpg', '/office', '/ocr'])
 def test_pages_open(client, url):
     assert client.get(url).status_code == 200
@@ -67,6 +67,13 @@ def test_reorder(client, three):
     assert widths(BytesIO(r.data)) == [103, 101, 102]
 
 
+def test_crop(client, three):
+    r = send(client, '/crop', [('a.pdf', three)], left='10', top='5,5', pages='2')
+    boxes = [p.cropBox for p in PdfFileReader(BytesIO(r.data)).pages]
+    assert [round(float(box[0]), 1) for box in boxes] == [0, 28.3, 0]
+    assert round(float(boxes[1][3]), 1) == 384.4
+
+
 def test_images_to_pdf(client, three):
     image = BytesIO()
     Image.new('RGB', (150, 300)).save(image, 'JPEG')
@@ -83,6 +90,9 @@ def test_images_to_pdf(client, three):
     ('/rotate', {}),
     ('/remove', {'pages': ''}),
     ('/remove', {'pages': '9'}),
+    ('/crop', {'top': 'x'}),
+    ('/crop', {'top': 'nan'}),
+    ('/crop', {'top': '0'}),
     ('/password', {'password': 'blue7', 'repeat': 'blue8'}),
 ])
 def test_wrong_options(client, three, url, fields):

@@ -96,6 +96,13 @@ def form_number(name):
         raise ValueError('{} must be a number'.format(name))
 
 
+def form_length(name):
+    try:
+        return float((request.form.get(name) or '0').replace(',', '.'))
+    except ValueError:
+        raise ValueError('{} must be a number'.format(name))
+
+
 def tool_page(template, work, least=1, check=is_pdf, kind='pdf file'):
     if request.method == 'GET':
         return render_template(template)
@@ -243,6 +250,16 @@ def reorder():
         tools.reorder(list(files)[0], output, request.form.get('order', ''))
         return output
     return tool_page('reorder.html', work)
+
+
+@app.route('/crop', methods=['GET', 'POST'])
+def crop():
+    def work(files, folder):
+        output = os.path.join(folder, 'cropped.pdf')
+        margins = [form_length(side) for side in ('top', 'right', 'bottom', 'left')]
+        tools.crop(list(files)[0], output, margins, request.form.get('pages'))
+        return output
+    return tool_page('crop.html', work)
 
 
 @app.route('/images-to-pdf', methods=['GET', 'POST'])
