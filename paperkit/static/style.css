@@ -242,6 +242,108 @@ fieldset {
   border: 0;
 }
 
+.paper {
+  position: relative;
+  max-width: 420px;
+  margin-top: 12px;
+  overflow: hidden;
+  border: 1px solid #a09d94;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.paper canvas {
+  display: block;
+  width: 100%;
+}
+
+.box {
+  position: absolute;
+  border: 2px solid #1d1d1b;
+  box-shadow: 0 0 0 3000px rgba(29, 29, 27, 0.45);
+}
+
+.box i {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px;
+}
+
+.box i::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  width: 12px;
+  height: 12px;
+  background: #ffc93c;
+  border: 2px solid #1d1d1b;
+}
+
+.box .top {
+  top: 0;
+  left: 50%;
+  cursor: ns-resize;
+}
+
+.box .bottom {
+  top: 100%;
+  left: 50%;
+  cursor: ns-resize;
+}
+
+.box .left {
+  top: 50%;
+  left: 0;
+  cursor: ew-resize;
+}
+
+.box .right {
+  top: 50%;
+  left: 100%;
+  cursor: ew-resize;
+}
+
+.box .top.left,
+.box .top.right {
+  top: 0;
+}
+
+.box .bottom.left,
+.box .bottom.right {
+  top: 100%;
+}
+
+.box .top.left,
+.box .bottom.right {
+  cursor: nwse-resize;
+}
+
+.box .top.right,
+.box .bottom.left {
+  cursor: nesw-resize;
+}
+
+.turn {
+  margin: 12px 0 28px;
+}
+
+.turn button {
+  width: auto;
+  margin: 0 8px 0 0;
+  padding: 6px 16px;
+}
+
+.turn span {
+  margin-right: 8px;
+}
+
+button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
 .sides {
   display: flex;
   flex-wrap: wrap;

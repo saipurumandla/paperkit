@@ -1,7 +1,7 @@
 (function () {
   var input = document.querySelector('input[type=file]');
   var list = document.getElementById('chosen');
-  var button = document.querySelector('form button');
+  var button = document.querySelector('form .main');
 
   if (!input || !window.FormData) {
     return;

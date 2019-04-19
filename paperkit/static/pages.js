@@ -77,7 +77,7 @@
     for (let number = 1; number <= opened.numPages && mine === current; number++) {
       observer.observe(addPage(number, first.height / first.width));
     }
-    list.dispatchEvent(new Event('pages'));
+    list.dispatchEvent(new CustomEvent('pages', {detail: opened}));
   }
 
   function start() {

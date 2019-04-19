@@ -1,6 +1,22 @@
 {% extends "tool.html" %}
 {% block title %}Crop margins{% endblock %}
 {% block options %}
+<div id="preview" hidden>
+  <p class="hint">Draw a box around the part you want to keep.</p>
+  <div class="paper">
+    <canvas></canvas>
+    <div class="box">
+      {% for edges in ['top left', 'top', 'top right', 'right', 'bottom right', 'bottom', 'bottom left', 'left'] %}
+      <i class="{{ edges }}" data-edges="{{ edges }}"></i>
+      {% endfor %}
+    </div>
+  </div>
+  <div class="turn">
+    <button type="button" class="quiet" id="back" aria-label="Page before">&larr;</button>
+    <span id="which"></span>
+    <button type="button" class="quiet" id="forward" aria-label="Next page">&rarr;</button>
+  </div>
+</div>
 <fieldset class="sides">
   <legend>Cut away, in mm</legend>
   {% for side in ['top', 'right', 'bottom', 'left'] %}
@@ -18,3 +34,4 @@
 <p class="hint">The cut part is only hidden, it is still inside the file. Do not use this for secrets.</p>
 {% endblock %}
 {% block button %}Crop pages{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='crop.js') }}"></script>{% endblock %}
