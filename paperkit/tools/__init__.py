@@ -12,4 +12,5 @@ from paperkit.tools.remove import remove
 from paperkit.tools.reorder import reorder
 from paperkit.tools.rotate import rotate
 from paperkit.tools.split import split
+from paperkit.tools.unlock import unlock
 from paperkit.tools.web_page import web_page_to_pdf

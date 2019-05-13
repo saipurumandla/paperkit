@@ -1,0 +1,12 @@
+{% extends "tool.html" %}
+{% block title %}Remove a password{% endblock %}
+{% block count %}{% endblock %}
+{% block options %}
+<div class="field">
+  <label for="password">Password of the file</label>
+  <input type="password" name="password" id="password" autocomplete="off">
+  <p class="hint">Leave empty if the file opens without a password but does not let you print or copy.</p>
+</div>
+<p class="hint">You need to know the password, this page cant guess it. The password is not saved here.</p>
+{% endblock %}
+{% block button %}Unlock file{% endblock %}

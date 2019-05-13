@@ -31,10 +31,14 @@ def damaged(name):
     return ValueError(f'cant read {os.path.basename(name)}, the file is damaged')
 
 
-def open_pdf(name):
+def check_header(name):
     with open(name, 'rb') as f:
         if b'%PDF-' not in f.read(1024):
             raise ValueError(f'{os.path.basename(name)} is not a pdf file')
+
+
+def open_pdf(name):
+    check_header(name)
     try:
         reader = PdfFileReader(name, strict=False)
         if not reader.isEncrypted:

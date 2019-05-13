@@ -311,6 +311,15 @@ def password():
     return tool_page('password.html', work)
 
 
+@app.route('/unlock', methods=['GET', 'POST'])
+def unlock():
+    def work(files, folder):
+        output = os.path.join(folder, 'unlocked.pdf')
+        tools.unlock(list(files)[0], output, request.form.get('password', ''))
+        return output
+    return tool_page('unlock.html', work)
+
+
 @app.route('/web-page', methods=['GET', 'POST'])
 def web_page():
     return slow_tool_page('web_page.html', 'web_page', ['url'], least=0)

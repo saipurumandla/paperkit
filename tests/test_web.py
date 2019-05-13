@@ -24,7 +24,7 @@ def send(client, url, files, **fields):
 
 
 @pytest.mark.parametrize('url', ['/', '/merge', '/split', '/rotate', '/remove', '/reorder', '/crop', '/images-to-pdf',
-                                 '/extract-images', '/compress', '/password', '/web-page', '/pdf-to-jpg', '/office', '/ocr'])
+                                 '/extract-images', '/compress', '/password', '/unlock', '/web-page', '/pdf-to-jpg', '/office', '/ocr'])
 def test_pages_open(client, url):
     assert client.get(url).status_code == 200
 
@@ -106,6 +106,16 @@ def test_password_is_not_sent_back(client, three):
     assert b'blue7' not in r.data
     r = send(client, '/password', [('a.pdf', three)], password='blue7', repeat='blue7')
     assert PdfFileReader(BytesIO(r.data)).isEncrypted
+
+
+def test_unlock(client, three):
+    locked = send(client, '/password', [('a.pdf', three)], password='blue7', repeat='blue7').data
+    r = send(client, '/unlock', [('a.pdf', locked)], password='blue8')
+    assert r.status_code == 400
+    assert b'password is wrong' in r.data
+    assert b'blue8' not in r.data
+    r = send(client, '/unlock', [('a.pdf', locked)], password='blue7')
+    assert widths(BytesIO(r.data)) == [101, 102, 103]
 
 
 def test_page_count(client, three):

@@ -20,6 +20,7 @@ line for the simple things. Files stay on your own server.
 | Extract images | all images of a pdf, as zip |
 | Compress | three levels, for scans |
 | Add a password | RC4 with 128 bit, it stops curious people but not an expert |
+| Remove a password | only with the right password, or when the file opens without one but blocks printing |
 | Web page to pdf | public pages only, no javascript |
 
 Page numbers start with 1.
