@@ -10,6 +10,7 @@ from paperkit.tools.office import office_to_pdf
 from paperkit.tools.password import add_password
 from paperkit.tools.remove import remove
 from paperkit.tools.reorder import reorder
+from paperkit.tools.repair import repair
 from paperkit.tools.rotate import rotate
 from paperkit.tools.split import split
 from paperkit.tools.unlock import unlock

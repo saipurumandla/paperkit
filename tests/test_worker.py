@@ -54,6 +54,7 @@ def send(client, url, path, **fields):
 @pytest.mark.parametrize('url,program,fields,start', [
     ('/compress', 'gs', {'level': 'strong'}, b'%PDF-'),
     ('/extract-images', 'pdfimages', {}, b'PK'),
+    ('/repair', 'python3', {}, b'%PDF-'),
     ('/pdf-to-jpg', 'pdftoppm', {'dpi': '75', 'pages': ''}, b'PK'),
     ('/pdf-to-jpg', 'pdftoppm', {'dpi': '75', 'pages': '2'}, b'\xff\xd8'),
     ('/ocr', 'tesseract', {'language': 'eng'}, b'%PDF-'),

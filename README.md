@@ -19,6 +19,7 @@ line for the simple things. Files stay on your own server.
 | Pdf to jpg | all pages or only some, in 75, 150 or 300 dpi |
 | Extract images | all images of a pdf, as zip |
 | Compress | three levels, for scans |
+| Repair | a damaged or half downloaded file, saves the pages that are still there |
 | Add a password | RC4 with 128 bit, it stops curious people but not an expert |
 | Remove a password | only with the right password, or when the file opens without one but blocks printing |
 | Web page to pdf | public pages only, no javascript |
@@ -45,7 +46,7 @@ Try it on your own computer:
     FLASK_APP=paperkit.web env/bin/python -m flask run
     env/bin/python -m paperkit.worker
 
-The worker does the slow tools (compress, ocr, office, pdf to jpg, extract images, web page).
+The worker does the slow tools (compress, ocr, office, pdf to jpg, extract images, repair, web page).
 It gets its work over Redis and must see the same folder as the web app. Run it as its
 own user that can not read your other files, because documents from other people are
 opened there.

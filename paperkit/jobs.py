@@ -63,6 +63,12 @@ def pdf_to_jpg(files, folder, options, progress):
     return output
 
 
+def repair(files, folder, options, progress):
+    output = os.path.join(folder, 'repaired.pdf')
+    tools.repair(list(files)[0], output)
+    return output
+
+
 def web_page(files, folder, options, progress):
     output = os.path.join(folder, 'page.pdf')
     tools.web_page_to_pdf(options['url'], output)
@@ -75,6 +81,7 @@ SLOW_TOOLS = {
     'ocr': ocr,
     'office': office,
     'pdf_to_jpg': pdf_to_jpg,
+    'repair': repair,
     'web_page': web_page,
 }
 

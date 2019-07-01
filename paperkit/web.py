@@ -24,6 +24,7 @@ TITLES = {
     'ocr': 'Ocr',
     'office': 'Office to pdf',
     'pdf_to_jpg': 'Pdf to jpg',
+    'repair': 'Repair',
     'web_page': 'Web page to pdf',
 }
 
@@ -298,6 +299,11 @@ def pdf_to_jpg():
 @app.route('/compress', methods=['GET', 'POST'])
 def compress():
     return slow_tool_page('compress.html', 'compress', ['level'])
+
+
+@app.route('/repair', methods=['GET', 'POST'])
+def repair():
+    return slow_tool_page('repair.html', 'repair')
 
 
 @app.route('/password', methods=['GET', 'POST'])
