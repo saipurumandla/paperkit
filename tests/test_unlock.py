@@ -1,5 +1,6 @@
 import shutil
 import subprocess
+import sys
 
 import pytest
 from PyPDF2 import PdfFileReader, PdfFileWriter
@@ -67,3 +68,15 @@ def test_damaged(tmpdir, plain):
     with pytest.raises(ValueError) as e:
         tools.unlock(str(tmpdir.join('half.pdf')), str(tmpdir.join('out.pdf')))
     assert 'damaged' in str(e.value)
+
+
+def test_unlock_in_a_thread(tmpdir, plain):
+    # flask run answers every request in its own thread
+    locked, out = str(tmpdir.join('locked.pdf')), str(tmpdir.join('out.pdf'))
+    lock(plain, locked, 'blue7', 'red9')
+    code = ('import sys, threading\n'
+            'from paperkit import tools\n'
+            'thread = threading.Thread(target=tools.unlock, args=sys.argv[1:])\n'
+            'thread.start()\n')
+    subprocess.check_call([sys.executable, '-c', code, locked, out, 'blue7'], timeout=20)
+    assert widths(out) == [101, 102]
