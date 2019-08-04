@@ -1,0 +1,10 @@
+{% extends "tool.html" %}
+{% block title %}Add a watermark{% endblock %}
+{% block options %}
+<div class="field">
+  <label for="text">Text</label>
+  <input type="text" name="text" id="text" maxlength="80" placeholder="Draft" value="{{ request.form.text }}" required>
+  <p class="hint">Gray and across every page. People with a pdf editor can take it out again.</p>
+</div>
+{% endblock %}
+{% block button %}Add watermark{% endblock %}

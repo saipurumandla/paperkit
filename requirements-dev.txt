@@ -1,2 +1,1 @@
 pytest==4.2.0
-reportlab==3.5.13

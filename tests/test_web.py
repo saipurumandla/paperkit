@@ -24,7 +24,7 @@ def send(client, url, files, **fields):
 
 
 @pytest.mark.parametrize('url', ['/', '/merge', '/split', '/rotate', '/remove', '/reorder', '/crop', '/images-to-pdf',
-                                 '/extract-images', '/compress', '/repair', '/password', '/unlock', '/web-page', '/pdf-to-jpg', '/office', '/ocr'])
+                                 '/extract-images', '/compress', '/repair', '/watermark', '/password', '/unlock', '/web-page', '/pdf-to-jpg', '/office', '/ocr'])
 def test_pages_open(client, url):
     assert client.get(url).status_code == 200
 
@@ -93,6 +93,7 @@ def test_images_to_pdf(client, three):
     ('/crop', {'top': 'x'}),
     ('/crop', {'top': 'nan'}),
     ('/crop', {'top': '0'}),
+    ('/watermark', {'text': ' '}),
     ('/password', {'password': 'blue7', 'repeat': 'blue8'}),
 ])
 def test_wrong_options(client, three, url, fields):

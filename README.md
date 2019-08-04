@@ -19,6 +19,7 @@ line for the simple things. Files stay on your own server.
 | Pdf to jpg | all pages or only some, in 75, 150 or 300 dpi |
 | Extract images | all images of a pdf, as zip |
 | Compress | three levels, for scans |
+| Watermark | a gray text across every page |
 | Repair | a damaged or half downloaded file, saves the pages that are still there |
 | Add a password | RC4 with 128 bit, it stops curious people but not an expert |
 | Remove a password | only with the right password, or when the file opens without one but blocks printing |

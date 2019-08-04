@@ -306,6 +306,15 @@ def repair():
     return slow_tool_page('repair.html', 'repair')
 
 
+@app.route('/watermark', methods=['GET', 'POST'])
+def watermark():
+    def work(files, folder):
+        output = os.path.join(folder, 'watermark.pdf')
+        tools.watermark(list(files)[0], output, request.form.get('text', ''))
+        return output
+    return tool_page('watermark.html', work)
+
+
 @app.route('/password', methods=['GET', 'POST'])
 def password():
     def work(files, folder):
