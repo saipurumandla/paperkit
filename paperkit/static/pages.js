@@ -33,12 +33,13 @@
   function drawVisible(entries) {
     entries.filter(entry => entry.isIntersecting).forEach(entry => {
       observer.unobserve(entry.target);
-      draw(Number(entry.target.parentNode.getAttribute('data-page')), entry.target).catch(() => {});
+      draw(Number(entry.target.closest('li').getAttribute('data-page')), entry.target).catch(() => {});
     });
   }
 
   function addPage(number, ratio) {
     const item = document.createElement('li');
+    const page = document.createElement('div');
     const canvas = document.createElement('canvas');
     item.setAttribute('data-page', number);
     canvas.width = WIDTH;
@@ -46,7 +47,9 @@
     canvas.height = WIDTH * ratio;
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', 'Page ' + number);
-    item.appendChild(canvas);
+    page.className = 'page';
+    page.appendChild(canvas);
+    item.appendChild(page);
     item.appendChild(document.createTextNode(number));
     list.appendChild(item);
     return canvas;

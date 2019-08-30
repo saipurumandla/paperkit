@@ -310,7 +310,8 @@ def repair():
 def watermark():
     def work(files, folder):
         output = os.path.join(folder, 'watermark.pdf')
-        tools.watermark(list(files)[0], output, request.form.get('text', ''))
+        tools.watermark(list(files)[0], output, request.form.get('text', ''),
+                        request.form.get('place', 'across'), form_number('opacity'))
         return output
     return tool_page('watermark.html', work)
 

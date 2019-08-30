@@ -6,6 +6,13 @@ from reportlab.pdfbase.pdfmetrics import stringWidth
 from paperkit.tools.common import check_output, damaged, open_pdf
 
 FONT = 'Helvetica-Bold'
+MARGIN = 28
+# place -> column and row, from 0 to 1
+PLACES = {
+    'top left': (0, 1), 'top': (0.5, 1), 'top right': (1, 1),
+    'center': (0.5, 0.5),
+    'bottom left': (0, 0), 'bottom': (0.5, 0), 'bottom right': (1, 0),
+}
 
 
 def check_text(text):
@@ -43,21 +50,33 @@ def visible_area(page):
     return width, height, (1, 0, 0, 1, x1, y1)
 
 
-def draw_diagonal(text, width, height):
-    angle = math.atan2(height, width)
-    size = 0.7 * math.hypot(width, height) / stringWidth(text, FONT, 1)
-    size = min(size, 0.2 * min(width, height))
+def draw_text(text, size, x, y, angle=0):
     cos, sin = math.cos(angle), math.sin(angle)
-    # middle of the text on the middle of the page
-    back, down = stringWidth(text, FONT, size) / 2, size * 0.36
-    x = width / 2 - back * cos + down * sin
-    y = height / 2 - back * sin - down * cos
     return (f'BT /F1 {size:.2f} Tf {cos:.4f} {sin:.4f} {-sin:.4f} {cos:.4f} {x:.2f} {y:.2f} Tm '
             f'<{text.encode("cp1252").hex()}> Tj ET')
 
 
-def add_to_page(pdf, page, drawing, matrix, size):
-    form = pikepdf.Stream(pdf, drawing.encode())
+def draw_across(text, width, height):
+    angle = math.atan2(height, width)
+    size = 0.7 * math.hypot(width, height) / stringWidth(text, FONT, 1)
+    size = min(size, 0.2 * min(width, height))
+    # middle of the text on the middle of the page
+    back, down = stringWidth(text, FONT, size) / 2, size * 0.36
+    return draw_text(text, size,
+                     width / 2 - back * math.cos(angle) + down * math.sin(angle),
+                     height / 2 - back * math.sin(angle) - down * math.cos(angle), angle)
+
+
+def draw_at(text, place, size, width, height):
+    size = min(size, (width - 2 * MARGIN) / stringWidth(text, FONT, 1))
+    column, row = PLACES[place]
+    x = MARGIN + (width - 2 * MARGIN - stringWidth(text, FONT, size)) * column
+    y = MARGIN + (height - 2 * MARGIN - size * 0.72) * row
+    return draw_text(text, size, x, y)
+
+
+def add_to_page(pdf, page, drawing, matrix, size, opacity):
+    form = pikepdf.Stream(pdf, f'/G1 gs {drawing}'.encode())
     form.Type = pikepdf.Name.XObject
     form.Subtype = pikepdf.Name.Form
     form.BBox = pikepdf.Array([0, 0, size[0], size[1]])
@@ -65,7 +84,7 @@ def add_to_page(pdf, page, drawing, matrix, size):
         '/Font': pikepdf.Dictionary({'/F1': pikepdf.Dictionary({
             '/Type': pikepdf.Name.Font, '/Subtype': pikepdf.Name.Type1,
             '/BaseFont': pikepdf.Name('/' + FONT), '/Encoding': pikepdf.Name.WinAnsiEncoding})}),
-        '/ExtGState': pikepdf.Dictionary({'/G1': pikepdf.Dictionary({'/ca': 0.3})}),
+        '/ExtGState': pikepdf.Dictionary({'/G1': pikepdf.Dictionary({'/ca': opacity})}),
     })
     if '/Resources' not in page:
         page.Resources = inherited(page, '/Resources') or pikepdf.Dictionary()
@@ -83,16 +102,16 @@ def add_to_page(pdf, page, drawing, matrix, size):
         [before] + (list(old) if isinstance(old, pikepdf.Array) else [old]) + [after])
 
 
-def watermark(name, output, text):
-    text = check_text(text)
+def stamp(name, output, draw, opacity=1):
+    """Puts what draw(number, total, width, height) returns on every page."""
     check_output([name], output)
     open_pdf(name)
     try:
         pdf = pikepdf.open(name)
-        for page in pdf.pages:
+        for number, page in enumerate(pdf.pages, 1):
             width, height, matrix = visible_area(page)
-            drawing = '/G1 gs 0.4 g ' + draw_diagonal(text, width, height)
-            add_to_page(pdf, page, drawing, matrix, (width, height))
+            drawing = draw(number, len(pdf.pages), width, height)
+            add_to_page(pdf, page, drawing, matrix, (width, height), opacity)
         pdf.save(output)
     except (pikepdf.PdfError, TypeError, AttributeError, KeyError):
         raise damaged(name)

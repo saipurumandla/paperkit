@@ -170,8 +170,48 @@ select:focus {
 #thumbs canvas {
   display: block;
   width: 120px;
-  margin-bottom: 4px;
   border: 1px solid #a09d94;
+}
+
+#thumbs .page {
+  position: relative;
+  margin-bottom: 4px;
+  overflow: hidden;
+}
+
+.mark {
+  position: absolute;
+  top: 5%;
+  left: 5%;
+  font-family: Helvetica, Arial, sans-serif;
+  font-weight: bold;
+  line-height: 1;
+  color: #333;
+  white-space: nowrap;
+}
+
+.mark.right {
+  right: 5%;
+  left: auto;
+}
+
+.mark.bottom {
+  top: auto;
+  bottom: 5%;
+}
+
+.mark[class$="top"],
+.mark[class$="bottom"] {
+  left: 0;
+  width: 100%;
+  text-align: center;
+}
+
+.mark.center,
+.mark.across {
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
 }
 
 #thumbs [draggable] {
@@ -230,6 +270,13 @@ legend {
 
 .field input[type=number] {
   max-width: 110px;
+}
+
+.field input[type=range] {
+  height: 30px;
+  padding: 0;
+  vertical-align: middle;
+  border: 0;
 }
 
 .field input[name=url] {

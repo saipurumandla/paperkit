@@ -93,7 +93,8 @@ def test_images_to_pdf(client, three):
     ('/crop', {'top': 'x'}),
     ('/crop', {'top': 'nan'}),
     ('/crop', {'top': '0'}),
-    ('/watermark', {'text': ' '}),
+    ('/watermark', {'text': ' ', 'opacity': '30'}),
+    ('/watermark', {'text': 'x', 'opacity': 'much'}),
     ('/password', {'password': 'blue7', 'repeat': 'blue8'}),
 ])
 def test_wrong_options(client, three, url, fields):

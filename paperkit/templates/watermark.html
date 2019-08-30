@@ -4,7 +4,21 @@
 <div class="field">
   <label for="text">Text</label>
   <input type="text" name="text" id="text" maxlength="80" placeholder="Draft" value="{{ request.form.text }}" required>
-  <p class="hint">Gray and across every page. People with a pdf editor can take it out again.</p>
 </div>
+<div class="field">
+  <label for="place">Place</label>
+  <select name="place" id="place">
+    {% for place in ['across', 'center', 'top left', 'top', 'top right', 'bottom left', 'bottom', 'bottom right'] %}
+    <option {% if request.form.place == place %}selected{% endif %}>{{ place }}</option>
+    {% endfor %}
+  </select>
+</div>
+<div class="field">
+  <label for="opacity">Opacity</label>
+  <input type="range" name="opacity" id="opacity" min="5" max="100" step="5" value="{{ request.form.get('opacity', 30) }}">
+  <output id="percent" for="opacity"></output>
+</div>
+<p class="hint">It goes on every page. People with a pdf editor can take it out again.</p>
 {% endblock %}
 {% block button %}Add watermark{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='stamp.js') }}"></script>{% endblock %}

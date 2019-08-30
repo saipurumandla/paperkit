@@ -62,6 +62,41 @@ def test_two_times(tmpdir):
     assert [stamp_text(page, name) for name in ('/Stamp1', '/Stamp2')] == ['first', 'second']
 
 
+@needs_pdftoppm
+@pytest.mark.parametrize('angle', [0, 90])
+@pytest.mark.parametrize('place,column,row', [
+    ('top left', 0, 0), ('top', 1, 0), ('top right', 2, 0), ('center', 1, 1),
+    ('bottom left', 0, 2), ('bottom', 1, 2), ('bottom right', 2, 2),
+])
+def test_place(tmpdir, angle, place, column, row):
+    pdf, out = make_pdf(tmpdir.join('a.pdf'), [600]), str(tmpdir.join('out.pdf'))
+    if angle:
+        tools.rotate(pdf, str(tmpdir.join('b.pdf')), angle)
+        pdf = str(tmpdir.join('b.pdf'))
+    tools.watermark(pdf, out, 'Draft', place, 100)
+    left, top, right, bottom = changed_area(pdf, out)
+    assert int((left + right) / 2 * 3) == column
+    assert int((top + bottom) / 2 * 3) == row
+
+
+@needs_pdftoppm
+def test_opacity(tmpdir):
+    pdf = make_pdf(tmpdir.join('a.pdf'), [600])
+    darkest = []
+    for opacity in (10, 50, 100):
+        out = str(tmpdir.join(str(opacity)))
+        tools.watermark(pdf, out, 'DRAFT', 'top', opacity)
+        darkest.append(picture(out).crop((0, 0, 400, 60)).getextrema()[0])
+    assert darkest[0] > 200 > darkest[1] > 100 > darkest[2]
+
+
+@pytest.mark.parametrize('place,opacity', [('moon', 30), ('top', 0), ('top', 101)])
+def test_wrong_place_or_opacity(tmpdir, place, opacity):
+    with pytest.raises(ValueError):
+        tools.watermark(make_pdf(tmpdir.join('a.pdf'), [300]), str(tmpdir.join('out.pdf')),
+                        'x', place, opacity)
+
+
 @pytest.mark.parametrize('text', ['', ' \n', 'x' * 81, 'копия'])
 def test_wrong_text(tmpdir, text):
     with pytest.raises(ValueError):
