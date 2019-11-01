@@ -97,6 +97,29 @@ def test_wrong_place_or_opacity(tmpdir, place, opacity):
                         'x', place, opacity)
 
 
+@pytest.mark.parametrize('style,first,from_page,expected', [
+    ('number', 1, 1, ['1', '2', '3']),
+    ('total', 1, 2, [None, '1 / 2', '2 / 2']),
+    ('page total', 9, 1, ['Page 9 of 11', 'Page 10 of 11', 'Page 11 of 11']),
+])
+def test_page_numbers(tmpdir, style, first, from_page, expected):
+    pdf, out = make_pdf(tmpdir.join('a.pdf'), [300, 300, 300]), str(tmpdir.join('out.pdf'))
+    tools.add_page_numbers(pdf, out, 'bottom', style, first, from_page)
+    texts = [stamp_text(page) if '/XObject' in page['/Resources'] else None
+             for page in PdfFileReader(out).pages]
+    assert texts == expected
+
+
+@pytest.mark.parametrize('place,style,first,from_page', [
+    ('moon', 'number', 1, 1), ('top', 'x', 1, 1), ('top', 'number', -1, 1),
+    ('top', 'number', 1, 0), ('top', 'number', 1, 2),
+])
+def test_wrong_page_numbers(tmpdir, place, style, first, from_page):
+    with pytest.raises(ValueError):
+        tools.add_page_numbers(make_pdf(tmpdir.join('a.pdf'), [300]),
+                               str(tmpdir.join('out.pdf')), place, style, first, from_page)
+
+
 @pytest.mark.parametrize('text', ['', ' \n', 'x' * 81, 'копия'])
 def test_wrong_text(tmpdir, text):
     with pytest.raises(ValueError):

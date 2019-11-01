@@ -94,7 +94,7 @@ def form_number(name):
     try:
         return int(request.form.get(name, ''))
     except ValueError:
-        raise ValueError('{} must be a number'.format(name))
+        raise ValueError('{} must be a number'.format(name.replace('_', ' ')))
 
 
 def form_length(name):
@@ -314,6 +314,17 @@ def watermark():
                         request.form.get('place', 'across'), form_number('opacity'))
         return output
     return tool_page('watermark.html', work)
+
+
+@app.route('/page-numbers', methods=['GET', 'POST'])
+def page_numbers():
+    def work(files, folder):
+        output = os.path.join(folder, 'numbered.pdf')
+        tools.add_page_numbers(list(files)[0], output, request.form.get('place'),
+                               request.form.get('style'), form_number('first'),
+                               form_number('from_page'))
+        return output
+    return tool_page('page_numbers.html', work)
 
 
 @app.route('/password', methods=['GET', 'POST'])

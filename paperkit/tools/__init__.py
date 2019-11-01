@@ -5,6 +5,7 @@ from paperkit.tools.extract import extract_images
 from paperkit.tools.images import images_to_pdf
 from paperkit.tools.jpg import pdf_to_jpg
 from paperkit.tools.merge import merge
+from paperkit.tools.numbers import add_page_numbers
 from paperkit.tools.ocr import ocr, ocr_languages
 from paperkit.tools.office import office_to_pdf
 from paperkit.tools.password import add_password

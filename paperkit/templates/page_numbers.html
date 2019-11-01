@@ -1,0 +1,31 @@
+{% extends "tool.html" %}
+{% block title %}Add page numbers{% endblock %}
+{% block options %}
+<div class="field">
+  <label for="place">Place</label>
+  <select name="place" id="place">
+    {% for place in ['bottom', 'bottom left', 'bottom right', 'top', 'top left', 'top right'] %}
+    <option {% if request.form.place == place %}selected{% endif %}>{{ place }}</option>
+    {% endfor %}
+  </select>
+</div>
+<div class="field">
+  <label for="style">Looks like</label>
+  <select name="style" id="style">
+    {% for style, text in [('number', '1'), ('total', '1 / 12'), ('page', 'Page 1'), ('page total', 'Page 1 of 12')] %}
+    <option value="{{ style }}" {% if request.form.style == style %}selected{% endif %}>{{ text }}</option>
+    {% endfor %}
+  </select>
+</div>
+<div class="field">
+  <label for="from_page">Begin on page</label>
+  <input type="number" name="from_page" id="from_page" min="1" value="{{ request.form.from_page or 1 }}">
+  <p class="hint">Use 2 to leave a cover page without number.</p>
+</div>
+<div class="field">
+  <label for="first">First number</label>
+  <input type="number" name="first" id="first" min="0" value="{{ request.form.first or 1 }}">
+</div>
+{% endblock %}
+{% block button %}Add page numbers{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='stamp.js') }}"></script>{% endblock %}

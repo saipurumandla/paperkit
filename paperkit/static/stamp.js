@@ -5,18 +5,35 @@
   const opacity = document.getElementById('opacity');
   const THUMB = 120;
   // a thumbnail shows an A4 page, 595 points wide
-  const SIZE = 28 * THUMB / 595;
+  const SIZE = (text ? 28 : 11) * THUMB / 595;
+  const STYLES = {
+    'number': '{n}',
+    'total': '{n} / {last}',
+    'page': 'Page {n}',
+    'page total': 'Page {n} of {last}'
+  };
 
-  function showOn(item) {
+  function pageNumber(i) {
+    const value = id => Number(document.getElementById(id).value);
+    const move = value('first') - value('from_page');
+    if (i + 1 < value('from_page')) {
+      return '';
+    }
+    return STYLES[document.getElementById('style').value]
+      .replace('{n}', i + 1 + move).replace('{last}', list.children.length + move);
+  }
+
+  function showOn(item, i) {
+    const words = text ? text.value : pageNumber(i);
     const page = item.querySelector('.page');
     const canvas = page.querySelector('canvas');
     const mark = page.querySelector('.mark') || document.createElement('span');
     const height = canvas.height / canvas.width * THUMB;
-    const longest = 0.7 * Math.hypot(THUMB, height) / (Math.max(1, text.value.length) * 0.58);
+    const longest = 0.7 * Math.hypot(THUMB, height) / (Math.max(1, words.length) * 0.58);
     const across = place.value === 'across';
     mark.className = 'mark ' + place.value;
-    mark.textContent = text.value;
-    mark.style.opacity = opacity.value / 100;
+    mark.textContent = words;
+    mark.style.opacity = opacity ? opacity.value / 100 : 1;
     mark.style.fontSize = (across ? Math.min(longest, THUMB / 5) : SIZE) + 'px';
     mark.style.transform = across
       ? 'translate(-50%, -50%) rotate(' + -Math.atan2(height, THUMB) + 'rad)' : '';
@@ -24,11 +41,13 @@
   }
 
   function show() {
-    document.getElementById('percent').textContent = opacity.value + '%';
+    if (opacity) {
+      document.getElementById('percent').textContent = opacity.value + '%';
+    }
     [].forEach.call(list.children, showOn);
   }
 
   list.addEventListener('pages', show);
-  [text, place, opacity].forEach(field => field.addEventListener('input', show));
+  list.closest('form').addEventListener('input', show);
   show();
 })();

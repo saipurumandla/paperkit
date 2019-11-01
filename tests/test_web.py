@@ -24,7 +24,7 @@ def send(client, url, files, **fields):
 
 
 @pytest.mark.parametrize('url', ['/', '/merge', '/split', '/rotate', '/remove', '/reorder', '/crop', '/images-to-pdf',
-                                 '/extract-images', '/compress', '/repair', '/watermark', '/password', '/unlock', '/web-page', '/pdf-to-jpg', '/office', '/ocr'])
+                                 '/extract-images', '/compress', '/repair', '/watermark', '/page-numbers', '/password', '/unlock', '/web-page', '/pdf-to-jpg', '/office', '/ocr'])
 def test_pages_open(client, url):
     assert client.get(url).status_code == 200
 
@@ -95,6 +95,8 @@ def test_images_to_pdf(client, three):
     ('/crop', {'top': '0'}),
     ('/watermark', {'text': ' ', 'opacity': '30'}),
     ('/watermark', {'text': 'x', 'opacity': 'much'}),
+    ('/page-numbers', {'place': 'top', 'style': 'x', 'first': '1', 'from_page': '1'}),
+    ('/page-numbers', {'place': 'top', 'style': 'number', 'first': '1'}),
     ('/password', {'password': 'blue7', 'repeat': 'blue8'}),
 ])
 def test_wrong_options(client, three, url, fields):
@@ -117,6 +119,12 @@ def test_unlock(client, three):
     assert b'password is wrong' in r.data
     assert b'blue8' not in r.data
     r = send(client, '/unlock', [('a.pdf', locked)], password='blue7')
+    assert widths(BytesIO(r.data)) == [101, 102, 103]
+
+
+def test_page_numbers(client, three):
+    r = send(client, '/page-numbers', [('a.pdf', three)], place='top', style='total',
+             first='1', from_page='2')
     assert widths(BytesIO(r.data)) == [101, 102, 103]
 
 
