@@ -11,7 +11,7 @@ from flask import Flask, abort, jsonify, redirect, render_template, request, sen
 from redis.exceptions import ConnectionError as RedisDown
 
 from paperkit import jobs, log, settings, tools
-from paperkit.files import make_zip, user_message
+from paperkit.files import make_zip, user_message, zip_with_names
 
 log.setup()
 app = Flask(__name__)
@@ -325,6 +325,18 @@ def page_numbers():
                                form_number('from_page'))
         return output
     return tool_page('page_numbers.html', work)
+
+
+@app.route('/bates', methods=['GET', 'POST'])
+def bates():
+    def work(files, folder):
+        numbered = tools.add_bates_numbers(
+            list(files), os.path.join(folder, 'numbered'), request.form.get('prefix', ''),
+            form_number('first'), form_number('digits'), request.form.get('place'))
+        output = os.path.join(folder, 'bates.zip')
+        zip_with_names(numbered, output, files.values())
+        return output
+    return tool_page('bates.html', work)
 
 
 @app.route('/password', methods=['GET', 'POST'])

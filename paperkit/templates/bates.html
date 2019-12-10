@@ -1,0 +1,31 @@
+{% extends "tool.html" %}
+{% block title %}Bates numbers{% endblock %}
+{% block label %}Choose pdf files{% endblock %}
+{% block multiple %}multiple{% endblock %}
+{% block options %}
+<p class="hint">One running number over all pages of all files, like in court papers. Files are numbered in the order of their names.</p>
+<div class="field">
+  <label for="prefix">Text before the number</label>
+  <input type="text" name="prefix" id="prefix" maxlength="30" placeholder="SMITH-" value="{{ request.form.prefix }}">
+</div>
+<div class="field">
+  <label for="first">First number</label>
+  <input type="number" name="first" id="first" min="0" value="{{ request.form.first or 1 }}">
+</div>
+<div class="field">
+  <label for="digits">Digits</label>
+  <input type="number" name="digits" id="digits" min="1" max="12" value="{{ request.form.digits or 6 }}">
+  <p class="hint">6 digits look like 000001.</p>
+</div>
+<div class="field">
+  <label for="place">Place</label>
+  <select name="place" id="place">
+    {% for place in ['bottom right', 'bottom', 'bottom left', 'top right', 'top', 'top left'] %}
+    <option {% if request.form.place == place %}selected{% endif %}>{{ place }}</option>
+    {% endfor %}
+  </select>
+</div>
+{% endblock %}
+{% block button %}Number pages{% endblock %}
+{% block many %}data-many="Number {n} files"{% endblock %}
+{% block it %}them{% endblock %}

@@ -1,3 +1,4 @@
+from paperkit.tools.bates import add_bates_numbers
 from paperkit.tools.common import open_pdf, parse_pages
 from paperkit.tools.compress import compress
 from paperkit.tools.crop import crop

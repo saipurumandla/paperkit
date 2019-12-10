@@ -120,6 +120,23 @@ def test_wrong_page_numbers(tmpdir, place, style, first, from_page):
                                str(tmpdir.join('out.pdf')), place, style, first, from_page)
 
 
+def test_bates_numbers_go_on_in_next_file(tmpdir):
+    inputs = [make_pdf(tmpdir.join('a.pdf'), [300, 300]), make_pdf(tmpdir.join('b.pdf'), [300])]
+    files = tools.add_bates_numbers(inputs, str(tmpdir.join('out')), 'AB-', 99, 4)
+    texts = [stamp_text(page) for name in files for page in PdfFileReader(name).pages]
+    assert texts == ['AB-0099', 'AB-0100', 'AB-0101']
+
+
+@pytest.mark.parametrize('prefix,first,digits,place', [
+    ('', 9, 1, 'top'), ('', -1, 4, 'top'), ('', 1, 0, 'top'), ('', 1, 4, 'moon'),
+    ('я', 1, 4, 'top'),
+])
+def test_wrong_bates_numbers(tmpdir, prefix, first, digits, place):
+    with pytest.raises(ValueError):
+        tools.add_bates_numbers([make_pdf(tmpdir.join('a.pdf'), [300, 300])],
+                                str(tmpdir.join('out')), prefix, first, digits, place)
+
+
 @pytest.mark.parametrize('text', ['', ' \n', 'x' * 81, 'копия'])
 def test_wrong_text(tmpdir, text):
     with pytest.raises(ValueError):

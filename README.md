@@ -21,6 +21,7 @@ line for the simple things. Files stay on your own server.
 | Compress | three levels, for scans |
 | Watermark | a gray text on every page, you choose place and opacity |
 | Page numbers | with or without total, can begin after a cover page |
+| Bates numbers | one running number with a prefix over many files, as zip |
 | Repair | a damaged or half downloaded file, saves the pages that are still there |
 | Add a password | RC4 with 128 bit, it stops curious people but not an expert |
 | Remove a password | only with the right password, or when the file opens without one but blocks printing |
