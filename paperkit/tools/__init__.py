@@ -15,6 +15,7 @@ from paperkit.tools.reorder import reorder
 from paperkit.tools.repair import repair
 from paperkit.tools.rotate import rotate
 from paperkit.tools.split import split
+from paperkit.tools.straighten import straighten
 from paperkit.tools.unlock import unlock
 from paperkit.tools.watermark import watermark
 from paperkit.tools.web_page import web_page_to_pdf

@@ -69,6 +69,12 @@ def repair(files, folder, options, progress):
     return output
 
 
+def straighten(files, folder, options, progress):
+    output = os.path.join(folder, 'straight.pdf')
+    tools.straighten(list(files)[0], output, progress)
+    return output
+
+
 def web_page(files, folder, options, progress):
     output = os.path.join(folder, 'page.pdf')
     tools.web_page_to_pdf(options['url'], output)
@@ -82,6 +88,7 @@ SLOW_TOOLS = {
     'office': office,
     'pdf_to_jpg': pdf_to_jpg,
     'repair': repair,
+    'straighten': straighten,
     'web_page': web_page,
 }
 

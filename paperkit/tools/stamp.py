@@ -75,6 +75,14 @@ def draw_at(text, place, size, width, height):
     return draw_text(text, size, x, y)
 
 
+def put_around(pdf, page, before, after):
+    old = page.Contents if '/Contents' in page else pikepdf.Array()
+    page.Contents = pikepdf.Array(
+        [pikepdf.Stream(pdf, before.encode())] +
+        (list(old) if isinstance(old, pikepdf.Array) else [old]) +
+        [pikepdf.Stream(pdf, after.encode())])
+
+
 def add_to_page(pdf, page, drawing, matrix, size, opacity):
     form = pikepdf.Stream(pdf, f'/G1 gs {drawing}'.encode())
     form.Type = pikepdf.Name.XObject
@@ -94,12 +102,8 @@ def add_to_page(pdf, page, drawing, matrix, size, opacity):
     while f'/Stamp{number}' in page.Resources.XObject:
         number += 1
     page.Resources.XObject[f'/Stamp{number}'] = pdf.make_indirect(form)
-    old = page.Contents if '/Contents' in page else pikepdf.Array()
-    before = pikepdf.Stream(pdf, b'q\n')
     place = ' '.join(f'{x:.4f}' for x in matrix)
-    after = pikepdf.Stream(pdf, f'\nQ q {place} cm /Stamp{number} Do Q\n'.encode())
-    page.Contents = pikepdf.Array(
-        [before] + (list(old) if isinstance(old, pikepdf.Array) else [old]) + [after])
+    put_around(pdf, page, 'q\n', f'\nQ q {place} cm /Stamp{number} Do Q\n')
 
 
 def stamp(name, output, draw, opacity=1):

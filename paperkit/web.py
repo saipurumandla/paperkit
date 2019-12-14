@@ -25,6 +25,7 @@ TITLES = {
     'office': 'Office to pdf',
     'pdf_to_jpg': 'Pdf to jpg',
     'repair': 'Repair',
+    'straighten': 'Straighten scans',
     'web_page': 'Web page to pdf',
 }
 
@@ -283,6 +284,11 @@ app.jinja_env.globals['ocr_languages'] = tools.ocr_languages
 @app.route('/ocr', methods=['GET', 'POST'])
 def ocr():
     return slow_tool_page('ocr.html', 'ocr', ['language'])
+
+
+@app.route('/straighten', methods=['GET', 'POST'])
+def straighten():
+    return slow_tool_page('straighten.html', 'straighten')
 
 
 @app.route('/office', methods=['GET', 'POST'])
