@@ -23,6 +23,12 @@ log = logging.getLogger('paperkit')
 connection = StrictRedis.from_url(settings.REDIS_URL)
 
 
+def blank(files, folder, options, progress):
+    output = os.path.join(folder, 'no-blank-pages.pdf')
+    tools.drop_blank_pages(list(files)[0], output, progress)
+    return output
+
+
 def compress(files, folder, options, progress):
     output = os.path.join(folder, 'compressed.pdf')
     tools.compress(list(files)[0], output, options['level'], progress)
@@ -82,6 +88,7 @@ def web_page(files, folder, options, progress):
 
 
 SLOW_TOOLS = {
+    'blank': blank,
     'compress': compress,
     'extract_images': extract_images,
     'ocr': ocr,

@@ -5,7 +5,8 @@ from PyPDF2 import PdfFileReader
 from reportlab.pdfgen import canvas
 
 from paperkit import tools
-from paperkit.tools.straighten import find_angle, page_image
+from paperkit.tools.look import page_image
+from paperkit.tools.straighten import find_angle
 
 needs_pdftoppm = pytest.mark.skipif(not shutil.which('pdftoppm'),
                                     reason='pdftoppm is not installed')
@@ -25,8 +26,9 @@ def make_crooked(path, angles):
 
 
 def angles(path, tmpdir):
-    return [find_angle(page_image(path, number, str(tmpdir)))
-            for number in range(1, PdfFileReader(path).getNumPages() + 1)]
+    reader = PdfFileReader(path)
+    return [find_angle(page_image(reader, path, number, str(tmpdir)))
+            for number in range(1, reader.getNumPages() + 1)]
 
 
 @needs_pdftoppm

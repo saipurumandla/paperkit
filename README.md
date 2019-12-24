@@ -16,6 +16,7 @@ line for the simple things. Files stay on your own server.
 | Images to pdf | jpg and png, on A4, US letter or same size |
 | Ocr | makes the text of a scan searchable, in the languages you install, pages with text stay as they are |
 | Straighten scans | finds crooked pages and turns them, up to 10 degrees |
+| Drop blank pages | finds the empty back sides in a scan |
 | Office to pdf | doc, docx, odt, xls, xlsx, ods, ppt, pptx, odp |
 | Pdf to jpg | all pages or only some, in 75, 150 or 300 dpi |
 | Extract images | all images of a pdf, as zip |
@@ -50,7 +51,8 @@ Try it on your own computer:
     FLASK_APP=paperkit.web env/bin/python -m flask run
     env/bin/python -m paperkit.worker
 
-The worker does the slow tools (compress, ocr, office, pdf to jpg, extract images, repair, straighten, web page).
+The worker does the slow tools (compress, ocr, office, pdf to jpg, extract images, repair,
+straighten, drop blank pages, web page).
 It gets its work over Redis and must see the same folder as the web app. Run it as its
 own user that can not read your other files, because documents from other people are
 opened there.

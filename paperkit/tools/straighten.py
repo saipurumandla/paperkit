@@ -5,27 +5,14 @@ import cv2
 import numpy as np
 import pikepdf
 
-from paperkit.tools.common import check_output, damaged, open_pdf, run_program
-from paperkit.tools.jpg import check_size
+from paperkit.tools.common import check_output, damaged, open_pdf
+from paperkit.tools.look import page_image
 from paperkit.tools.stamp import put_around, visible_area
 
-DPI = 100
 MOST = 10
 LEAST = 0.2
 SMALLEST = 50
 BIGGEST = 1700
-
-
-def page_image(name, number, folder):
-    """Gray picture of one page."""
-    root = os.path.join(folder, f'look-{number}')
-    run_program(['pdftoppm', '-gray', '-singlefile', '-cropbox', '-r', str(DPI),
-                 '-f', str(number), '-l', str(number), name, root], name)
-    image = cv2.imread(root + '.pgm', cv2.IMREAD_GRAYSCALE)
-    os.remove(root + '.pgm')
-    if image is None:
-        raise damaged(name)
-    return image
 
 
 def sharpness(ink, angle):
@@ -78,8 +65,7 @@ def straighten(name, output, progress=None):
         pdf = pikepdf.open(name)
         total = len(pdf.pages)
         for number, page in enumerate(pdf.pages, 1):
-            check_size(reader.getPage(number - 1), number, DPI)
-            angle = find_angle(page_image(name, number, folder))
+            angle = find_angle(page_image(reader, name, number, folder))
             if angle:
                 turn_page(pdf, page, angle)
                 changed += 1

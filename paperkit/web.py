@@ -19,6 +19,7 @@ app.config['MAX_CONTENT_LENGTH'] = settings.MAX_MB * 1024 * 1024
 PREFIX = 'paperkit-'
 HOUR = 60 * 60
 TITLES = {
+    'blank': 'Drop blank pages',
     'compress': 'Compress',
     'extract_images': 'Extract images',
     'ocr': 'Ocr',
@@ -289,6 +290,11 @@ def ocr():
 @app.route('/straighten', methods=['GET', 'POST'])
 def straighten():
     return slow_tool_page('straighten.html', 'straighten')
+
+
+@app.route('/blank', methods=['GET', 'POST'])
+def blank():
+    return slow_tool_page('blank.html', 'blank')
 
 
 @app.route('/office', methods=['GET', 'POST'])
