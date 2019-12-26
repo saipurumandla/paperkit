@@ -24,7 +24,7 @@ def send(client, url, files, **fields):
 
 
 @pytest.mark.parametrize('url', ['/', '/merge', '/split', '/rotate', '/remove', '/reorder', '/crop', '/images-to-pdf',
-                                 '/extract-images', '/compress', '/repair', '/watermark', '/page-numbers', '/bates', '/password', '/unlock', '/web-page', '/pdf-to-jpg', '/office', '/ocr',
+                                 '/extract-images', '/compress', '/repair', '/watermark', '/page-numbers', '/bates', '/password', '/unlock', '/hidden-data', '/web-page', '/pdf-to-jpg', '/office', '/ocr',
                                  '/straighten', '/blank'])
 def test_pages_open(client, url):
     assert client.get(url).status_code == 200
@@ -135,6 +135,13 @@ def test_bates(client, three):
     z = zipfile.ZipFile(BytesIO(r.data))
     assert z.namelist() == ['a.pdf', 'b.pdf', 'x_.._A.pdf']
     assert widths(BytesIO(z.read('b.pdf'))) == [101, 102, 103]
+
+
+def test_hidden_data(client, three):
+    assert b'anonymous' in three
+    r = send(client, '/hidden-data', [('a.pdf', three)])
+    assert widths(BytesIO(r.data)) == [101, 102, 103]
+    assert b'anonymous' not in r.data
 
 
 def test_page_count(client, three):

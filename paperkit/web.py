@@ -371,6 +371,15 @@ def unlock():
     return tool_page('unlock.html', work)
 
 
+@app.route('/hidden-data', methods=['GET', 'POST'])
+def hidden_data():
+    def work(files, folder):
+        output = os.path.join(folder, 'clean.pdf')
+        tools.remove_hidden_data(list(files)[0], output)
+        return output
+    return tool_page('hidden_data.html', work)
+
+
 @app.route('/web-page', methods=['GET', 'POST'])
 def web_page():
     return slow_tool_page('web_page.html', 'web_page', ['url'], least=0)

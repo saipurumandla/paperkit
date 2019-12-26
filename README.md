@@ -27,6 +27,7 @@ line for the simple things. Files stay on your own server.
 | Repair | a damaged or half downloaded file, saves the pages that are still there |
 | Add a password | RC4 with 128 bit, it stops curious people but not an expert |
 | Remove a password | only with the right password, or when the file opens without one but blocks printing |
+| Remove hidden data | author, title, dates, attached files, scripts, names in comments, camera data in photos, old versions |
 | Web page to pdf | public pages only, no javascript |
 
 Page numbers start with 1.
