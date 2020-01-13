@@ -117,6 +117,6 @@ def stamp(name, output, draw, opacity=1):
             drawing = draw(number, len(pdf.pages), width, height)
             if drawing:
                 add_to_page(pdf, page, drawing, matrix, (width, height), opacity)
-        pdf.save(output)
+        pdf.save(output, fix_metadata_version=False)
     except (pikepdf.PdfError, TypeError, AttributeError, KeyError):
         raise damaged(name)

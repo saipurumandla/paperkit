@@ -73,6 +73,6 @@ def straighten(name, output, progress=None):
                 progress(number, total)
         if not changed:
             raise ValueError('no crooked page found in this file')
-        pdf.save(output)
+        pdf.save(output, fix_metadata_version=False)
     except (pikepdf.PdfError, TypeError, AttributeError, KeyError):
         raise damaged(name)

@@ -11,7 +11,7 @@ def unlock(name, output, password=''):
         pdf = pikepdf.open(name, password=password)
         if not pdf.is_encrypted:
             raise ValueError('this file has no password')
-        pdf.save(output)
+        pdf.save(output, fix_metadata_version=False)
     except pikepdf.PasswordError:
         raise ValueError('this password is wrong' if password
                          else 'this file opens only with its password')

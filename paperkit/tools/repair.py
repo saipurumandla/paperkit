@@ -48,7 +48,7 @@ def save_pages(data, output):
     """Returns how many pages are saved, 0 when this data is not enough."""
     try:
         pdf = pikepdf.open(BytesIO(data))
-        pdf.save(output)
+        pdf.save(output, fix_metadata_version=False)
         return open_pdf(output).getNumPages()
     except pikepdf.PasswordError:
         raise
