@@ -77,6 +77,45 @@ def test_remove_hidden_data(tmpdir, secret_pdf):
     assert [word for word in VISIBLE if word not in after] == []
 
 
+def test_find_hidden_data(secret_pdf):
+    found = dict(tools.find_hidden_data(secret_pdf))
+    assert found['Author'] == 'secretauthor'
+    assert found['Names in comments'] == 'secretname'
+    assert found['Attached files'] == 'a.txt'
+    assert found['Scripts'] == '2'
+    assert found['Photos with camera data'] == '1'
+    assert 'Photos with the place where they were taken' not in found
+    assert len(found['Made on']) == len('2020-01-31 10:20')
+
+
+def test_photo_with_place(tmpdir):
+    photo, pdf = str(tmpdir.join('a.jpg')), str(tmpdir.join('a.pdf'))
+    gps = (b'Exif\0\0MM\0*\0\0\0\x08\0\x01\x88\x25\0\x04\0\0\0\x01\0\0\0\x1a\0\0\0\0'
+           b'\0\x01\0\x01\0\x02\0\0\0\x02N\0\0\0\0\0\0\0')
+    Image.new('RGB', (80, 80), 'red').save(photo, exif=gps)
+    page = canvas.Canvas(pdf)
+    page.drawImage(photo, 50, 50)
+    page.save()
+    found = dict(tools.find_hidden_data(pdf))
+    assert found['Photos with the place where they were taken'] == '1'
+
+
+def test_old_version_of_file(tmpdir):
+    pdf = make_pdf(tmpdir.join('a.pdf'), [101])
+    with open(pdf, 'rb') as f:
+        table = f.read().rindex(b'xref\n0')
+    with open(pdf, 'ab') as f:
+        f.write(f'\n99 0 obj\n(new)\nendobj\nxref\n0 0\ntrailer\n<< /Root 4 0 R /Size 100 '
+                f'/Prev {table} >>\nstartxref\n{table}\n%%EOF\n'.encode())
+    assert hidden.count_old_versions(pdf) == 1
+
+
+def test_clean_file_has_nothing(tmpdir, secret_pdf):
+    out = str(tmpdir.join('out.pdf'))
+    tools.remove_hidden_data(secret_pdf, out)
+    assert tools.find_hidden_data(out) == []
+
+
 def test_photo_looks_the_same(tmpdir, secret_pdf):
     out = str(tmpdir.join('out.pdf'))
     tools.remove_hidden_data(secret_pdf, out)

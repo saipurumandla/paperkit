@@ -470,6 +470,27 @@ h2 {
   font-size: 22px;
 }
 
+#found h2 {
+  margin-top: 36px;
+}
+
+#found dl {
+  margin: 0;
+  border-top: 1px solid #d8d6cf;
+}
+
+#found dt {
+  padding: 10px 10px 0;
+  font-size: 15px;
+  color: #5f5d57;
+}
+
+#found dd {
+  margin: 0;
+  padding: 0 10px 10px;
+  border-bottom: 1px solid #d8d6cf;
+}
+
 .what {
   margin: 0 0 28px;
 }

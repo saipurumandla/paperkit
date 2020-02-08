@@ -144,6 +144,14 @@ def test_hidden_data(client, three):
     assert b'anonymous' not in r.data
 
 
+def test_look_for_hidden_data(client, three):
+    r = send(client, '/hidden-data/look', [('a.pdf', three)])
+    found = json.loads(r.data.decode())['found']
+    assert ['Author', 'anonymous'] in found
+    r = send(client, '/hidden-data/look', [('a.pdf', b'hello')])
+    assert json.loads(r.data.decode()) == {'error': 'a.pdf is not a pdf file'}
+
+
 def test_page_count(client, three):
     r = send(client, '/page-count', [('a.pdf', three)])
     assert json.loads(r.data.decode()) == {'pages': 3}

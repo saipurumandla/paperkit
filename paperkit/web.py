@@ -195,17 +195,21 @@ def index():
     return render_template('index.html')
 
 
-@app.route('/page-count', methods=['POST'])
-def page_count():
+def look_at_file(look):
     with tempfile.TemporaryDirectory(prefix=PREFIX, dir=settings.FOLDER) as folder:
         files = {}
         try:
             files = save_uploads(folder, is_pdf, 'pdf file')
             if len(files) != 1:
                 raise ValueError('send one file')
-            return jsonify(pages=tools.open_pdf(list(files)[0]).getNumPages())
+            return jsonify(look(list(files)[0]))
         except ValueError as e:
             return jsonify(error=user_message(e, files)), 400
+
+
+@app.route('/page-count', methods=['POST'])
+def page_count():
+    return look_at_file(lambda name: {'pages': tools.open_pdf(name).getNumPages()})
 
 
 @app.route('/merge', methods=['GET', 'POST'])
@@ -378,6 +382,11 @@ def hidden_data():
         tools.remove_hidden_data(list(files)[0], output)
         return output
     return tool_page('hidden_data.html', work)
+
+
+@app.route('/hidden-data/look', methods=['POST'])
+def look_for_hidden_data():
+    return look_at_file(lambda name: {'found': tools.find_hidden_data(name)})
 
 
 @app.route('/web-page', methods=['GET', 'POST'])

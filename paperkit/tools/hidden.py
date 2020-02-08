@@ -1,7 +1,10 @@
 import base64
+import re
 import zlib
+from io import BytesIO
 
 import pikepdf
+from PIL import Image
 
 from paperkit.tools.common import check_output, damaged, open_pdf
 
@@ -11,6 +14,14 @@ SCRIPT_KEYS = ('/AA', '/JS')
 COMMENT_KEYS = ('/T', '/M', '/CreationDate', '/NM')
 # exif and xmp, photoshop, comment
 JPEG_PARTS = (0xe1, 0xed, 0xfe)
+GPS = 0x8825
+INFO_NAMES = {
+    '/Author': 'Author', '/Title': 'Title', '/Subject': 'Subject', '/Keywords': 'Keywords',
+    '/Creator': 'Written with', '/Producer': 'Pdf made with',
+    '/CreationDate': 'Made on', '/ModDate': 'Changed on',
+}
+BROKEN = (pikepdf.PdfError, TypeError, AttributeError, KeyError, ValueError, IndexError,
+          zlib.error)
 DECODERS = {
     '/ASCII85Decode': lambda data: base64.a85decode(data.strip().rsplit(b'~>', 1)[0]),
     '/FlateDecode': zlib.decompress,
@@ -109,6 +120,81 @@ def clean(pdf):
     remove_keys(pdf.trailer, ['/Info', '/ID'])
 
 
+def readable(value):
+    text = ''.join(c if c.isprintable() else ' ' for c in str(value)).strip()
+    date = re.match(r"D:(\d{4})(\d\d)(\d\d)(\d\d)?(\d\d)?", text)
+    if date:
+        year, month, day, hour, minute = date.groups()
+        text = f'{year}-{month}-{day}' + (f' {hour}:{minute}' if minute else '')
+    return text[:200]
+
+
+def has_place(photo):
+    try:
+        return bool(Image.open(BytesIO(photo))._getexif().get(GPS))
+    except Exception:
+        # pillow can raise anything on broken exif
+        return False
+
+
+def look(pdf):
+    found = []
+    info = pdf.trailer.get('/Info') if '/Info' in pdf.trailer else {}
+    order = list(INFO_NAMES)
+    for key in sorted(info.keys(), key=lambda k: (order.index(k) if k in order else 99, k)):
+        if isinstance(info[key], pikepdf.String) and readable(info[key]):
+            found.append((INFO_NAMES.get(key, key.strip('/')), readable(info[key])))
+    people, attached, scripts, photos, places, programs, xmp = set(), set(), 0, 0, 0, 0, False
+    for thing in all_objects(pdf):
+        if '/EF' in thing:
+            names = [thing[key] for key in ('/UF', '/F') if key in thing]
+            attached.add(readable(names[0]) if names else 'without name')
+        if '/JS' in thing:
+            scripts += 1
+        if '/PieceInfo' in thing:
+            programs += 1
+        if '/Metadata' in thing:
+            xmp = True
+        if is_comment(thing) and '/T' in thing:
+            people.add(readable(thing.T))
+        photo = jpeg_bytes(thing)
+        if photo and any(marker in JPEG_PARTS for marker, part in split_jpeg(photo)[0]):
+            photos += 1
+            places += has_place(photo)
+    for name, value in [
+            ('Names in comments', ', '.join(sorted(people))),
+            ('Attached files', ', '.join(sorted(attached))),
+            ('Scripts', scripts),
+            ('Photos with camera data', photos),
+            ('Photos with the place where they were taken', places),
+            ('Data of a drawing program', programs and 'yes'),
+            ('A second copy of title, author and dates', xmp and 'yes')]:
+        if value:
+            found.append((name, str(value)))
+    return found
+
+
+def count_old_versions(name):
+    with open(name, 'rb') as f:
+        data = f.read()
+    # a linearized file has two from the start
+    versions = len(re.findall(rb'startxref\s{1,9}[1-9]', data))
+    return max(0, versions - 1)
+
+
+def find_hidden_data(name):
+    """Returns a list of (what it is, value)."""
+    open_pdf(name)
+    try:
+        found = look(pikepdf.open(name))
+    except BROKEN:
+        raise damaged(name)
+    old = count_old_versions(name)
+    if old:
+        found.append(('Old versions of the file', str(old)))
+    return found
+
+
 def remove_hidden_data(name, output):
     check_output([name], output)
     open_pdf(name)
@@ -117,6 +203,5 @@ def remove_hidden_data(name, output):
         clean(pdf)
         # objects that nothing points to, like old versions, are not written
         pdf.save(output, fix_metadata_version=False)
-    except (pikepdf.PdfError, TypeError, AttributeError, KeyError, ValueError, IndexError,
-            zlib.error):
+    except BROKEN:
         raise damaged(name)
