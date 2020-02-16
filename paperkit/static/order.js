@@ -18,8 +18,8 @@
     [].forEach.call(list.children, (item, i) => {
       item.draggable = true;
       item.tabIndex = i ? -1 : 0;
-      addButton(item, -1, '\u2190', 'Move page ' + pageOf(item) + ' back');
-      addButton(item, 1, '\u2192', 'Move page ' + pageOf(item) + ' forward');
+      addButton(item, -1, 'arrow-left', 'Move page ' + pageOf(item) + ' back');
+      addButton(item, 1, 'arrow-right', 'Move page ' + pageOf(item) + ' forward');
     });
     held = null;
     writeOrder();
@@ -29,11 +29,11 @@
     return item.getAttribute('data-page');
   }
 
-  function addButton(item, step, text, label) {
+  function addButton(item, step, icon, label) {
     const button = document.createElement('button');
     button.type = 'button';
     button.tabIndex = -1;
-    button.textContent = text;
+    button.innerHTML = '<svg class="icon"><use href="/static/feather/icons.svg#' + icon + '"></use></svg>';
     button.setAttribute('aria-label', label);
     button.addEventListener('click', () => move(item, step));
     item.appendChild(button);

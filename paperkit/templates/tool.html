@@ -1,27 +1,36 @@
 {% extends "base.html" %}
-{% block content %}
-{% if error %}
-<p class="error" role="alert">{{ error }}</p>
-{% endif %}
-<form method="post" enctype="multipart/form-data">
-  {% block files %}
-  <div class="files">
-    <input type="file" name="files" id="files" accept="{% block accept %}.pdf{% endblock %}" {% block multiple %}{% endblock %} {% block count %}data-count{% endblock %}>
-    <label for="files"><strong>{% block label %}Choose a pdf file{% endblock %}</strong> or drop {% block it %}it{% endblock %} here</label>
+{% from "icon.html" import icon %}
+{% block title %}{{ tool.title }}{% endblock %}
+{% block tab %}<h1>{{ icon(tool.icon) }}{{ tool.title }}</h1>{% endblock %}
+{% block page %}
+<form class="work" method="post" enctype="multipart/form-data">
+  <div class="desk">
+    {% block files %}
+    <div class="files">
+      <input type="file" name="files" id="files" accept="{% block accept %}.pdf{% endblock %}" {% block multiple %}{% endblock %} {% block count %}data-count{% endblock %}>
+      <label for="files"><strong>{% block label %}Choose a pdf file{% endblock %}</strong> <span>or drop {% block it %}it{% endblock %} here</span></label>
+    </div>
+    <p id="chosen" aria-live="polite"></p>
+    {% block preview %}{% endblock %}
+    <ol id="thumbs" data-worker="{{ url_for('static', filename='pdfjs/pdf.worker.min.js') }}"></ol>
+    {% endblock %}
   </div>
-  <ul id="chosen" aria-live="polite"></ul>
-  {% if self.count() and not self.multiple() %}
-  <ol id="thumbs" data-worker="{{ url_for('static', filename='pdfjs/pdf.worker.min.js') }}"></ol>
-  {% endif %}
-  {% endblock %}
-  {% block options %}{% endblock %}
-  <button class="main" {% block many %}{% endblock %}>{% block button %}{% endblock %}</button>
-  {% block after %}<p class="hint">The download starts when the file is ready.</p>{% endblock %}
+  <div class="side">
+    {% if error %}
+    <p class="error" role="alert">{{ error }}</p>
+    {% endif %}
+    {% block options %}{% endblock %}
+    <div class="go">
+      <button class="main" {% block many %}{% endblock %}>{% block button %}{% endblock %}</button>
+      {% block after %}<p class="hint">The download starts when the file is ready.</p>{% endblock %}
+    </div>
+  </div>
 </form>
-<script src="{{ url_for('static', filename='upload.js') }}"></script>
-{% if self.count() and not self.multiple() %}
+{% block js %}
+{% if '.pdf' in self.accept() %}
 <script src="{{ url_for('static', filename='pdfjs/pdf.min.js') }}"></script>
+{% endif %}
 <script src="{{ url_for('static', filename='pages.js') }}"></script>
 {% block scripts %}{% endblock %}
-{% endif %}
+{% endblock %}
 {% endblock %}

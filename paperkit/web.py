@@ -11,6 +11,7 @@ from flask import Flask, abort, jsonify, redirect, render_template, request, sen
 from redis.exceptions import ConnectionError as RedisDown
 
 from paperkit import jobs, log, settings, tools
+from paperkit.catalog import GROUPS, TOOLS
 from paperkit.files import make_zip, user_message, zip_with_names
 
 log.setup()
@@ -18,17 +19,6 @@ app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = settings.MAX_MB * 1024 * 1024
 PREFIX = 'paperkit-'
 HOUR = 60 * 60
-TITLES = {
-    'blank': 'Drop blank pages',
-    'compress': 'Compress',
-    'extract_images': 'Extract images',
-    'ocr': 'Ocr',
-    'office': 'Office to pdf',
-    'pdf_to_jpg': 'Pdf to jpg',
-    'repair': 'Repair',
-    'straighten': 'Straighten scans',
-    'web_page': 'Web page to pdf',
-}
 
 
 def delete_old_files():
@@ -50,7 +40,7 @@ def clean_forever():
 
 @app.context_processor
 def for_templates():
-    return {'keep_hours': settings.KEEP_HOURS}
+    return {'keep_hours': settings.KEEP_HOURS, 'tool': TOOLS.get(request.endpoint)}
 
 
 @app.before_first_request
@@ -147,7 +137,7 @@ def show_job(job_id):
         if not os.path.exists(job['result']):
             abort(404)
         size = os.path.getsize(job['result'])
-    return render_template('job.html', job=job, title=TITLES[job['tool']], size=size,
+    return render_template('job.html', job=job, tool=TOOLS[job['tool']], size=size,
                            filename=os.path.basename(job['result']))
 
 
@@ -192,7 +182,7 @@ def too_big(e=None):
 
 @app.route('/')
 def index():
-    return render_template('index.html')
+    return render_template('index.html', groups=GROUPS)
 
 
 def look_at_file(look):
@@ -205,11 +195,6 @@ def look_at_file(look):
             return jsonify(look(list(files)[0]))
         except ValueError as e:
             return jsonify(error=user_message(e, files)), 400
-
-
-@app.route('/page-count', methods=['POST'])
-def page_count():
-    return look_at_file(lambda name: {'pages': tools.open_pdf(name).getNumPages()})
 
 
 @app.route('/merge', methods=['GET', 'POST'])

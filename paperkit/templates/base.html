@@ -1,3 +1,4 @@
+{% from "icon.html" import icon %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -10,11 +11,16 @@
   <script>document.documentElement.className = 'js';</script>
 </head>
 <body>
-  <div class="folder"><header><a href="/">paperkit</a></header></div>
+  <header class="folder">
+    <a href="/" {% if tool %}class="behind"{% endif %}>paperkit</a>
+    {% if tool %}{% block tab %}<a href="{{ url_for(tool.name) }}">{{ icon(tool.icon) }}{{ tool.title }}</a>{% endblock %}{% endif %}
+  </header>
+  {% block page %}
   <main>
     <h1>{{ self.title() }}</h1>
     {% block content %}{% endblock %}
   </main>
+  {% endblock %}
   <footer>Files are deleted from this server after {{ keep_hours }} to {{ keep_hours + 1 }} hours.</footer>
 </body>
 </html>

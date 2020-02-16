@@ -1,6 +1,6 @@
 {% extends "tool.html" %}
-{% block title %}Rotate pages{% endblock %}
 {% block options %}
+<p class="hint with-pages">Click the pages you want to turn, or type the numbers.</p>
 <div class="field">
   <label for="angle">Turn</label>
   <select name="angle" id="angle">
@@ -16,3 +16,4 @@
 </div>
 {% endblock %}
 {% block button %}Rotate pages{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='choose.js') }}" data-look="turn"></script>{% endblock %}

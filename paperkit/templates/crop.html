@@ -1,6 +1,6 @@
 {% extends "tool.html" %}
-{% block title %}Crop margins{% endblock %}
-{% block options %}
+{% from "icon.html" import icon %}
+{% block preview %}
 <div id="preview" hidden>
   <p class="hint">Draw a box around the part you want to keep.</p>
   <div class="paper">
@@ -11,12 +11,14 @@
       {% endfor %}
     </div>
   </div>
-  <div class="turn">
-    <button type="button" class="quiet" id="back" aria-label="Page before">&larr;</button>
+  <div class="leaf">
+    <button type="button" class="quiet" id="back" aria-label="Page before">{{ icon('arrow-left') }}</button>
     <span id="which"></span>
-    <button type="button" class="quiet" id="forward" aria-label="Next page">&rarr;</button>
+    <button type="button" class="quiet" id="forward" aria-label="Next page">{{ icon('arrow-right') }}</button>
   </div>
 </div>
+{% endblock %}
+{% block options %}
 <fieldset class="sides">
   <legend>Cut away, in mm</legend>
   {% for side in ['top', 'right', 'bottom', 'left'] %}

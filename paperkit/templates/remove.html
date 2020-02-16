@@ -1,9 +1,11 @@
 {% extends "tool.html" %}
-{% block title %}Remove pages{% endblock %}
 {% block options %}
+<p class="hint with-pages">Click the pages you want to remove, or type the numbers.</p>
 <div class="field">
   <label for="pages">Pages to remove</label>
   <input type="text" name="pages" id="pages" placeholder="1,4-6" value="{{ request.form.pages }}" required>
 </div>
 {% endblock %}
 {% block button %}Remove pages{% endblock %}
+{% block many %}data-pages="Remove {n}"{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='choose.js') }}" data-look="drop"></script>{% endblock %}

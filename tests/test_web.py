@@ -10,6 +10,7 @@ from PyPDF2 import PdfFileReader
 
 from helpers import make_pdf, widths
 from paperkit import settings, web
+from paperkit.catalog import TOOLS
 
 
 @pytest.fixture
@@ -152,15 +153,6 @@ def test_look_for_hidden_data(client, three):
     assert json.loads(r.data.decode()) == {'error': 'a.pdf is not a pdf file'}
 
 
-def test_page_count(client, three):
-    r = send(client, '/page-count', [('a.pdf', three)])
-    assert json.loads(r.data.decode()) == {'pages': 3}
-    r = send(client, '/page-count', [('a.pdf', b'hello')])
-    assert r.status_code == 400
-    assert json.loads(r.data.decode()) == {'error': 'a.pdf is not a pdf file'}
-    assert os.listdir(settings.FOLDER) == []
-
-
 def test_no_file(client):
     assert client.post('/split', data={'pages': '1'}).status_code == 400
 
@@ -193,7 +185,19 @@ def test_old_files_are_deleted(tmpdir, monkeypatch):
     assert sorted(os.listdir(str(tmpdir))) == ['other', 'paperkit-new']
 
 
-def test_thumbnails_only_for_one_pdf(client):
+def test_thumbnails(client):
     assert b'id="thumbs"' in client.get('/rotate').data
-    for url in ['/merge', '/images-to-pdf', '/office', '/web-page']:
+    for url in ['/images-to-pdf', '/office', '/web-page']:
         assert b'pdf.min.js' not in client.get(url).data
+
+
+def test_home_page_has_every_tool(client):
+    page = client.get('/').data.decode()
+    for name in TOOLS:
+        assert f'href="/{name.replace("_", "-")}"' in page
+
+
+def test_every_icon_is_in_the_file(client):
+    icons = client.get('/static/feather/icons.svg').data.decode()
+    for tool in TOOLS.values():
+        assert f'id="{tool.icon}"' in icons

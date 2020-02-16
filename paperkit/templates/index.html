@@ -1,33 +1,25 @@
 {% extends "base.html" %}
+{% from "icon.html" import icon %}
 {% block title %}Pdf tools{% endblock %}
-{% block content %}
-<ul class="tools">
-  <li><a href="/merge"><strong>Merge</strong> many files into one</a></li>
-  <li><a href="/split"><strong>Split</strong> one file into smaller ones</a></li>
-  <li><a href="/rotate"><strong>Rotate</strong> turn pages that lie on the side</a></li>
-  <li><a href="/remove"><strong>Remove pages</strong> leave out what you dont need</a></li>
-  <li><a href="/reorder"><strong>Move pages</strong> put them in another order</a></li>
-  <li><a href="/crop"><strong>Crop margins</strong> cut white or dark borders</a></li>
-  <li><a href="/images-to-pdf"><strong>Images to pdf</strong> for photos of paper</a></li>
-  <li><a href="/ocr"><strong>Ocr</strong> search and copy text in a scan</a></li>
-  <li><a href="/straighten"><strong>Straighten scans</strong> pages that went crooked through the scanner</a></li>
-  <li><a href="/blank"><strong>Drop blank pages</strong> the empty back sides of a scan</a></li>
-  <li><a href="/office"><strong>Office to pdf</strong> letters, tables and slides</a></li>
-  <li><a href="/pdf-to-jpg"><strong>Pdf to jpg</strong> a picture of every page</a></li>
-  <li><a href="/extract-images"><strong>Extract images</strong> take the pictures out of a pdf</a></li>
-  <li><a href="/compress"><strong>Compress</strong> make a scan small enough for email</a></li>
-  <li><a href="/watermark"><strong>Watermark</strong> write draft or copy across every page</a></li>
-  <li><a href="/page-numbers"><strong>Page numbers</strong> on the top or bottom of pages</a></li>
-  <li><a href="/bates"><strong>Bates numbers</strong> one running number over many files</a></li>
-  <li><a href="/repair"><strong>Repair</strong> a file that does not open</a></li>
-  <li><a href="/password"><strong>Add a password</strong> before you send private papers</a></li>
-  <li><a href="/unlock"><strong>Remove a password</strong> from a file you can open</a></li>
-  <li><a href="/hidden-data"><strong>Remove hidden data</strong> author, dates and more that you do not see</a></li>
-  <li><a href="/web-page"><strong>Web page to pdf</strong> keep an article or a receipt</a></li>
-</ul>
-<div id="last" hidden>
-  <h2>Your last files</h2>
-  <ul class="jobs"></ul>
-</div>
+{% block page %}
+<main class="home">
+  <h1>Pdf tools</h1>
+  <div id="last" hidden>
+    <h2>Your last files</h2>
+    <ul class="jobs"></ul>
+  </div>
+  <div class="groups">
+    {% for name, tools in groups %}
+    <section>
+      <h2>{{ name }}</h2>
+      <ul class="tools">
+        {% for tool in tools %}
+        <li><a href="{{ url_for(tool.name) }}">{{ icon(tool.icon) }}<strong>{{ tool.title }}</strong> <span>{{ tool.text }}</span></a></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endfor %}
+  </div>
+</main>
 <script src="{{ url_for('static', filename='jobs.js') }}"></script>
 {% endblock %}
