@@ -1,0 +1,83 @@
+import os
+import re
+import tempfile
+import uuid
+from collections import OrderedDict
+
+from paperkit import jobs, settings
+from paperkit.files import user_message
+from paperkit.quick import QUICK_TOOLS
+
+PREFIX = 'paperkit-'
+
+
+def new_folder():
+    return tempfile.mkdtemp(prefix=PREFIX, dir=settings.FOLDER)
+
+
+def is_pdf(start):
+    return b'%PDF-' in start
+
+
+def is_image(start):
+    return start.startswith((b'\xff\xd8\xff', b'\x89PNG\r\n'))
+
+
+def is_office(start):
+    # docx and odt are zip files, doc is the old microsoft container
+    return start.startswith((b'PK\x03\x04', b'\xd0\xcf\x11\xe0'))
+
+
+KINDS = {
+    'pdf': (is_pdf, 'pdf file'),
+    'image': (is_image, 'jpg or png image'),
+    'office': (is_office, 'word, excel, powerpoint or libreoffice file'),
+}
+
+
+def by_name(upload):
+    # so 2.pdf comes before 10.pdf
+    return [int(part) if part.isdigit() else part
+            for part in re.split(r'(\d+)', upload.filename.lower())]
+
+
+def save_uploads(uploads, folder, tool):
+    """Returns path on our disk -> file name from the user."""
+    files = OrderedDict()
+    uploads = [u for u in uploads if u.filename]
+    if len(uploads) < tool.least:
+        raise ValueError(f'choose at least {tool.least} files' if tool.least > 1
+                         else 'choose a file first')
+    if len(uploads) > 1 and not tool.many:
+        raise ValueError('choose only one file')
+    for upload in sorted(uploads, key=by_name):
+        check, kind = KINDS[tool.kind]
+        start = upload.read(1024)
+        upload.seek(0)
+        if not check(start):
+            raise ValueError(f'{upload.filename} is not a {kind}')
+        path = os.path.join(folder, uuid.uuid4().hex)
+        upload.save(path)
+        files[path] = upload.filename
+    return files
+
+
+def read_options(form, tool):
+    return {name: form.get(name, default) for name, default in tool.options.items()}
+
+
+def run_quick_tool(tool, uploads, form):
+    folder = new_folder()
+    files = {}
+    try:
+        files = save_uploads(uploads, folder, tool)
+        output = QUICK_TOOLS[tool.name](files, folder, read_options(form, tool))
+    except ValueError as e:
+        raise ValueError(user_message(e, files))
+    return output
+
+
+def start_slow_tool(tool, uploads, form):
+    folder = new_folder()
+    files = save_uploads(uploads, folder, tool)
+    return jobs.start(tool.name, files, folder, read_options(form, tool))

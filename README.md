@@ -83,6 +83,27 @@ All of them are environment variables.
 | PAPERKIT_REDIS_URL | redis://localhost:6379/0 | |
 | PAPERKIT_FOLDER | /tmp | place for uploads and results |
 
+## Api
+
+Every tool works from a script too, with the same names as in the address of its page.
+`GET /api/tools` lists all tools, their options and the default values.
+
+Quick tools send the file back at once:
+
+    curl -fF files=@scan.pdf -F angle=180 -OJ http://localhost:5000/api/tools/rotate
+    curl -fF files=@a.pdf -F files=@b.pdf -o all.pdf http://localhost:5000/api/tools/merge
+
+Slow tools answer with 202 and a job:
+
+    curl -F files=@scan.pdf -F language=deu http://localhost:5000/api/tools/ocr
+    {"id": "0f6c...", "state": "queued", "progress": ""}
+    curl http://localhost:5000/api/jobs/0f6c...
+    curl -OJ http://localhost:5000/api/jobs/0f6c.../file
+
+The state is queued, running, done, failed or canceled. `DELETE /api/jobs/<id>` cancels
+a job. Errors are json with an `error` text, status 400 means something is wrong with the
+file or an option.
+
 ## Command line
 
     pip3 install --user .

@@ -89,7 +89,7 @@ def test_images_to_pdf(client, three):
     ('/split', {'pages': '0'}),
     ('/split', {'pages': 'two'}),
     ('/rotate', {'angle': '45'}),
-    ('/rotate', {}),
+    ('/rotate', {'angle': ''}),
     ('/remove', {'pages': ''}),
     ('/remove', {'pages': '9'}),
     ('/crop', {'top': 'x'}),
@@ -98,7 +98,7 @@ def test_images_to_pdf(client, three):
     ('/watermark', {'text': ' ', 'opacity': '30'}),
     ('/watermark', {'text': 'x', 'opacity': 'much'}),
     ('/page-numbers', {'place': 'top', 'style': 'x', 'first': '1', 'from_page': '1'}),
-    ('/page-numbers', {'place': 'top', 'style': 'number', 'first': '1'}),
+    ('/page-numbers', {'place': 'top', 'style': 'number', 'first': '1', 'from_page': ''}),
     ('/password', {'password': 'blue7', 'repeat': 'blue8'}),
 ])
 def test_wrong_options(client, three, url, fields):
