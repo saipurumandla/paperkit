@@ -104,6 +104,13 @@ def not_found(e):
     return render_template('not_found.html'), 404
 
 
+@app.errorhandler(405)
+def wrong_method(e):
+    if for_api():
+        return jsonify(error=f'{request.method} does not work here'), 405
+    return e
+
+
 @app.route('/too-big')
 @app.errorhandler(413)
 def too_big(e=None):

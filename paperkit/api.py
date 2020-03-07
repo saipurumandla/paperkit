@@ -76,11 +76,6 @@ def job_file(job_id):
     return send_file(job['result'], as_attachment=True, cache_timeout=0)
 
 
-@api.errorhandler(405)
-def wrong_method(e):
-    return jsonify(error=f'{request.method} does not work here'), 405
-
-
 @api.errorhandler(500)
 def broken(e):
     return jsonify(error=jobs.BROKEN), 500
