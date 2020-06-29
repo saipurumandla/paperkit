@@ -66,6 +66,10 @@ opened there.
 `deploy/nginx.conf` is an example for nginx in front of it. There is no login, so
 keep it in your home network.
 
+Behind nginx set `PAPERKIT_PROXIES=1`, or everybody has the address of nginx and shares one
+limit. Without a proxy leave it at 0, because then a visitor can write any address in the
+`X-Forwarded-For` header.
+
 Both write one line for every step of a slow job, with the job id from the address of the
 progress page. File names, web addresses and passwords are not in the log.
 
@@ -80,6 +84,8 @@ All of them are environment variables.
 | PAPERKIT_PROGRAM_SECONDS | 600 | time limit for one run of Ghostscript, OCRmyPDF or a Poppler program |
 | PAPERKIT_OFFICE_SECONDS | 120 | time limit for one LibreOffice run |
 | PAPERKIT_JOB_SECONDS | 900 | time limit for a whole job in the worker |
+| PAPERKIT_PER_MINUTE | 60 | files or api calls from one address in a minute, 0 is no limit |
+| PAPERKIT_PROXIES | 0 | how many proxies are in front of paperkit, 1 with the nginx example |
 | PAPERKIT_REDIS_URL | redis://localhost:6379/0 | |
 | PAPERKIT_FOLDER | /tmp | place for uploads and results |
 
@@ -102,7 +108,7 @@ Slow tools answer with 202 and a job:
 
 The state is queued, running, done, failed or canceled. `DELETE /api/jobs/<id>` cancels
 a job. Errors are json with an `error` text, status 400 means something is wrong with the
-file or an option.
+file or an option, 429 means too many requests, `Retry-After` has the seconds to wait.
 
 ## Command line
 

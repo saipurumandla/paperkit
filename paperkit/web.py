@@ -6,11 +6,13 @@ import time
 
 from flask import Flask, abort, jsonify, redirect, render_template, request, send_file, url_for
 from redis.exceptions import ConnectionError as RedisDown
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 from paperkit import jobs, log, settings, tools
 from paperkit.api import api
 from paperkit.catalog import GROUPS, TOOLS
 from paperkit.files import user_message
+from paperkit.limits import seconds_to_wait
 from paperkit.quick import QUICK_TOOLS
 from paperkit.work import PREFIX, run_quick_tool, save_uploads, start_slow_tool
 
@@ -18,6 +20,9 @@ log.setup()
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = settings.MAX_MB * 1024 * 1024
 app.config['JSON_SORT_KEYS'] = False
+if settings.PROXIES:
+    # only then the address header comes from our own proxy
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=settings.PROXIES, x_proto=0)
 app.register_blueprint(api, url_prefix='/api')
 HOUR = 60 * 60
 
@@ -47,6 +52,22 @@ def for_templates():
 @app.before_first_request
 def start_cleaner():
     threading.Thread(target=clean_forever, daemon=True).start()
+
+
+def for_api():
+    return request.path.startswith('/api/')
+
+
+@app.before_request
+def limit_requests():
+    seconds = seconds_to_wait(request.remote_addr) if request.method == 'POST' else 0
+    if not seconds:
+        return None
+    if for_api():
+        answer = jsonify(error=f'too many requests, wait {seconds} seconds')
+    else:
+        answer = render_template('too_fast.html', seconds=seconds)
+    return answer, 429, {'Retry-After': str(seconds)}
 
 
 @app.route('/job/<job_id>')
@@ -83,10 +104,6 @@ def job_file(job_id):
     if job is None or job['state'] != 'done' or not os.path.exists(job['result']):
         abort(404)
     return send_file(job['result'], as_attachment=True, cache_timeout=0)
-
-
-def for_api():
-    return request.path.startswith('/api/')
 
 
 @app.errorhandler(RedisDown)
