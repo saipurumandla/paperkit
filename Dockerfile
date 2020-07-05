@@ -1,0 +1,21 @@
+FROM python:3.7-slim-buster
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        ghostscript poppler-utils qpdf unpaper \
+        libcairo2 libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf2.0-0 shared-mime-info \
+        libreoffice-writer libreoffice-calc libreoffice-impress \
+        tesseract-ocr tesseract-ocr-deu \
+        fonts-dejavu-core fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir cffi && pip install --no-cache-dir -r requirements.txt
+
+COPY deploy deploy
+COPY paperkit paperkit
+
+# without utf-8 libreoffice cant open some file names
+ENV LC_ALL=C.UTF-8 PYTHONUNBUFFERED=1
+EXPOSE 8000
+CMD ["gunicorn", "-c", "deploy/gunicorn.conf.py", "-b", "0.0.0.0:8000", "paperkit.web:app"]

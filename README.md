@@ -58,6 +58,21 @@ It gets its work over Redis and must see the same folder as the web app. Run it 
 own user that can not read your other files, because documents from other people are
 opened there.
 
+## Docker
+
+The image has everything inside, also LibreOffice and tesseract:
+
+    docker build -t paperkit .
+    docker run --rm -p 8000:8000 paperkit
+
+Then open http://localhost:8000. The slow tools need Redis and a worker too:
+
+    docker run --rm paperkit python -m paperkit.worker
+
+Both containers need the same `PAPERKIT_REDIS_URL` and the same folder for files, put a
+volume on it and set `PAPERKIT_FOLDER`. For another ocr language add its package to the
+Dockerfile.
+
 ## Run on a server
 
     env/bin/gunicorn -c deploy/gunicorn.conf.py paperkit.web:app
