@@ -1,0 +1,36 @@
+version: "3.7"
+
+x-paperkit: &paperkit
+  build: .
+  image: paperkit
+  restart: unless-stopped
+  depends_on:
+    - redis
+  volumes:
+    - files:/files
+  environment:
+    PAPERKIT_FOLDER: /files
+    PAPERKIT_REDIS_URL: redis://redis:6379/0
+    PAPERKIT_MAX_MB: ${PAPERKIT_MAX_MB:-100}
+    PAPERKIT_KEEP_HOURS: ${PAPERKIT_KEEP_HOURS:-1}
+    PAPERKIT_PER_MINUTE: ${PAPERKIT_PER_MINUTE:-60}
+    PAPERKIT_PROXIES: ${PAPERKIT_PROXIES:-0}
+
+services:
+  web:
+    <<: *paperkit
+    ports:
+      - "${PAPERKIT_PORT:-8000}:8000"
+
+  worker:
+    <<: *paperkit
+    command: python -m paperkit.worker
+
+  redis:
+    image: redis:6-alpine
+    restart: unless-stopped
+    # jobs live only some hours, nothing to save on disk
+    command: redis-server --save ""
+
+volumes:
+  files:

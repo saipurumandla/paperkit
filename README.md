@@ -60,18 +60,19 @@ opened there.
 
 ## Docker
 
-The image has everything inside, also LibreOffice and tesseract:
+The image has everything inside, also LibreOffice and tesseract. This starts the web app,
+the worker and Redis:
 
-    docker build -t paperkit .
-    docker run --rm -p 8000:8000 paperkit
+    docker-compose up -d
 
-Then open http://localhost:8000. The slow tools need Redis and a worker too:
+Then open http://localhost:8000. `PAPERKIT_PORT` is the port, the other settings below work
+too, write them in a file named `.env`:
 
-    docker run --rm paperkit python -m paperkit.worker
+    PAPERKIT_PORT=8080
+    PAPERKIT_MAX_MB=300
 
-Both containers need the same `PAPERKIT_REDIS_URL` and the same folder for files, put a
-volume on it and set `PAPERKIT_FOLDER`. For another ocr language add its package to the
-Dockerfile.
+Many big files? Start more workers with `docker-compose up -d --scale worker=3`. For another
+ocr language add its package to the Dockerfile and run `docker-compose build`.
 
 ## Run on a server
 
