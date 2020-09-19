@@ -74,6 +74,10 @@ too, write them in a file named `.env`:
 Many big files? Start more workers with `docker-compose up -d --scale worker=3`. For another
 ocr language add its package to the Dockerfile and run `docker-compose build`.
 
+Inside the container paperkit runs as a normal user with uid 1000. If you use a folder
+instead of the volume, this user must be able to write there. A volume made by an older
+image belongs to root, delete it once with `docker-compose down -v`.
+
 ## Run on a server
 
     env/bin/gunicorn -c deploy/gunicorn.conf.py paperkit.web:app

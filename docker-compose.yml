@@ -6,10 +6,13 @@ x-paperkit: &paperkit
   restart: unless-stopped
   depends_on:
     - redis
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges
   volumes:
     - files:/files
   environment:
-    PAPERKIT_FOLDER: /files
     PAPERKIT_REDIS_URL: redis://redis:6379/0
     PAPERKIT_MAX_MB: ${PAPERKIT_MAX_MB:-100}
     PAPERKIT_KEEP_HOURS: ${PAPERKIT_KEEP_HOURS:-1}

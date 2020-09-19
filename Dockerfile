@@ -17,5 +17,9 @@ COPY paperkit paperkit
 
 # without utf-8 libreoffice cant open some file names
 ENV LC_ALL=C.UTF-8 PYTHONUNBUFFERED=1
+# a new volume on /files gets this owner too
+RUN useradd --create-home --uid 1000 paperkit && install -d -o paperkit /files
+ENV PAPERKIT_FOLDER=/files
+USER paperkit
 EXPOSE 8000
 CMD ["gunicorn", "-c", "deploy/gunicorn.conf.py", "-b", "0.0.0.0:8000", "paperkit.web:app"]
