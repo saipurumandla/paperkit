@@ -16,4 +16,5 @@
 </div>
 {% endblock %}
 {% block button %}Rotate pages{% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='choose.js') }}" data-look="turn"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/choose.js') }}"></script>{% endblock %}
+{% block look %}turn{% endblock %}

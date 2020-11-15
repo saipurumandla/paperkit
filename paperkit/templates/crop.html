@@ -36,4 +36,4 @@
 <p class="hint">The cut part is only hidden, it is still inside the file. Do not use this for secrets.</p>
 {% endblock %}
 {% block button %}Crop pages{% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='crop.js') }}"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/crop.js') }}"></script>{% endblock %}

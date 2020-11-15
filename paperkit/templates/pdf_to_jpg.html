@@ -18,4 +18,5 @@
 {% endblock %}
 {% block button %}Make pictures{% endblock %}
 {% block after %}<p class="hint">The next page shows how far it is.</p>{% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='choose.js') }}" data-look="take"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/choose.js') }}"></script>{% endblock %}
+{% block look %}take{% endblock %}

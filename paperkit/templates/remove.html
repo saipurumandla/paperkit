@@ -8,4 +8,5 @@
 {% endblock %}
 {% block button %}Remove pages{% endblock %}
 {% block many %}data-pages="Remove {n}"{% endblock %}
-{% block scripts %}<script src="{{ url_for('static', filename='choose.js') }}" data-look="drop"></script>{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/choose.js') }}"></script>{% endblock %}
+{% block look %}drop{% endblock %}
