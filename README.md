@@ -1,7 +1,13 @@
 # paperkit
 
-Small pdf tools for home. A web page for everybody in the house, and a command
-line for the simple things. Files stay on your own server.
+Pdf tools for home, on your own server. A web page for everybody in the house, a json api
+for scripts and a command line for the simple things. No accounts, no cloud, files are
+deleted after an hour or two.
+
+    git clone <this repo> && cd paperkit
+    docker-compose up -d
+
+Then open http://localhost:8000.
 
 ## Tools
 
@@ -32,7 +38,29 @@ line for the simple things. Files stay on your own server.
 
 Page numbers start with 1.
 
-## Install
+## Docker
+
+The image has everything inside, also LibreOffice and tesseract. `docker-compose up -d`
+starts the web app, the worker and Redis. Settings go into a file named `.env`:
+
+    PAPERKIT_PORT=8080
+    PAPERKIT_MAX_MB=300
+
+`PAPERKIT_KEEP_HOURS`, `PAPERKIT_PER_MINUTE` and `PAPERKIT_PROXIES` work there too. For the
+other [settings](#settings) add a line to `docker-compose.yml`.
+
+Many big files? Start more workers with `docker-compose up -d --scale worker=3`. For another
+ocr language add its package to the Dockerfile and run `docker-compose build`.
+
+Inside the container paperkit runs as a normal user with uid 1000. If you use a folder
+instead of the volume, this user must be able to write there. A volume made by an older
+image belongs to root, delete it once with `docker-compose down -v`.
+
+New version: `git pull && docker-compose up -d --build`.
+
+There is no login. Keep it in your home network, or put a proxy with a password in front.
+
+## Install without docker
 
 Needs Python 3.7 and some system packages. On Debian or Ubuntu:
 
@@ -53,32 +81,11 @@ Try it on your own computer:
     env/bin/python -m paperkit.worker
 
 The worker does the slow tools (compress, ocr, office, pdf to jpg, extract images, repair,
-straighten, drop blank pages, web page).
-It gets its work over Redis and must see the same folder as the web app. Run it as its
-own user that can not read your other files, because documents from other people are
-opened there.
+straighten, drop blank pages, web page). It gets its work over Redis and must see the same
+folder as the web app. Run it as its own user that can not read your other files, because
+documents from other people are opened there.
 
-## Docker
-
-The image has everything inside, also LibreOffice and tesseract. This starts the web app,
-the worker and Redis:
-
-    docker-compose up -d
-
-Then open http://localhost:8000. `PAPERKIT_PORT` is the port, the other settings below work
-too, write them in a file named `.env`:
-
-    PAPERKIT_PORT=8080
-    PAPERKIT_MAX_MB=300
-
-Many big files? Start more workers with `docker-compose up -d --scale worker=3`. For another
-ocr language add its package to the Dockerfile and run `docker-compose build`.
-
-Inside the container paperkit runs as a normal user with uid 1000. If you use a folder
-instead of the volume, this user must be able to write there. A volume made by an older
-image belongs to root, delete it once with `docker-compose down -v`.
-
-## Run on a server
+### Run on a server
 
     env/bin/gunicorn -c deploy/gunicorn.conf.py paperkit.web:app
     env/bin/python -m paperkit.worker
@@ -116,19 +123,47 @@ Every tool works from a script too, with the same names as in the address of its
 
 Quick tools send the file back at once:
 
-    curl -fF files=@scan.pdf -F angle=180 -OJ http://localhost:5000/api/tools/rotate
-    curl -fF files=@a.pdf -F files=@b.pdf -o all.pdf http://localhost:5000/api/tools/merge
+    curl -fF files=@scan.pdf -F angle=180 -OJ http://localhost:8000/api/tools/rotate
+    curl -fF files=@a.pdf -F files=@b.pdf -o all.pdf http://localhost:8000/api/tools/merge
 
 Slow tools answer with 202 and a job:
 
-    curl -F files=@scan.pdf -F language=deu http://localhost:5000/api/tools/ocr
+    curl -F files=@scan.pdf -F language=deu http://localhost:8000/api/tools/ocr
     {"id": "0f6c...", "state": "queued", "progress": ""}
-    curl http://localhost:5000/api/jobs/0f6c...
-    curl -OJ http://localhost:5000/api/jobs/0f6c.../file
+    curl http://localhost:8000/api/jobs/0f6c...
+    curl -OJ http://localhost:8000/api/jobs/0f6c.../file
 
 The state is queued, running, done, failed or canceled. `DELETE /api/jobs/<id>` cancels
 a job. Errors are json with an `error` text, status 400 means something is wrong with the
 file or an option, 429 means too many requests, `Retry-After` has the seconds to wait.
+
+| Name | Options and defaults | Slow |
+|---|---|---|
+| merge |  |  |
+| split | pages=1 |  |
+| rotate | angle=90, pages |  |
+| remove | pages |  |
+| reorder | order |  |
+| crop | top=0, right=0, bottom=0, left=0, pages |  |
+| ocr | language=eng | yes |
+| straighten |  | yes |
+| blank |  | yes |
+| compress | level=normal | yes |
+| images-to-pdf | paper |  |
+| office |  | yes |
+| web-page | url | yes |
+| pdf-to-jpg | dpi=150, pages | yes |
+| extract-images |  | yes |
+| watermark | text, place=across, opacity=30 |  |
+| page-numbers | place=bottom, style=number, first=1, from_page=1 |  |
+| bates | prefix, first=1, digits=6, place=bottom right |  |
+| password | password |  |
+| unlock | password |  |
+| hidden-data |  |  |
+| repair |  | yes |
+
+Pages are written like `1,4-6`. Merge, bates and images-to-pdf take many files, web-page takes
+none.
 
 ## Command line
 
