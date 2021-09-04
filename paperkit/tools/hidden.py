@@ -114,9 +114,9 @@ def clean(pdf):
                 note for note in thing.Annots
                 if not ('/Subtype' in note and note.Subtype == '/FileAttachment')])
         clean_jpeg(thing)
-    if '/Names' in pdf.root:
-        remove_keys(pdf.root.Names, ['/EmbeddedFiles', '/JavaScript'])
-    remove_keys(pdf.root, ['/Collection'])
+    if '/Names' in pdf.Root:
+        remove_keys(pdf.Root.Names, ['/EmbeddedFiles', '/JavaScript'])
+    remove_keys(pdf.Root, ['/Collection'])
     remove_keys(pdf.trailer, ['/Info', '/ID'])
 
 

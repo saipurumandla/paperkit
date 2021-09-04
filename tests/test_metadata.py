@@ -13,7 +13,7 @@ from paperkit import tools
 ])
 def test_broken_metadata(tmpdir, tool):
     pdf = pikepdf.open(make_pdf(tmpdir.join('a.pdf'), [101]))
-    pdf.root.Metadata = pikepdf.Stream(pdf, b'<x>not xmp</x>')
+    pdf.Root.Metadata = pikepdf.Stream(pdf, b'<x>not xmp</x>')
     name, out = str(tmpdir.join('b.pdf')), str(tmpdir.join('out.pdf'))
     pdf.save(name, fix_metadata_version=False)
     tool(name, out)

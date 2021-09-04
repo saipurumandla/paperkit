@@ -9,7 +9,7 @@ from PIL import Image
 from PyPDF2 import PdfFileReader
 
 from helpers import make_pdf, widths
-from paperkit import settings, web
+from paperkit import cleaner, settings, web
 from paperkit.catalog import TOOLS
 
 
@@ -176,12 +176,12 @@ def test_too_big(client, three, monkeypatch):
 
 def test_old_files_are_deleted(tmpdir, monkeypatch):
     monkeypatch.setattr(settings, 'FOLDER', str(tmpdir))
-    old_time = time.time() - 2 * web.HOUR
+    old_time = time.time() - 2 * cleaner.HOUR
     for name in ['paperkit-old', 'paperkit-new', 'other']:
         tmpdir.mkdir(name).join('a.pdf').write('x')
         if name != 'paperkit-new':
             os.utime(str(tmpdir.join(name)), (old_time, old_time))
-    web.delete_old_files()
+    cleaner.delete_old_files()
     assert sorted(os.listdir(str(tmpdir))) == ['other', 'paperkit-new']
 
 

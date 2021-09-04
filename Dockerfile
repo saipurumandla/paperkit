@@ -1,8 +1,8 @@
-FROM python:3.7-slim-buster
+FROM python:3.9-slim-bullseye
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
         ghostscript poppler-utils qpdf unpaper \
-        libcairo2 libpango-1.0-0 libpangocairo-1.0-0 libgdk-pixbuf2.0-0 shared-mime-info \
+        libpango-1.0-0 libpangoft2-1.0-0 shared-mime-info \
         libreoffice-writer libreoffice-calc libreoffice-impress \
         tesseract-ocr tesseract-ocr-deu \
         fonts-dejavu-core fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea \
@@ -10,7 +10,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir cffi && pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY deploy deploy
 COPY paperkit paperkit
@@ -22,4 +22,4 @@ RUN useradd --create-home --uid 1000 paperkit && install -d -o paperkit /files
 ENV PAPERKIT_FOLDER=/files
 USER paperkit
 EXPOSE 8000
-CMD ["gunicorn", "-c", "deploy/gunicorn.conf.py", "-b", "0.0.0.0:8000", "paperkit.web:app"]
+CMD ["gunicorn", "-c", "deploy/gunicorn.conf.py", "-b", "0.0.0.0:8000", "paperkit.app:app"]

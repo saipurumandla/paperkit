@@ -20,6 +20,17 @@ def group(address):
     return address
 
 
+def client_address(scope):
+    """The header is only used when our own proxy is there to write it."""
+    client = scope.get('client') or ('',)
+    if settings.PROXIES:
+        header = b','.join(value for name, value in scope['headers'] if name == b'x-forwarded-for')
+        found = [part.strip() for part in header.decode('latin-1').split(',') if part.strip()]
+        if len(found) >= settings.PROXIES:
+            return found[-settings.PROXIES]
+    return client[0]
+
+
 def seconds_to_wait(address):
     """Counts this request. Returns 0 when it is allowed."""
     if not settings.PER_MINUTE:

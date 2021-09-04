@@ -52,6 +52,11 @@ def ocr_languages():
     return OrderedDict(sorted(languages.items(), key=lambda item: item[1]))
 
 
+def count_skipped(text):
+    found = re.findall(r'\[OCR skipped on page\(s\) (\d+)(?:-(\d+))?\]', text)
+    return sum(int(last or first) - int(first) + 1 for first, last in found)
+
+
 def ocr(name, output, language='eng', progress=None):
     """Put invisible text behind the scanned pages."""
     check_output([name], output)
@@ -64,17 +69,15 @@ def ocr(name, output, language='eng', progress=None):
     text_file = output + '.txt'
 
     def watch(text):
-        # ocrmypdf prints nothing useful, but it leaves one of these for every page
-        ready = []
-        for pattern in ('0*.hocr', '0*.skip.page.pdf'):
-            ready += glob.glob(os.path.join(glob.escape(folder), '*', pattern))
+        # ocrmypdf prints nothing useful, but it leaves one of these for every scanned page
+        ready = glob.glob(os.path.join(glob.escape(folder), '*', '0*_ocr_tess.txt'))
         if progress:
             progress(min(len(ready), pages), pages)
     run_program([sys.executable, '-m', 'ocrmypdf', '--output-type', 'pdf', '--quiet',
                  '--skip-big', '100', '--skip-text', '--sidecar', text_file,
                  '-l', language, name, output], name, watch, errors=ERRORS)
     with open(text_file, encoding='utf-8') as f:
-        skipped = f.read().count('[OCR skipped on page')
+        skipped = count_skipped(f.read())
     os.remove(text_file)
     if skipped == pages:
         os.remove(output)

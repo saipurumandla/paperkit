@@ -41,7 +41,7 @@ def find_angle(image):
     best = max(np.arange(best - 0.5, best + 0.55, 0.1), key=lambda angle: sharpness(ink, angle))
     if abs(best) < LEAST or abs(best) > MOST:
         return 0
-    if sharpness(ink, best) < 1.2 * sharpness(ink, 0):
+    if sharpness(ink, best) < 1.35 * sharpness(ink, 0):
         return 0
     return float(best)
 

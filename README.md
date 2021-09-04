@@ -62,14 +62,13 @@ There is no login. Keep it in your home network, or put a proxy with a password 
 
 ## Install without docker
 
-Needs Python 3.7 and some system packages. On Debian or Ubuntu:
+Needs Python 3.9 and some system packages. On Debian or Ubuntu:
 
-    sudo apt-get install redis-server ghostscript poppler-utils libcairo2 \
-        libpango1.0-0 libgdk-pixbuf2.0-0 libffi-dev python3-dev \
+    sudo apt-get install redis-server ghostscript poppler-utils \
+        libpango-1.0-0 libpangoft2-1.0-0 \
         libreoffice-writer libreoffice-calc libreoffice-impress \
         tesseract-ocr tesseract-ocr-deu qpdf unpaper
     python3 -m venv env
-    env/bin/pip install cffi
     env/bin/pip install -r requirements.txt
 
 Ocr needs one `tesseract-ocr-...` package for every language, english is always there.
@@ -77,7 +76,7 @@ Restart the web app after you add one.
 
 Try it on your own computer:
 
-    FLASK_APP=paperkit.web env/bin/python -m flask run
+    env/bin/uvicorn --reload --no-proxy-headers paperkit.app:app
     env/bin/python -m paperkit.worker
 
 The worker does the slow tools (compress, ocr, office, pdf to jpg, extract images, repair,
@@ -87,7 +86,7 @@ documents from other people are opened there.
 
 ### Run on a server
 
-    env/bin/gunicorn -c deploy/gunicorn.conf.py paperkit.web:app
+    env/bin/gunicorn -c deploy/gunicorn.conf.py paperkit.app:app
     env/bin/python -m paperkit.worker
 
 `deploy/nginx.conf` is an example for nginx in front of it. There is no login, so
@@ -108,6 +107,7 @@ All of them are environment variables.
 |---|---|---|
 | PAPERKIT_MAX_MB | 100 | size of one upload, nginx needs the same number |
 | PAPERKIT_KEEP_HOURS | 1 | older files are deleted, it checks every hour |
+| PAPERKIT_QUICK_SECONDS | 120 | time limit for one quick tool |
 | PAPERKIT_PROGRAM_SECONDS | 600 | time limit for one run of Ghostscript, OCRmyPDF or a Poppler program |
 | PAPERKIT_OFFICE_SECONDS | 120 | time limit for one LibreOffice run |
 | PAPERKIT_JOB_SECONDS | 900 | time limit for a whole job in the worker |

@@ -115,7 +115,7 @@ def test_unknown_job(client, queue):
 
 
 def test_redis_is_down(client, monkeypatch, tmpdir):
-    down = jobs.StrictRedis(port=1)
+    down = jobs.Redis(port=1)
     monkeypatch.setattr(jobs, 'connection', down)
     r = post(client, '/compress', make_pdf(tmpdir.join('a.pdf'), [101]))
     assert r.status_code == 503

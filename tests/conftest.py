@@ -6,17 +6,29 @@ import time
 
 import pytest
 import redis
+from fastapi.testclient import TestClient
 
 from paperkit import jobs, settings, web
+from paperkit.app import app
 
 
 @pytest.fixture
-def client(monkeypatch):
+def folder(monkeypatch):
     # ocrmypdf makes a socket there, so the path must be short
     with tempfile.TemporaryDirectory() as folder:
         monkeypatch.setattr(settings, 'FOLDER', folder)
-        web.app.config['TESTING'] = True
-        yield web.app.test_client()
+        yield folder
+
+
+@pytest.fixture
+def client(folder):
+    web.app.config['TESTING'] = True
+    return web.app.test_client()
+
+
+@pytest.fixture
+def new_client(folder):
+    return TestClient(app, raise_server_exceptions=False)
 
 
 @pytest.fixture(scope='session')
@@ -28,7 +40,7 @@ def redis_server():
         port = s.getsockname()[1]
     server = subprocess.Popen(['redis-server', '--port', str(port), '--save', '',
                                '--bind', '127.0.0.1'], stdout=subprocess.DEVNULL)
-    connection = redis.StrictRedis(port=port)
+    connection = redis.Redis(port=port)
     for _ in range(50):
         try:
             connection.ping()

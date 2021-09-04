@@ -89,19 +89,17 @@ def test_svg_goes_through_our_fetch(tmpdir, site, monkeypatch):
     }
     asked = []
 
-    def refuse(url):
+    def watched(url):
         asked.append(url)
-        raise ValueError(url)
-    real_fetch = fetch.fetch
-    monkeypatch.setattr(fetch, 'fetch', refuse)
-    monkeypatch.setattr(web_page, 'fetch', real_fetch)
+        return fetch.fetch(url)
+    monkeypatch.setattr(web_page, 'fetch', watched)
     tools.web_page_to_pdf(site.url + '/', str(tmpdir.join('out.pdf')))
-    assert asked == ['file:///etc/hostname']
+    assert asked == [site.url + '/', site.url + '/a.svg', 'file:///etc/hostname']
 
 
 def test_fetch_refuses_files():
     with pytest.raises(ValueError):
-        fetch.fetch_for_svg('file:///etc/hostname', 'image/*')
+        fetch.fetch('file:///etc/hostname')
 
 
 @pytest.mark.parametrize('ip', [

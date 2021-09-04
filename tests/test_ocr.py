@@ -5,11 +5,11 @@ import subprocess
 import pytest
 import reportlab
 from PIL import Image, ImageDraw, ImageFont
-from PyPDF2 import PdfFileReader
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
 from paperkit import tools
+from paperkit.tools.ocr import count_skipped
 
 needs_tesseract = pytest.mark.skipif(not shutil.which('tesseract'),
                                      reason='tesseract is not installed')
@@ -33,7 +33,9 @@ def make_scan(path, texts, printed=()):
 
 
 def read_text(path):
-    return [page.extractText() for page in PdfFileReader(str(path)).pages]
+    # one form feed after every page
+    text = subprocess.check_output(['pdftotext', str(path), '-']).decode()
+    return text.split('\f')[:-1]
 
 
 @needs_tesseract
@@ -96,3 +98,8 @@ def test_unknown_language(tmpdir):
     with pytest.raises(ValueError):
         tools.ocr(make_scan(tmpdir.join('a.pdf'), ['hello']), str(tmpdir.join('out.pdf')),
                   '../eng')
+
+
+def test_count_skipped():
+    text = 'hello [OCR skipped on page(s) 2-5] more [OCR skipped on page(s) 7]'
+    assert count_skipped(text) == 5

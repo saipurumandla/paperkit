@@ -1,0 +1,134 @@
+import logging
+import os
+from typing import Dict, List, Optional
+
+from fastapi import Depends, FastAPI, HTTPException
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+from redis.exceptions import ConnectionError as RedisDown
+from starlette.exceptions import HTTPException as AnyHTTPException
+
+from paperkit import jobs, settings
+from paperkit.answers import read_form, send_file
+from paperkit.catalog import TOOLS
+from paperkit.middleware import LimitRequests, TooBig
+from paperkit.quick import QUICK_TOOLS
+from paperkit.work import run_quick_tool, start_slow_tool
+
+log = logging.getLogger('paperkit')
+
+
+class ToolInfo(BaseModel):
+    name: str
+    title: str
+    text: str
+    files: Optional[str]
+    many_files: bool
+    options: Dict[str, str]
+    slow: bool
+
+
+class ToolList(BaseModel):
+    tools: List[ToolInfo]
+
+
+class JobInfo(BaseModel):
+    id: str
+    state: str
+    progress: str
+    error: Optional[str]
+    file: Optional[str]
+
+
+def error(status, text, headers=None):
+    return JSONResponse({'error': text}, status, headers)
+
+
+def too_fast(scope, seconds):
+    return error(429, f'too many requests, wait {seconds} seconds', {'Retry-After': str(seconds)})
+
+
+# the pages of fastapi load their scripts from another server
+api = FastAPI(title='paperkit', docs_url=None, redoc_url=None)
+api.add_middleware(LimitRequests, answer=too_fast)
+
+
+def job_info(job_id):
+    job = jobs.find(job_id)
+    if job is None:
+        raise HTTPException(404)
+    info = JobInfo(id=job_id, state=job['state'], progress=job['progress'])
+    if job['error']:
+        info.error = job['error']
+    if job['state'] == 'done':
+        info.file = f'/api/jobs/{job_id}/file'
+    return info
+
+
+@api.get('/tools', response_model=ToolList)
+def list_tools():
+    return ToolList(tools=[
+        ToolInfo(name=tool.name.replace('_', '-'), title=tool.title, text=tool.text,
+                 files=tool.kind, many_files=tool.many, options=tool.options,
+                 slow=tool.name not in QUICK_TOOLS)
+        for tool in TOOLS.values()])
+
+
+@api.post('/tools/{name}')
+def run_tool(name: str, form=Depends(read_form)):
+    tool = TOOLS.get(name.replace('-', '_'))
+    if tool is None:
+        raise HTTPException(404, 'there is no tool with this name')
+    for option in form.fields:
+        if option not in tool.options:
+            raise HTTPException(400, f'{option} is not an option of {name}')
+    try:
+        if tool.name in QUICK_TOOLS:
+            return send_file(run_quick_tool(tool, form.uploads, form.fields))
+        job_id = start_slow_tool(tool, form.uploads, form.fields)
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return JSONResponse(job_info(job_id).dict(exclude_none=True), 202,
+                        {'Location': f'/api/jobs/{job_id}'})
+
+
+@api.get('/jobs/{job_id}', response_model=JobInfo, response_model_exclude_none=True)
+def show_job(job_id: str):
+    return job_info(job_id)
+
+
+@api.delete('/jobs/{job_id}', response_model=JobInfo, response_model_exclude_none=True)
+def cancel_job(job_id: str):
+    jobs.cancel(job_id)
+    return job_info(job_id)
+
+
+@api.get('/jobs/{job_id}/file')
+def job_file(job_id: str):
+    job = jobs.find(job_id)
+    if job is None or job['state'] != 'done' or not os.path.exists(job['result']):
+        raise HTTPException(404)
+    return send_file(job['result'])
+
+
+@api.exception_handler(AnyHTTPException)
+def http_error(request, e):
+    texts = {'Not Found': 'nothing here',
+             'Method Not Allowed': f'{request.method} does not work here'}
+    return error(e.status_code, texts.get(e.detail, e.detail), getattr(e, 'headers', None))
+
+
+@api.exception_handler(TooBig)
+def too_big(request, e):
+    return error(413, f'all files together can have {settings.MAX_MB} MB')
+
+
+@api.exception_handler(RedisDown)
+def redis_down(request, e):
+    log.error('cant reach redis: %s', e)
+    return error(503, 'slow tools are switched off now, try later')
+
+
+@api.exception_handler(Exception)
+def broken(request, e):
+    return error(500, jobs.BROKEN)

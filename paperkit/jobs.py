@@ -8,7 +8,7 @@ import time
 import uuid
 from contextlib import contextmanager
 
-from redis import StrictRedis
+from redis import Redis
 from rq import Queue
 from rq.exceptions import NoSuchJobError
 from rq.job import Job
@@ -20,7 +20,7 @@ from paperkit.files import make_zip, user_message
 BROKEN = 'something went wrong on the server'
 
 log = logging.getLogger('paperkit')
-connection = StrictRedis.from_url(settings.REDIS_URL)
+connection = Redis.from_url(settings.REDIS_URL)
 
 
 def blank(files, folder, options, progress):
@@ -105,7 +105,7 @@ def key(job_id):
 
 
 def update(job_id, **fields):
-    connection.hmset(key(job_id), fields)
+    connection.hset(key(job_id), mapping=fields)
     connection.expire(key(job_id), (settings.KEEP_HOURS + 1) * 60 * 60)
 
 

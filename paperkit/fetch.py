@@ -4,7 +4,6 @@ import socket
 import urllib.request
 from urllib.parse import urlparse
 
-import cairosvg.parser
 from weasyprint import default_url_fetcher
 
 TIMEOUT = 10
@@ -81,11 +80,3 @@ def fetch(url):
             'encoding': response.headers.get_content_charset(),
             'redirected_url': response.geturl(),
         }
-
-
-def fetch_for_svg(url, resource_type):
-    return fetch(url)['string']
-
-
-# weasyprint dont give its fetcher to cairosvg, a svg could read local files
-cairosvg.parser.fetch = fetch_for_svg

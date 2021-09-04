@@ -1,14 +1,16 @@
 import os
 import re
+import shutil
 import tempfile
 import uuid
-from collections import OrderedDict
+from collections import namedtuple
 
-from paperkit import jobs, settings
+from paperkit import child, jobs, settings
 from paperkit.files import user_message
 from paperkit.quick import QUICK_TOOLS
 
 PREFIX = 'paperkit-'
+Upload = namedtuple('Upload', 'filename file')
 
 
 def new_folder():
@@ -43,7 +45,7 @@ def by_name(upload):
 
 def save_uploads(uploads, folder, tool):
     """Returns path on our disk -> file name from the user."""
-    files = OrderedDict()
+    files = {}
     uploads = [u for u in uploads if u.filename]
     if len(uploads) < tool.least:
         raise ValueError(f'choose at least {tool.least} files' if tool.least > 1
@@ -52,12 +54,13 @@ def save_uploads(uploads, folder, tool):
         raise ValueError('choose only one file')
     for upload in sorted(uploads, key=by_name):
         check, kind = KINDS[tool.kind]
-        start = upload.read(1024)
-        upload.seek(0)
+        start = upload.file.read(1024)
+        upload.file.seek(0)
         if not check(start):
             raise ValueError(f'{upload.filename} is not a {kind}')
         path = os.path.join(folder, uuid.uuid4().hex)
-        upload.save(path)
+        with open(path, 'wb') as f:
+            shutil.copyfileobj(upload.file, f)
         files[path] = upload.filename
     return files
 
@@ -71,7 +74,7 @@ def run_quick_tool(tool, uploads, form):
     files = {}
     try:
         files = save_uploads(uploads, folder, tool)
-        output = QUICK_TOOLS[tool.name](files, folder, read_options(form, tool))
+        output = child.run(QUICK_TOOLS[tool.name], files, folder, read_options(form, tool))
     except ValueError as e:
         raise ValueError(user_message(e, files))
     return output

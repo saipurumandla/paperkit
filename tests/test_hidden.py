@@ -36,9 +36,9 @@ def secret_pdf(tmpdir):
     attached = pdf.make_indirect(Dictionary({
         '/Type': Name.Filespec, '/F': 'a.txt',
         '/EF': Dictionary({'/F': Stream(pdf, b'secretfile')})}))
-    pdf.root.Metadata = Stream(pdf, b'<x>secretxmp</x>')
-    pdf.root.OpenAction = Dictionary({'/S': Name.JavaScript, '/JS': 'secretopen'})
-    pdf.root.Names = Dictionary({
+    pdf.Root.Metadata = Stream(pdf, b'<x>secretxmp</x>')
+    pdf.Root.OpenAction = Dictionary({'/S': Name.JavaScript, '/JS': 'secretopen'})
+    pdf.Root.Names = Dictionary({
         '/EmbeddedFiles': Dictionary({'/Names': Array(['a.txt', attached])}),
         '/JavaScript': Dictionary({'/Names': Array(['x', script])})})
     pdf.pages[0].PieceInfo = Dictionary({'/Word': Dictionary({'/Private': 'secretpiece'})})
