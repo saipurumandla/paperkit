@@ -1,8 +1,6 @@
-import json
 import logging
 import os
 import time
-from io import BytesIO
 
 from PIL import Image
 from rq import Queue, SimpleWorker
@@ -19,12 +17,12 @@ def work():
 
 def post(client, url, path, **fields):
     with open(path, 'rb') as f:
-        fields['files'] = (BytesIO(f.read()), 'bills.pdf')
-    return client.post(url, data=fields)
+        files = {'files': ('bills.pdf', f)}
+        return client.post(url, data=fields, files=files, allow_redirects=False)
 
 
 def get_json(client, url):
-    return json.loads(client.get(url).data.decode())
+    return client.get(url).json()
 
 
 def test_job_gives_the_file(client, queue, tmpdir):
@@ -34,11 +32,11 @@ def test_job_gives_the_file(client, queue, tmpdir):
     r = post(client, '/extract-images', pdf)
     assert r.status_code == 303
     page = client.get(r.headers['Location'])
-    assert b'Waiting' in page.data
+    assert b'Waiting' in page.content
     assert client.get(r.headers['Location'] + '/file').status_code == 404
     work()
     page = client.get(r.headers['Location'])
-    assert b'Download images.zip' in page.data
+    assert b'Download images.zip' in page.content
     done = client.get(r.headers['Location'] + '/file')
     assert 'images.zip' in done.headers['Content-Disposition']
 
@@ -47,7 +45,7 @@ def test_job_shows_the_error(client, queue, tmpdir):
     r = post(client, '/extract-images', make_pdf(tmpdir.join('a.pdf'), [101]))
     work()
     page = client.get(r.headers['Location'])
-    assert b'no images in bills.pdf' in page.data
+    assert b'no images in bills.pdf' in page.content
 
 
 def test_states(client, queue, tmpdir, monkeypatch):
@@ -65,8 +63,8 @@ def test_states(client, queue, tmpdir, monkeypatch):
     job = jobs.find(job_id)
     assert (job['state'], job['error']) == ('failed', jobs.BROKEN)
     page = client.get('/job/' + job_id)
-    assert b'went wrong' in page.data
-    assert b'oops' not in page.data
+    assert b'went wrong' in page.content
+    assert b'oops' not in page.content
 
 
 def test_cancel_waiting_job(client, queue, tmpdir):
@@ -74,7 +72,7 @@ def test_cancel_waiting_job(client, queue, tmpdir):
     url = r.headers['Location']
     assert len(os.listdir(settings.FOLDER)) == 1
     client.post(url + '/cancel')
-    assert b'Canceled' in client.get(url).data
+    assert b'Canceled' in client.get(url).content
     assert os.listdir(settings.FOLDER) == []
     work()
     assert get_json(client, url + '/state')['state'] == 'canceled'
@@ -119,7 +117,7 @@ def test_redis_is_down(client, monkeypatch, tmpdir):
     monkeypatch.setattr(jobs, 'connection', down)
     r = post(client, '/compress', make_pdf(tmpdir.join('a.pdf'), [101]))
     assert r.status_code == 503
-    assert b'try later' in r.data
+    assert b'try later' in r.content
 
 
 def test_log_has_job_id_but_no_names(client, queue, tmpdir):
@@ -129,7 +127,8 @@ def test_log_has_job_id_but_no_names(client, queue, tmpdir):
     logging.getLogger().addHandler(handler)
     try:
         r = post(client, '/extract-images', make_pdf(tmpdir.join('a.pdf'), [101]))
-        page = client.post('/web-page', data={'url': 'http://127.0.0.1:1/secret'})
+        page = client.post('/web-page', data={'url': 'http://127.0.0.1:1/secret'},
+                           allow_redirects=False)
         work()
     finally:
         logging.getLogger().removeHandler(handler)

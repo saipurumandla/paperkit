@@ -1,0 +1,56 @@
+import tempfile
+
+from fastapi import APIRouter, Depends
+from fastapi.responses import JSONResponse, RedirectResponse
+
+from paperkit import settings, tools
+from paperkit.answers import read_form, send_file
+from paperkit.catalog import GROUPS, TOOLS
+from paperkit.files import user_message
+from paperkit.pages import page
+from paperkit.quick import QUICK_TOOLS
+from paperkit.work import PREFIX, run_quick_tool, save_uploads, start_slow_tool
+
+router = APIRouter()
+OPEN = ['GET', 'HEAD']
+
+
+@router.api_route('/', methods=OPEN)
+def index():
+    return page('index.html', groups=GROUPS)
+
+
+@router.post('/hidden-data/look')
+def look_for_hidden_data(form=Depends(read_form)):
+    with tempfile.TemporaryDirectory(prefix=PREFIX, dir=settings.FOLDER) as folder:
+        files = {}
+        try:
+            files = save_uploads(form.uploads, folder, TOOLS['hidden_data'])
+            return {'found': tools.find_hidden_data(list(files)[0])}
+        except ValueError as e:
+            return JSONResponse({'error': user_message(e, files)}, 400)
+
+
+def add_tool(tool):
+    template = f'{tool.name}.html'
+
+    def show():
+        return page(template, tool=tool, form={})
+
+    def run(form=Depends(read_form)):
+        try:
+            if tool.name == 'password' and form.fields.get('repeat') != form.fields.get('password'):
+                raise ValueError('the two passwords are not the same')
+            if tool.name in QUICK_TOOLS:
+                return send_file(run_quick_tool(tool, form.uploads, form.fields))
+            job_id = start_slow_tool(tool, form.uploads, form.fields)
+        except ValueError as e:
+            return page(template, 400, tool=tool, form=form.fields, error=e)
+        return RedirectResponse(f'/job/{job_id}', 303)
+
+    router.add_api_route(tool.url, show, methods=OPEN)
+    router.add_api_route(tool.url, run, methods=['POST'])
+
+
+for tool in TOOLS.values():
+    add_tool(tool)

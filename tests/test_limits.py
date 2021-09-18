@@ -4,10 +4,10 @@ from paperkit import jobs, limits, settings
 
 
 @pytest.fixture
-def limited(new_client, queue, monkeypatch):
+def limited(client, queue, monkeypatch):
     monkeypatch.setattr(settings, 'PER_MINUTE', 2)
     monkeypatch.setattr(limits.time, 'time', lambda: 600 * 60 + 15.5)
-    return new_client
+    return client
 
 
 def statuses(client, url='/api/tools/rotate', times=3, **options):

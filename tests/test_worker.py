@@ -4,7 +4,6 @@ import signal
 import subprocess
 import sys
 import time
-from io import BytesIO
 
 import pytest
 from rq import Queue, Worker
@@ -47,8 +46,7 @@ def wait_for(job_id, states, seconds=60):
 
 def send(client, url, path, **fields):
     with open(path, 'rb') as f:
-        fields['files'] = (BytesIO(f.read()), 'bills')
-    r = client.post(url, data=fields)
+        r = client.post(url, data=fields, files={'files': ('bills', f)}, allow_redirects=False)
     assert r.status_code == 303
     return r.headers['Location'].split('/')[-1]
 
@@ -78,11 +76,12 @@ def test_every_slow_tool(client, worker, tmpdir, url, program, fields, start):
     job_id = send(client, url, path, **fields)
     job = wait_for(job_id, ['done', 'failed'])
     assert job['error'] == ''
-    assert client.get(f'/job/{job_id}/file').data.startswith(start)
+    assert client.get(f'/job/{job_id}/file').content.startswith(start)
 
 
 def test_web_page_job_refuses_local_address(client, worker):
-    r = client.post('/web-page', data={'url': 'http://127.0.0.1:1/'})
+    r = client.post('/web-page', data={'url': 'http://127.0.0.1:1/'},
+                    allow_redirects=False)
     job = wait_for(r.headers['Location'].split('/')[-1], ['done', 'failed'])
     assert job['state'] == 'failed'
     assert job['error'] != jobs.BROKEN

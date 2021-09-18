@@ -5,18 +5,18 @@
   <label for="dpi">Size</label>
   <select name="dpi" id="dpi">
     {% for dpi, text in [('75', 'small, for a message'), ('150', 'normal, for a screen'), ('300', 'big, for printing')] %}
-    <option value="{{ dpi }}" {% if request.form.get('dpi', '150') == dpi %}selected{% endif %}>{{ text }} ({{ dpi }} dpi)</option>
+    <option value="{{ dpi }}" {% if form.get('dpi', '150') == dpi %}selected{% endif %}>{{ text }} ({{ dpi }} dpi)</option>
     {% endfor %}
   </select>
 </div>
 <div class="field">
   <label for="pages">Only these pages</label>
-  <input type="text" name="pages" id="pages" placeholder="1,4-6" value="{{ request.form.pages }}">
+  <input type="text" name="pages" id="pages" placeholder="1,4-6" value="{{ form.pages }}">
   <p class="hint">Leave empty for all pages.</p>
 </div>
 <p class="hint">Every page becomes one picture. More than one page comes as a zip.</p>
 {% endblock %}
 {% block button %}Make pictures{% endblock %}
 {% block after %}<p class="hint">The next page shows how far it is.</p>{% endblock %}
-{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/choose.js') }}"></script>{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/choose.js"></script>{% endblock %}
 {% block look %}take{% endblock %}

@@ -24,16 +24,16 @@
   {% for side in ['top', 'right', 'bottom', 'left'] %}
   <div class="field">
     <label for="{{ side }}">{{ side | capitalize }}</label>
-    <input type="number" name="{{ side }}" id="{{ side }}" min="0" step="any" value="{{ request.form.get(side, 0) }}">
+    <input type="number" name="{{ side }}" id="{{ side }}" min="0" step="any" value="{{ form.get(side, 0) }}">
   </div>
   {% endfor %}
 </fieldset>
 <div class="field">
   <label for="pages">Only these pages</label>
-  <input type="text" name="pages" id="pages" placeholder="1,4-6" value="{{ request.form.pages }}">
+  <input type="text" name="pages" id="pages" placeholder="1,4-6" value="{{ form.pages }}">
   <p class="hint">Leave empty for all pages.</p>
 </div>
 <p class="hint">The cut part is only hidden, it is still inside the file. Do not use this for secrets.</p>
 {% endblock %}
 {% block button %}Crop pages{% endblock %}
-{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/crop.js') }}"></script>{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/crop.js"></script>{% endblock %}

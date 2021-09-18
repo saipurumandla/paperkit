@@ -9,20 +9,20 @@
   <div class="bar{{ ' idle' if job.state == 'queued' }}" role="progressbar" aria-label="Progress"><div></div></div>
   <p id="progress" class="hint" aria-live="polite">{{ 'Other files are first.' if job.state == 'queued' else 'Started.' }}</p>
   <p class="hint">You can close this page. The file waits for you on the first page.</p>
-  <form method="post" action="{{ url_for('cancel_job', job_id=job.id) }}">
+  <form method="post" action="/job/{{ job.id }}/cancel">
     <button class="quiet">Cancel</button>
   </form>
   {% elif job.state == 'done' %}
-  <p><a class="button" href="{{ url_for('job_file', job_id=job.id) }}">Download {{ filename }}</a></p>
+  <p><a class="button" href="/job/{{ job.id }}/file">Download {{ filename }}</a></p>
   <p class="hint">{{ size | filesizeformat }}</p>
-  <p><a href="{{ url_for(job.tool) }}">Do another one</a></p>
+  <p><a href="{{ tool.url }}">Do another one</a></p>
   {% elif job.state == 'canceled' %}
   <p>Your file is deleted from the server.</p>
-  <p><a href="{{ url_for(job.tool) }}">Start again</a></p>
+  <p><a href="{{ tool.url }}">Start again</a></p>
   {% else %}
   <p class="error" role="alert">{{ job.error }}</p>
-  <p><a href="{{ url_for(job.tool) }}">Try again</a></p>
+  <p><a href="{{ tool.url }}">Try again</a></p>
   {% endif %}
 </div>
-<script type="module" src="{{ url_for('static', filename='js/jobs.js') }}"></script>
+<script type="module" src="/static/js/jobs.js"></script>
 {% endblock %}

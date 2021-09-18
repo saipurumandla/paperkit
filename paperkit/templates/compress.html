@@ -6,7 +6,7 @@
                          ('normal', 'Normal, good on a screen'),
                          ('strong', 'Strong, small text in scans can get hard to read')] %}
   <label class="choice">
-    <input type="radio" name="level" value="{{ level }}" {% if request.form.get('level', 'normal') == level %}checked{% endif %}>
+    <input type="radio" name="level" value="{{ level }}" {% if form.get('level', 'normal') == level %}checked{% endif %}>
     {{ text }}
   </label>
   {% endfor %}

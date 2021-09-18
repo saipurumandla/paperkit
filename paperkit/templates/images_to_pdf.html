@@ -7,7 +7,7 @@
   <label for="paper">Paper</label>
   <select name="paper" id="paper">
     {% for paper, text in [('a4', 'A4'), ('letter', 'US letter'), ('', 'same size as the image')] %}
-    <option value="{{ paper }}" {% if request.form.paper == paper %}selected{% endif %}>{{ text }}</option>
+    <option value="{{ paper }}" {% if form.paper == paper %}selected{% endif %}>{{ text }}</option>
     {% endfor %}
   </select>
   <p class="hint">Every image gets its own page, sorted by name.</p>

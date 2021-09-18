@@ -1,0 +1,19 @@
+import os
+
+from fastapi.responses import HTMLResponse
+from jinja2 import Environment, FileSystemLoader
+
+from paperkit import settings, tools
+
+templates = Environment(loader=FileSystemLoader(os.path.join(os.path.dirname(__file__), 'templates')),
+                        autoescape=True)
+templates.globals['ocr_languages'] = tools.ocr_languages
+
+
+def page(template, status=200, headers=None, **values):
+    text = templates.get_template(template).render(keep_hours=settings.KEEP_HOURS, **values)
+    return HTMLResponse(text, status, headers)
+
+
+def problem(title, text, status, headers=None):
+    return page('problem.html', status, headers, title=title, text=text)

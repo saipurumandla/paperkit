@@ -5,16 +5,16 @@
   <label for="angle">Turn</label>
   <select name="angle" id="angle">
     {% for angle, text in [('90', 'to the right'), ('270', 'to the left'), ('180', 'upside down')] %}
-    <option value="{{ angle }}" {% if request.form.angle == angle %}selected{% endif %}>{{ text }}</option>
+    <option value="{{ angle }}" {% if form.angle == angle %}selected{% endif %}>{{ text }}</option>
     {% endfor %}
   </select>
 </div>
 <div class="field">
   <label for="pages">Only these pages</label>
-  <input type="text" name="pages" id="pages" placeholder="1,4-6" value="{{ request.form.pages }}">
+  <input type="text" name="pages" id="pages" placeholder="1,4-6" value="{{ form.pages }}">
   <p class="hint">Leave empty to turn all pages.</p>
 </div>
 {% endblock %}
 {% block button %}Rotate pages{% endblock %}
-{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/choose.js') }}"></script>{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/choose.js"></script>{% endblock %}
 {% block look %}turn{% endblock %}

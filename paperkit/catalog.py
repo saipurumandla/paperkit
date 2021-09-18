@@ -1,7 +1,12 @@
 from collections import namedtuple
 
-Tool = namedtuple('Tool', 'name title text icon options kind least many')
-Tool.__new__.__defaults__ = ({}, 'pdf', 1, False)
+
+class Tool(namedtuple('Tool', 'name title text icon options kind least many',
+                      defaults=({}, 'pdf', 1, False))):
+    @property
+    def url(self):
+        return '/' + self.name.replace('_', '-')
+
 
 GROUPS = [
     ('Pages', [

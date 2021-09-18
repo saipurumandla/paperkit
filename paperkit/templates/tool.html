@@ -12,7 +12,7 @@
     </div>
     <p id="chosen" aria-live="polite"></p>
     {% block preview %}{% endblock %}
-    <ol id="thumbs" data-worker="{{ url_for('static', filename='pdfjs/pdf.worker.min.js') }}" data-look="{% block look %}{% endblock %}"></ol>
+    <ol id="thumbs" data-worker="/static/pdfjs/pdf.worker.min.js" data-look="{% block look %}{% endblock %}"></ol>
     {% endblock %}
   </div>
   <div class="side">
@@ -28,9 +28,9 @@
 </form>
 {% block js %}
 {% if '.pdf' in self.accept() %}
-<script src="{{ url_for('static', filename='pdfjs/pdf.min.js') }}"></script>
+<script src="/static/pdfjs/pdf.min.js"></script>
 {% endif %}
-<script type="module" src="{{ url_for('static', filename='js/pages.js') }}"></script>
+<script type="module" src="/static/js/pages.js"></script>
 {% block scripts %}{% endblock %}
 {% endblock %}
 {% endblock %}

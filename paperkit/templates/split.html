@@ -2,7 +2,7 @@
 {% block options %}
 <div class="field">
   <label for="pages">Pages in each new file</label>
-  <input type="number" name="pages" id="pages" min="1" value="{{ request.form.pages or 1 }}">
+  <input type="number" name="pages" id="pages" min="1" value="{{ form.pages or 1 }}">
   <p class="hint">You get a zip with all new files.</p>
 </div>
 {% endblock %}

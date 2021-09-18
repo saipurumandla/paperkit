@@ -5,15 +5,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock %} - paperkit</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}">
+  <link rel="stylesheet" href="/static/style.css">
+  <link rel="icon" href="/static/favicon.png">
   {% block head %}{% endblock %}
   <script>document.documentElement.className = 'js';</script>
 </head>
 <body>
   <header class="folder">
     <a href="/" {% if tool %}class="behind"{% endif %}>paperkit</a>
-    {% if tool %}{% block tab %}<a href="{{ url_for(tool.name) }}">{{ icon(tool.icon) }}{{ tool.title }}</a>{% endblock %}{% endif %}
+    {% if tool %}{% block tab %}<a href="{{ tool.url }}">{{ icon(tool.icon) }}{{ tool.title }}</a>{% endblock %}{% endif %}
   </header>
   {% block page %}
   <main>

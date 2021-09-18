@@ -8,7 +8,7 @@ import pytest
 import redis
 from fastapi.testclient import TestClient
 
-from paperkit import jobs, settings, web
+from paperkit import jobs, settings
 from paperkit.app import app
 
 
@@ -22,12 +22,6 @@ def folder(monkeypatch):
 
 @pytest.fixture
 def client(folder):
-    web.app.config['TESTING'] = True
-    return web.app.test_client()
-
-
-@pytest.fixture
-def new_client(folder):
     return TestClient(app, raise_server_exceptions=False)
 
 

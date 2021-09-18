@@ -14,12 +14,12 @@
       <h2>{{ name }}</h2>
       <ul class="tools">
         {% for tool in tools %}
-        <li><a href="{{ url_for(tool.name) }}">{{ icon(tool.icon) }}<strong>{{ tool.title }}</strong> <span>{{ tool.text }}</span></a></li>
+        <li><a href="{{ tool.url }}">{{ icon(tool.icon) }}<strong>{{ tool.title }}</strong> <span>{{ tool.text }}</span></a></li>
         {% endfor %}
       </ul>
     </section>
     {% endfor %}
   </div>
 </main>
-<script type="module" src="{{ url_for('static', filename='js/jobs.js') }}"></script>
+<script type="module" src="/static/js/jobs.js"></script>
 {% endblock %}

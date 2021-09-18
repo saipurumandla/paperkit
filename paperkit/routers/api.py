@@ -11,7 +11,7 @@ from starlette.exceptions import HTTPException as AnyHTTPException
 from paperkit import jobs, settings
 from paperkit.answers import read_form, send_file
 from paperkit.catalog import TOOLS
-from paperkit.middleware import LimitRequests, TooBig
+from paperkit.middleware import TooBig
 from paperkit.quick import QUICK_TOOLS
 from paperkit.work import run_quick_tool, start_slow_tool
 
@@ -44,13 +44,8 @@ def error(status, text, headers=None):
     return JSONResponse({'error': text}, status, headers)
 
 
-def too_fast(scope, seconds):
-    return error(429, f'too many requests, wait {seconds} seconds', {'Retry-After': str(seconds)})
-
-
 # the pages of fastapi load their scripts from another server
 api = FastAPI(title='paperkit', docs_url=None, redoc_url=None)
-api.add_middleware(LimitRequests, answer=too_fast)
 
 
 def job_info(job_id):

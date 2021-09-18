@@ -2,7 +2,7 @@
 {% block files %}
 <div class="address field">
   <label for="url">Address of the page</label>
-  <input type="text" name="url" id="url" placeholder="https://" value="{{ request.form.url }}" required>
+  <input type="text" name="url" id="url" placeholder="https://" value="{{ form.url }}" required>
   <p class="hint">Only pages that everyone can open. A login or javascript does not work.</p>
 </div>
 {% endblock %}
