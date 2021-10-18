@@ -2,17 +2,19 @@ import logging
 import os
 
 from fastapi import FastAPI
-from fastapi.middleware.wsgi import WSGIMiddleware
 from fastapi.staticfiles import StaticFiles
 from redis.exceptions import ConnectionError as RedisDown
 from starlette.exceptions import HTTPException
 
-from paperkit import cleaner, settings, web
+from paperkit import cleaner, settings
+from paperkit.answers import OPEN
+from paperkit.log import setup
 from paperkit.middleware import LimitBody, LimitRequests, TooBig
 from paperkit.pages import problem
-from paperkit.routers import pages
+from paperkit.routers import jobs, pages
 from paperkit.routers.api import api, error
 
+setup()
 log = logging.getLogger('paperkit')
 
 
@@ -31,12 +33,17 @@ app.add_event_handler('startup', cleaner.start)
 app.mount('/api', api)
 app.mount('/static', StaticFiles(directory=os.path.join(os.path.dirname(__file__), 'static')))
 app.include_router(pages.router)
-# todo: move the job pages too
-app.mount('/', WSGIMiddleware(web.app))
+app.include_router(jobs.router)
 
 
 @app.exception_handler(TooBig)
 def too_big(request, e):
+    return too_big_page()
+
+
+# nginx sends visitors here too
+@app.api_route('/too-big', methods=OPEN)
+def too_big_page():
     return problem('Files are too big', f'All files together can have {settings.MAX_MB} MB.', 413)
 
 
@@ -48,4 +55,12 @@ def redis_down(request, e):
 
 @app.exception_handler(HTTPException)
 def http_error(request, e):
+    if e.status_code == 404:
+        return problem('Nothing here', 'Maybe the file is already deleted. You can make it again.',
+                       404)
     return problem('This did not work', str(e.detail), e.status_code)
+
+
+@app.exception_handler(Exception)
+def broken(request, e):
+    return problem('This did not work', 'Something went wrong on the server.', 500)

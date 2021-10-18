@@ -1,4 +1,5 @@
 from paperkit import settings
+from paperkit.routers import pages
 
 
 def test_pages(client):
@@ -23,3 +24,13 @@ def test_no_pages_with_foreign_scripts(client):
 def test_api_description(client):
     paths = client.get('/api/openapi.json').json()['paths']
     assert '/tools/{name}' in paths
+
+
+def test_broken_page(client, monkeypatch):
+    def broken(*args, **values):
+        raise KeyError('oops')
+    monkeypatch.setattr(pages, 'page', broken)
+    r = client.get('/')
+    assert r.status_code == 500
+    assert 'went wrong' in r.text
+    assert 'oops' not in r.text

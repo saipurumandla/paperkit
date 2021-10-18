@@ -1,0 +1,46 @@
+import os
+
+from fastapi import APIRouter, HTTPException
+from fastapi.responses import JSONResponse, RedirectResponse
+
+from paperkit import jobs
+from paperkit.answers import OPEN, send_file
+from paperkit.catalog import TOOLS
+from paperkit.pages import page
+
+router = APIRouter(prefix='/job/{job_id}')
+
+
+def find_result(job):
+    if job is None or job['state'] != 'done' or not os.path.exists(job['result']):
+        raise HTTPException(404)
+    return job['result']
+
+
+@router.api_route('', methods=OPEN)
+def show_job(job_id: str):
+    job = jobs.find(job_id)
+    if job is None:
+        raise HTTPException(404)
+    size = os.path.getsize(find_result(job)) if job['state'] == 'done' else 0
+    return page('job.html', job=job, tool=TOOLS[job['tool']], size=size,
+                filename=os.path.basename(job['result']))
+
+
+@router.api_route('/state', methods=OPEN)
+def job_state(job_id: str):
+    job = jobs.find(job_id)
+    if job is None:
+        return JSONResponse({'state': 'gone'}, 404)
+    return {'state': job['state'], 'progress': job['progress']}
+
+
+@router.post('/cancel')
+def cancel_job(job_id: str):
+    jobs.cancel(job_id)
+    return RedirectResponse(f'/job/{job_id}', 303)
+
+
+@router.api_route('/file', methods=OPEN)
+def job_file(job_id: str):
+    return send_file(find_result(jobs.find(job_id)))

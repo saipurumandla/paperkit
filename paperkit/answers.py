@@ -7,6 +7,7 @@ from starlette.datastructures import UploadFile
 
 from paperkit.work import Upload
 
+OPEN = ['GET', 'HEAD']
 Form = namedtuple('Form', 'uploads fields')
 
 

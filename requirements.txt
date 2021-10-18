@@ -1,7 +1,7 @@
 aiofiles==0.7.0
 fastapi==0.68.1
-Flask==2.0.1
 gunicorn==20.1.0
+Jinja2==3.0.1
 numpy==1.21.2
 ocrmypdf==12.4.0
 opencv-python-headless==4.5.3.56

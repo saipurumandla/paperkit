@@ -71,7 +71,7 @@ def test_damaged(tmpdir, plain):
 
 
 def test_unlock_in_a_thread(tmpdir, plain):
-    # flask run answers every request in its own thread
+    # the web app answers in threads
     locked, out = str(tmpdir.join('locked.pdf')), str(tmpdir.join('out.pdf'))
     lock(plain, locked, 'blue7', 'red9')
     code = ('import sys, threading\n'

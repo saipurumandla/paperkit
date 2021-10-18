@@ -8,7 +8,7 @@ setup(
     python_requires='>=3.9',
     package_data={'paperkit': ['templates/*.html', 'static/*', 'static/feather/*',
                                'static/js/*', 'static/pdfjs/*']},
-    install_requires=['Flask>=2.0.1', 'Pillow>=8.3.2', 'PyPDF2>=1.26.0', 'aiofiles>=0.7.0',
+    install_requires=['Jinja2>=3.0.1', 'Pillow>=8.3.2', 'PyPDF2>=1.26.0', 'aiofiles>=0.7.0',
                       'fastapi>=0.68.1', 'numpy>=1.21.2', 'ocrmypdf>=12.4.0',
                       'opencv-python-headless>=4.5.3', 'pikepdf>=2.16.1',
                       'pycryptodome>=3.10.1', 'python-multipart>=0.0.5', 'redis>=3.5.3',

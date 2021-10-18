@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from paperkit import settings, tools
-from paperkit.answers import read_form, send_file
+from paperkit.answers import OPEN, read_form, send_file
 from paperkit.catalog import GROUPS, TOOLS
 from paperkit.files import user_message
 from paperkit.pages import page
@@ -12,7 +12,6 @@ from paperkit.quick import QUICK_TOOLS
 from paperkit.work import PREFIX, run_quick_tool, save_uploads, start_slow_tool
 
 router = APIRouter()
-OPEN = ['GET', 'HEAD']
 
 
 @router.api_route('/', methods=OPEN)
