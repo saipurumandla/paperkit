@@ -26,7 +26,7 @@ OPTIONS = [
 ]
 
 
-def write_profile(folder):
+def write_profile(folder: str) -> None:
     os.makedirs(os.path.join(folder, 'user'))
     with open(os.path.join(folder, 'user', 'registrymodifications.xcu'), 'w') as f:
         f.write('<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -37,7 +37,7 @@ def write_profile(folder):
         f.write('</oor:items>\n')
 
 
-def check_relations(data):
+def check_relations(data: bytes) -> None:
     if b'<!DOCTYPE' in data.replace(b'\0', b''):
         raise ValueError(LINKED)
     for relation in ElementTree.fromstring(data):
@@ -47,13 +47,13 @@ def check_relations(data):
             raise ValueError(LINKED)
 
 
-def check_svg(data):
+def check_svg(data: bytes) -> None:
     text = data.replace(b'\0', b'')
     if re.search(rb'[<:]svg[\s>]', text) and re.search(rb'[<:]image\b|<!ENTITY', text):
         raise ValueError(LINKED)
 
 
-def check_links(name):
+def check_links(name: str) -> None:
     """The libreoffice options do not stop links in docx and in svg pictures."""
     try:
         with zipfile.ZipFile(name) as z:
@@ -69,7 +69,7 @@ def check_links(name):
         raise damaged(name)
 
 
-def office_to_pdf(name, outdir):
+def office_to_pdf(name: str, outdir: str) -> str:
     with open(name, 'rb') as f:
         if f.read(2) == b'PK':
             check_links(name)

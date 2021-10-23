@@ -9,7 +9,8 @@ STYLES = {
 }
 
 
-def add_page_numbers(name, output, place='bottom', style='number', first=1, from_page=1):
+def add_page_numbers(name: str, output: str, place: str = 'bottom', style: str = 'number',
+                     first: int = 1, from_page: int = 1) -> None:
     """First is the number printed on page from_page, pages before it stay empty."""
     if place not in PLACES:
         raise ValueError('this place does not exist')
@@ -18,7 +19,7 @@ def add_page_numbers(name, output, place='bottom', style='number', first=1, from
     if not 0 <= first <= 1000000:
         raise ValueError('the first number must be between 0 and 1000000')
 
-    def draw(page, total, width, height):
+    def draw(page: int, total: int, width: float, height: float) -> str:
         if not 1 <= from_page <= total:
             raise ValueError(f'no page {from_page}, the file has {total}')
         if page < from_page:

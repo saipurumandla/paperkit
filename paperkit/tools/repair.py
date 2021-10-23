@@ -2,6 +2,7 @@ import os
 import re
 from collections import OrderedDict
 from io import BytesIO
+from typing import List, Optional
 
 import pikepdf
 
@@ -13,26 +14,26 @@ MAX_OBJECT = 10000
 END = b'\nendstream\nendobj\n'
 
 
-def find_objects(data, kind):
+def find_objects(data: bytes, kind: bytes) -> List[str]:
     """Numbers of all objects with this /Type, like '12 0'."""
-    kind = re.compile(rb'/Type\s{0,9}/' + kind + rb'(?![A-Za-z])')
+    pattern = re.compile(rb'/Type\s{0,9}/' + kind + rb'(?![A-Za-z])')
     found = []
     for match in OBJECT.finditer(data):
         text = data[match.end():match.end() + MAX_OBJECT]
         text = re.split(rb'endobj|stream|\d obj\b', text, 1)[0]
-        if kind.search(text):
+        if pattern.search(text):
             found.append(f'{int(match.group(1))} {int(match.group(2))}')
     return list(OrderedDict.fromkeys(found))
 
 
-def with_trailer(data):
+def with_trailer(data: bytes) -> Optional[bytes]:
     catalogs = find_objects(data, rb'Catalog')
     if not catalogs:
         return None
     return data + END + f'trailer\n<< /Root {catalogs[-1]} R >>\n'.encode()
 
 
-def with_new_page_list(data):
+def with_new_page_list(data: bytes) -> Optional[bytes]:
     pages = find_objects(data, rb'Page')
     if not pages:
         return None
@@ -44,7 +45,7 @@ def with_new_page_list(data):
         f'trailer\n<< /Root {number + 1} 0 R >>\n').encode()
 
 
-def save_pages(data, output):
+def save_pages(data: bytes, output: str) -> int:
     """Returns how many pages are saved, 0 when this data is not enough."""
     try:
         pdf = pikepdf.open(BytesIO(data))
@@ -56,7 +57,7 @@ def save_pages(data, output):
         return 0
 
 
-def repair(name, output):
+def repair(name: str, output: str) -> None:
     check_header(name)
     check_output([name], output)
     with open(name, 'rb') as f:

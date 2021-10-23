@@ -1,6 +1,8 @@
 import os
 
 import cv2
+import numpy as np
+from PyPDF2 import PdfFileReader
 
 from paperkit.tools.common import damaged, run_program
 from paperkit.tools.jpg import check_size
@@ -8,7 +10,7 @@ from paperkit.tools.jpg import check_size
 DPI = 100
 
 
-def page_image(reader, name, number, folder):
+def page_image(reader: PdfFileReader, name: str, number: int, folder: str) -> np.ndarray:
     """Gray picture of one page."""
     check_size(reader.getPage(number - 1), number, DPI)
     root = os.path.join(folder, f'look-{number}')

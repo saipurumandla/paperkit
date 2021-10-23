@@ -2,6 +2,7 @@ import base64
 import re
 import zlib
 from io import BytesIO
+from typing import Iterable, Iterator, List, Optional, Tuple
 
 import pikepdf
 from PIL import Image
@@ -28,7 +29,7 @@ DECODERS = {
 }
 
 
-def all_objects(pdf):
+def all_objects(pdf: pikepdf.Pdf) -> Iterator[pikepdf.Object]:
     """Every dictionary and stream in the file, each one only once."""
     seen = set()
     waiting = [pdf.trailer]
@@ -47,12 +48,12 @@ def all_objects(pdf):
         waiting += [thing[key] for key in thing.keys()]
 
 
-def is_comment(thing):
+def is_comment(thing: pikepdf.Object) -> bool:
     return ('/Subtype' in thing and '/Rect' in thing
             and thing.Subtype not in ('/Widget', '/Link'))
 
 
-def jpeg_bytes(thing):
+def jpeg_bytes(thing: pikepdf.Object) -> Optional[bytes]:
     """The jpeg file inside of an image, None for other things."""
     if not isinstance(thing, pikepdf.Stream) or '/Filter' not in thing:
         return None
@@ -66,9 +67,10 @@ def jpeg_bytes(thing):
     return data
 
 
-def split_jpeg(data):
+def split_jpeg(data: bytes) -> Tuple[List[Tuple[int, bytes]], bytes]:
     """Returns the parts before the picture as (marker, bytes), and the picture."""
-    parts, place = [], 2
+    parts: List[Tuple[int, bytes]] = []
+    place = 2
     if data[:2] != b'\xff\xd8':
         return parts, data
     while place + 3 < len(data) and data[place] == 0xff:
@@ -81,7 +83,7 @@ def split_jpeg(data):
     return parts, data[place:]
 
 
-def clean_jpeg(stream):
+def clean_jpeg(stream: pikepdf.Object) -> None:
     data = jpeg_bytes(stream)
     if data is None:
         return
@@ -95,13 +97,13 @@ def clean_jpeg(stream):
         stream.write(data, filter=pikepdf.Name.DCTDecode, decode_parms=options)
 
 
-def remove_keys(thing, keys):
+def remove_keys(thing: pikepdf.Object, keys: Iterable[str]) -> None:
     for key in keys:
         if key in thing:
             del thing[key]
 
 
-def clean(pdf):
+def clean(pdf: pikepdf.Pdf) -> None:
     for thing in all_objects(pdf):
         remove_keys(thing, PRIVATE_KEYS)
         if '/S' in thing and str(thing.S) in ('/JavaScript', '/Launch'):
@@ -120,7 +122,7 @@ def clean(pdf):
     remove_keys(pdf.trailer, ['/Info', '/ID'])
 
 
-def readable(value):
+def readable(value: pikepdf.Object) -> str:
     text = ''.join(c if c.isprintable() else ' ' for c in str(value)).strip()
     date = re.match(r"D:(\d{4})(\d\d)(\d\d)(\d\d)?(\d\d)?", text)
     if date:
@@ -129,7 +131,7 @@ def readable(value):
     return text[:200]
 
 
-def has_place(photo):
+def has_place(photo: bytes) -> bool:
     try:
         return bool(Image.open(BytesIO(photo))._getexif().get(GPS))
     except Exception:
@@ -137,7 +139,7 @@ def has_place(photo):
         return False
 
 
-def look(pdf):
+def look(pdf: pikepdf.Pdf) -> List[Tuple[str, str]]:
     found = []
     info = pdf.trailer.get('/Info') if '/Info' in pdf.trailer else {}
     order = list(INFO_NAMES)
@@ -174,7 +176,7 @@ def look(pdf):
     return found
 
 
-def count_old_versions(name):
+def count_old_versions(name: str) -> int:
     with open(name, 'rb') as f:
         data = f.read()
     # a linearized file has two from the start
@@ -182,7 +184,7 @@ def count_old_versions(name):
     return max(0, versions - 1)
 
 
-def find_hidden_data(name):
+def find_hidden_data(name: str) -> List[Tuple[str, str]]:
     """Returns a list of (what it is, value)."""
     open_pdf(name)
     try:
@@ -195,7 +197,7 @@ def find_hidden_data(name):
     return found
 
 
-def remove_hidden_data(name, output):
+def remove_hidden_data(name: str, output: str) -> None:
     check_output([name], output)
     open_pdf(name)
     try:

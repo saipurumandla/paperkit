@@ -1,9 +1,10 @@
 import os
+from typing import List, Optional
 
 import cv2
 import numpy as np
 
-from paperkit.tools.common import check_output, open_pdf
+from paperkit.tools.common import Progress, check_output, open_pdf
 from paperkit.tools.look import page_image
 from paperkit.tools.remove import remove
 
@@ -13,7 +14,7 @@ MOST_INK = 0.00001
 SMALLEST = 50
 
 
-def is_blank(image):
+def is_blank(image: np.ndarray) -> bool:
     if min(image.shape) < SMALLEST:
         return False
     edge = min(image.shape) // 25
@@ -25,7 +26,7 @@ def is_blank(image):
     return ink <= MOST_INK * image.size
 
 
-def drop_blank_pages(name, output, progress=None):
+def drop_blank_pages(name: str, output: str, progress: Optional[Progress] = None) -> List[int]:
     """Returns the numbers of the pages that are gone."""
     check_output([name], output)
     reader = open_pdf(name)

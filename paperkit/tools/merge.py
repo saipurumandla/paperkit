@@ -1,9 +1,11 @@
+from typing import List
+
 from PyPDF2 import PdfFileMerger
 
 from paperkit.tools.common import check_output, damaged, open_pdf, save
 
 
-def merge(inputs, output):
+def merge(inputs: List[str], output: str) -> None:
     check_output(inputs, output)
     merger = PdfFileMerger()
     for name in inputs:

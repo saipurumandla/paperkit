@@ -5,8 +5,9 @@ import subprocess
 import sys
 from collections import OrderedDict
 from functools import lru_cache
+from typing import Dict, Optional
 
-from paperkit.tools.common import check_output, open_pdf, run_program
+from paperkit.tools.common import Progress, check_output, open_pdf, run_program
 
 LANGUAGES = {
     'ara': 'Arabic',
@@ -38,7 +39,7 @@ ERRORS = {3: 'ocr is not installed correctly on this server'}
 
 
 @lru_cache()
-def ocr_languages():
+def ocr_languages() -> Dict[str, str]:
     """Code -> name of every language that tesseract can read here."""
     try:
         # old tesseract prints the list to stderr
@@ -52,12 +53,12 @@ def ocr_languages():
     return OrderedDict(sorted(languages.items(), key=lambda item: item[1]))
 
 
-def count_skipped(text):
+def count_skipped(text: str) -> int:
     found = re.findall(r'\[OCR skipped on page\(s\) (\d+)(?:-(\d+))?\]', text)
     return sum(int(last or first) - int(first) + 1 for first, last in found)
 
 
-def ocr(name, output, language='eng', progress=None):
+def ocr(name: str, output: str, language: str = 'eng', progress: Optional[Progress] = None) -> None:
     """Put invisible text behind the scanned pages."""
     check_output([name], output)
     if not ocr_languages():
@@ -68,7 +69,7 @@ def ocr(name, output, language='eng', progress=None):
     folder = os.path.dirname(os.path.abspath(name))
     text_file = output + '.txt'
 
-    def watch(text):
+    def watch(text: str) -> None:
         # ocrmypdf prints nothing useful, but it leaves one of these for every scanned page
         ready = glob.glob(os.path.join(glob.escape(folder), '*', '0*_ocr_tess.txt'))
         if progress:

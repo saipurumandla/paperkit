@@ -3,20 +3,24 @@ import signal
 import subprocess
 import tempfile
 import time
+from typing import Callable, Dict, List, Optional, Set, Union
 
-from PyPDF2 import PdfFileReader
+from PyPDF2 import PdfFileMerger, PdfFileReader, PdfFileWriter
 
 from paperkit import settings
 
+# how many pages are done, and all pages
+Progress = Callable[[int, int], None]
 
-def parse_pages(text, total):
+
+def parse_pages(text: str, total: int) -> Set[int]:
     """Turn '1,4-6' into {1, 4, 5, 6}."""
-    pages = set()
+    pages: Set[int] = set()
     for part in text.split(','):
-        first, dash, last = part.partition('-')
+        start, dash, end = part.partition('-')
         try:
-            first = int(first)
-            last = int(last) if dash else first
+            first = int(start)
+            last = int(end) if dash else first
         except ValueError:
             raise ValueError(f'cant read pages "{text}", use for example 1,4-6')
         if first > last:
@@ -27,17 +31,17 @@ def parse_pages(text, total):
     return pages
 
 
-def damaged(name):
+def damaged(name: str) -> ValueError:
     return ValueError(f'cant read {os.path.basename(name)}, the file is damaged')
 
 
-def check_header(name):
+def check_header(name: str) -> None:
     with open(name, 'rb') as f:
         if b'%PDF-' not in f.read(1024):
             raise ValueError(f'{os.path.basename(name)} is not a pdf file')
 
 
-def open_pdf(name):
+def open_pdf(name: str) -> PdfFileReader:
     check_header(name)
     try:
         reader = PdfFileReader(name, strict=False)
@@ -51,12 +55,12 @@ def open_pdf(name):
     return reader
 
 
-def check_output(inputs, output):
+def check_output(inputs: List[str], output: str) -> None:
     if os.path.exists(output) and any(os.path.samefile(name, output) for name in inputs):
         raise ValueError(f'{output} is an input file, pick another name')
 
 
-def save(writer, output):
+def save(writer: Union[PdfFileWriter, PdfFileMerger], output: str) -> None:
     try:
         with open(output, 'wb') as f:
             writer.write(f)
@@ -67,7 +71,7 @@ def save(writer, output):
         raise ValueError('cant save the result, a page is damaged')
 
 
-def is_finished(process):
+def is_finished(process: subprocess.Popen) -> bool:
     try:
         process.wait(0.2)
     except subprocess.TimeoutExpired:
@@ -75,7 +79,8 @@ def is_finished(process):
     return True
 
 
-def run_program(args, name, watch=None, seconds=None, errors=None):
+def run_program(args: List[str], name: str, watch: Optional[Callable[[str], None]] = None,
+                seconds: Optional[float] = None, errors: Optional[Dict[int, str]] = None) -> None:
     """Run an external program on an uploaded file, watch gets its output so far."""
     # a killed program leaves its temp files, this way they go with the job
     env = dict(os.environ, TMPDIR=os.path.dirname(os.path.abspath(name)))
@@ -102,7 +107,7 @@ def run_program(args, name, watch=None, seconds=None, errors=None):
                 # soffice is a shell script, the real program is its child
                 os.killpg(process.pid, signal.SIGKILL)
                 process.wait()
-    if process.returncode in (errors or {}):
+    if errors and process.returncode in errors:
         raise ValueError(errors[process.returncode])
     if process.returncode:
         open_pdf(name)

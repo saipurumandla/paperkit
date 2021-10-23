@@ -3,7 +3,7 @@ from weasyprint import HTML
 from paperkit.fetch import fetch
 
 
-def web_page_to_pdf(url, output):
+def web_page_to_pdf(url: str, output: str) -> None:
     url = url.strip()
     if '://' not in url:
         url = 'http://' + url

@@ -1,4 +1,5 @@
 import math
+from typing import Callable, Optional, Tuple
 
 import pikepdf
 from reportlab.pdfbase.pdfmetrics import stringWidth
@@ -13,9 +14,12 @@ PLACES = {
     'center': (0.5, 0.5),
     'bottom left': (0, 0), 'bottom': (0.5, 0), 'bottom right': (1, 0),
 }
+Matrix = Tuple[float, float, float, float, float, float]
+# page number, number of pages, width, height -> pdf drawing
+Draw = Callable[[int, int, float, float], str]
 
 
-def check_text(text):
+def check_text(text: str) -> str:
     text = ' '.join(text.split())
     if not text:
         raise ValueError('type a text')
@@ -28,13 +32,13 @@ def check_text(text):
     return text
 
 
-def inherited(page, name):
+def inherited(page: pikepdf.Object, name: str) -> Optional[pikepdf.Object]:
     while name not in page and '/Parent' in page:
         page = page['/Parent']
     return page[name] if name in page else None
 
 
-def visible_area(page):
+def visible_area(page: pikepdf.Object) -> Tuple[float, float, Matrix]:
     """Size as you see it, and the matrix from there to the real page."""
     box = inherited(page, '/CropBox') or inherited(page, '/MediaBox')
     x1, x2 = sorted((float(box[0]), float(box[2])))
@@ -50,13 +54,13 @@ def visible_area(page):
     return width, height, (1, 0, 0, 1, x1, y1)
 
 
-def draw_text(text, size, x, y, angle=0):
+def draw_text(text: str, size: float, x: float, y: float, angle: float = 0) -> str:
     cos, sin = math.cos(angle), math.sin(angle)
     return (f'BT /F1 {size:.2f} Tf {cos:.4f} {sin:.4f} {-sin:.4f} {cos:.4f} {x:.2f} {y:.2f} Tm '
             f'<{text.encode("cp1252").hex()}> Tj ET')
 
 
-def draw_across(text, width, height):
+def draw_across(text: str, width: float, height: float) -> str:
     angle = math.atan2(height, width)
     size = 0.7 * math.hypot(width, height) / stringWidth(text, FONT, 1)
     size = min(size, 0.2 * min(width, height))
@@ -67,7 +71,7 @@ def draw_across(text, width, height):
                      height / 2 - back * math.sin(angle) - down * math.cos(angle), angle)
 
 
-def draw_at(text, place, size, width, height):
+def draw_at(text: str, place: str, size: float, width: float, height: float) -> str:
     size = min(size, (width - 2 * MARGIN) / stringWidth(text, FONT, 1))
     column, row = PLACES[place]
     x = MARGIN + (width - 2 * MARGIN - stringWidth(text, FONT, size)) * column
@@ -75,7 +79,7 @@ def draw_at(text, place, size, width, height):
     return draw_text(text, size, x, y)
 
 
-def put_around(pdf, page, before, after):
+def put_around(pdf: pikepdf.Pdf, page: pikepdf.Object, before: str, after: str) -> None:
     old = page.Contents if '/Contents' in page else pikepdf.Array()
     page.Contents = pikepdf.Array(
         [pikepdf.Stream(pdf, before.encode())] +
@@ -83,7 +87,8 @@ def put_around(pdf, page, before, after):
         [pikepdf.Stream(pdf, after.encode())])
 
 
-def add_to_page(pdf, page, drawing, matrix, size, opacity):
+def add_to_page(pdf: pikepdf.Pdf, page: pikepdf.Object, drawing: str, matrix: Matrix,
+                size: Tuple[float, float], opacity: float) -> None:
     form = pikepdf.Stream(pdf, f'/G1 gs {drawing}'.encode())
     form.Type = pikepdf.Name.XObject
     form.Subtype = pikepdf.Name.Form
@@ -106,7 +111,7 @@ def add_to_page(pdf, page, drawing, matrix, size, opacity):
     put_around(pdf, page, 'q\n', f'\nQ q {place} cm /Stamp{number} Do Q\n')
 
 
-def stamp(name, output, draw, opacity=1):
+def stamp(name: str, output: str, draw: Draw, opacity: float = 1) -> None:
     """Puts what draw(number, total, width, height) returns on every page."""
     check_output([name], output)
     open_pdf(name)

@@ -1,11 +1,12 @@
 import math
 import os
+from typing import Optional
 
 import cv2
 import numpy as np
 import pikepdf
 
-from paperkit.tools.common import check_output, damaged, open_pdf
+from paperkit.tools.common import Progress, check_output, damaged, open_pdf
 from paperkit.tools.look import page_image
 from paperkit.tools.stamp import put_around, visible_area
 
@@ -15,7 +16,7 @@ SMALLEST = 50
 BIGGEST = 1700
 
 
-def sharpness(ink, angle):
+def sharpness(ink: np.ndarray, angle: float) -> float:
     """High when the lines of text lie on the rows of the picture."""
     height, width = ink.shape
     turn = cv2.getRotationMatrix2D((width / 2, height / 2), angle, 1)
@@ -23,7 +24,7 @@ def sharpness(ink, angle):
     return float(np.square(np.diff(rows)).sum())
 
 
-def find_angle(image):
+def find_angle(image: np.ndarray) -> float:
     """Degrees to turn the page counterclockwise, 0 when not sure."""
     if min(image.shape) < SMALLEST:
         return 0
@@ -46,7 +47,7 @@ def find_angle(image):
     return float(best)
 
 
-def turn_page(pdf, page, angle):
+def turn_page(pdf: pikepdf.Pdf, page: pikepdf.Object, angle: float) -> None:
     width, height, matrix = visible_area(page)
     a, b, c, d, e, f = matrix
     x, y = a * width / 2 + c * height / 2 + e, b * width / 2 + d * height / 2 + f
@@ -55,7 +56,7 @@ def turn_page(pdf, page, angle):
                           f'{x - x * cos + y * sin:.4f} {y - x * sin - y * cos:.4f} cm\n', '\nQ\n')
 
 
-def straighten(name, output, progress=None):
+def straighten(name: str, output: str, progress: Optional[Progress] = None) -> None:
     """Turns every page so the text is level, pictures and text stay as they are."""
     check_output([name], output)
     reader = open_pdf(name)

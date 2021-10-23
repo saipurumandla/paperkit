@@ -1,18 +1,19 @@
 import os
+from typing import List
 
 from PyPDF2 import PdfFileWriter
 
 from paperkit.tools.common import open_pdf, save
 
 
-def split(name, outdir, every=1):
+def split(name: str, outdir: str, every: int = 1) -> List[str]:
     if every < 1:
         raise ValueError('need at least 1 page in each file')
     reader = open_pdf(name)
     base = os.path.splitext(os.path.basename(name))[0]
     total = reader.getNumPages()
     os.makedirs(outdir, exist_ok=True)
-    files = []
+    files: List[str] = []
     for start in range(0, total, every):
         writer = PdfFileWriter()
         for i in range(start, min(start + every, total)):

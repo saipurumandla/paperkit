@@ -1,19 +1,23 @@
 import os
+from typing import List, Optional
 
-from paperkit.tools.common import open_pdf, parse_pages, run_program
+from PyPDF2.pdf import PageObject
+
+from paperkit.tools.common import Progress, open_pdf, parse_pages, run_program
 
 DPIS = (75, 150, 300)
 MAX_PIXELS = 60 * 1000 * 1000
 
 
-def check_size(page, number, dpi):
+def check_size(page: PageObject, number: int, dpi: int) -> None:
     width = float(page.mediaBox.getWidth()) / 72 * dpi
     height = float(page.mediaBox.getHeight()) / 72 * dpi
     if abs(width * height) > MAX_PIXELS:
         raise ValueError(f'page {number} is too big for {dpi} dpi')
 
 
-def pdf_to_jpg(name, outdir, dpi=150, pages=None, progress=None):
+def pdf_to_jpg(name: str, outdir: str, dpi: int = 150, pages: Optional[str] = None,
+               progress: Optional[Progress] = None) -> List[str]:
     if dpi not in DPIS:
         raise ValueError('dpi must be 75, 150 or 300')
     reader = open_pdf(name)

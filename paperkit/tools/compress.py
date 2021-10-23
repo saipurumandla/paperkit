@@ -1,11 +1,13 @@
 import os
+from typing import Optional
 
-from paperkit.tools.common import check_output, damaged, open_pdf, run_program
+from paperkit.tools.common import Progress, check_output, damaged, open_pdf, run_program
 
 LEVELS = {'light': '/printer', 'normal': '/ebook', 'strong': '/screen'}
 
 
-def compress(name, output, level='normal', progress=None):
+def compress(name: str, output: str, level: str = 'normal',
+             progress: Optional[Progress] = None) -> None:
     if level not in LEVELS:
         raise ValueError('level must be light, normal or strong')
     check_output([name], output)
@@ -15,7 +17,7 @@ def compress(name, output, level='normal', progress=None):
         if f.read(5) != b'%PDF-':
             raise damaged(name)
 
-    def watch(text):
+    def watch(text: str) -> None:
         if progress:
             progress(text.count('\nPage '), pages)
     run_program(['gs', '-dSAFER', '-dBATCH', '-dNOPAUSE', '-sDEVICE=pdfwrite',

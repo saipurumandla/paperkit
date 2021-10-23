@@ -1,9 +1,11 @@
+from typing import List
+
 from PyPDF2 import PdfFileWriter
 
 from paperkit.tools.common import check_output, open_pdf, parse_pages, save
 
 
-def parse_order(text, total):
+def parse_order(text: str, total: int) -> List[int]:
     order = []
     for part in text.split(','):
         order += sorted(parse_pages(part, total))
@@ -15,7 +17,7 @@ def parse_order(text, total):
     return order
 
 
-def reorder(name, output, order):
+def reorder(name: str, output: str, order: str) -> None:
     check_output([name], output)
     reader = open_pdf(name)
     writer = PdfFileWriter()

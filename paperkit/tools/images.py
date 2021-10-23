@@ -1,5 +1,6 @@
 import os
 from io import BytesIO
+from typing import List, Optional
 
 from PIL import Image
 from PyPDF2 import PdfFileReader, PdfFileWriter
@@ -13,7 +14,7 @@ MAX_PIXELS = 60 * 1000 * 1000
 TURNS = {3: Image.ROTATE_180, 6: Image.ROTATE_270, 8: Image.ROTATE_90}
 
 
-def exif_turn(image):
+def exif_turn(image: Image.Image) -> Optional[int]:
     # phones save the photo lying and only write orientation in exif
     try:
         return TURNS.get(image._getexif()[274])
@@ -21,7 +22,7 @@ def exif_turn(image):
         return None
 
 
-def open_image(name):
+def open_image(name: str) -> Image.Image:
     """Opens a photo the right way up, without transparent parts."""
     try:
         image = Image.open(name)
@@ -43,7 +44,7 @@ def open_image(name):
     return image.convert('RGB')
 
 
-def put_on_paper(image_page, paper):
+def put_on_paper(image_page: PageObject, paper: str) -> PageObject:
     width, height = PAPERS[paper]
     image_width = float(image_page.mediaBox.getWidth())
     image_height = float(image_page.mediaBox.getHeight())
@@ -57,7 +58,7 @@ def put_on_paper(image_page, paper):
     return page
 
 
-def images_to_pdf(inputs, output, paper=None):
+def images_to_pdf(inputs: List[str], output: str, paper: Optional[str] = None) -> None:
     if paper and paper not in PAPERS:
         raise ValueError('paper must be a4 or letter')
     check_output(inputs, output)

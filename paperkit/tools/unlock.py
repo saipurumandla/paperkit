@@ -3,7 +3,7 @@ import pikepdf
 from paperkit.tools.common import check_header, check_output, damaged, open_pdf
 
 
-def unlock(name, output, password=''):
+def unlock(name: str, output: str, password: str = '') -> None:
     """Needs the right password, only a print or copy lock opens without one."""
     check_header(name)
     check_output([name], output)
