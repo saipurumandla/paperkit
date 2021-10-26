@@ -3,7 +3,7 @@ from typing import List
 
 from PyPDF2 import PdfFileWriter
 
-from paperkit.tools.common import open_pdf, save
+from paperkit.tools.common import only_pages, open_pdf, save
 
 
 def split(name: str, outdir: str, every: int = 1) -> List[str]:
@@ -19,6 +19,7 @@ def split(name: str, outdir: str, every: int = 1) -> List[str]:
         for i in range(start, min(start + every, total)):
             writer.addPage(reader.getPage(i))
         path = os.path.join(outdir, f'{base}-{len(files) + 1}.pdf')
-        save(writer, path)
+        with only_pages(reader, range(start + 1, start + every + 1)):
+            save(writer, path)
         files.append(path)
     return files

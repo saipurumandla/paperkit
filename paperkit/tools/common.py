@@ -3,7 +3,8 @@ import signal
 import subprocess
 import tempfile
 import time
-from typing import Callable, Dict, List, Optional, Set, Union
+from contextlib import contextmanager
+from typing import Callable, Container, Dict, Iterator, List, Optional, Set, Union
 
 from PyPDF2 import PdfFileMerger, PdfFileReader, PdfFileWriter
 
@@ -69,6 +70,22 @@ def save(writer: Union[PdfFileWriter, PdfFileMerger], output: str) -> None:
     except Exception:
         os.remove(output)
         raise ValueError('cant save the result, a page is damaged')
+
+
+@contextmanager
+def only_pages(reader: PdfFileReader, wanted: Container[int]) -> Iterator[None]:
+    """A link would take its page along, so the other pages are empty while we save."""
+    emptied = []
+    for number, page in enumerate(reader.pages, 1):
+        if number not in wanted and page.indirectRef:
+            real = page.indirectRef.getObject()
+            emptied.append((real, dict(real)))
+            real.clear()
+    try:
+        yield
+    finally:
+        for real, old in emptied:
+            real.update(old)
 
 
 def is_finished(process: subprocess.Popen) -> bool:
