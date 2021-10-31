@@ -1,4 +1,10 @@
+import re
+from urllib.parse import urljoin
+
+import pytest
+
 from paperkit import settings
+from paperkit.catalog import TOOLS
 from paperkit.routers import pages
 
 
@@ -34,3 +40,17 @@ def test_broken_page(client, monkeypatch):
     assert r.status_code == 500
     assert 'went wrong' in r.text
     assert 'oops' not in r.text
+
+
+@pytest.mark.parametrize('url', ['/'] + [tool.url for tool in TOOLS.values()])
+def test_scripts_exist(client, url):
+    waiting, seen = re.findall(r'(?:src|data-worker)="([^"]+)"', client.get(url).text), set()
+    while waiting:
+        path = waiting.pop()
+        if path not in seen:
+            seen.add(path)
+            r = client.get(path)
+            assert r.status_code == 200, path
+            assert 'javascript' in r.headers['content-type']
+            if '/static/js/' in path:
+                waiting += [urljoin(path, name) for name in re.findall(r"from '([^']+)'", r.text)]
