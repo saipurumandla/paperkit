@@ -1,11 +1,8 @@
-import {byName} from './names.js';
+import {Problem, byName} from './names.js';
 
 const input = document.getElementById('files');
 const form = input.form;
 const button = form.querySelector('.main');
-
-// an error with a text for the visitor
-export class Problem extends Error {}
 
 function download(file) {
   const link = document.createElement('a');
@@ -56,4 +53,11 @@ export function runHere(make) {
   const server = document.getElementById('server');
   server.hidden = false;
   server.querySelector('button').addEventListener('click', () => form.submit());
+}
+
+export function onlyFile(files) {
+  if (!files.length) {
+    throw new Problem('choose a file first');
+  }
+  return files[0];
 }

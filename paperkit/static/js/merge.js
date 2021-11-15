@@ -1,6 +1,7 @@
 import {PDFDocument} from '../pdf-lib/pdf-lib.esm.min.js';
 import {addPages, loadPdf, savePdf} from './copy.js';
-import {Problem, runHere} from './local.js';
+import {runHere} from './local.js';
+import {Problem} from './names.js';
 
 runHere(async function (files) {
   if (files.length < 2) {

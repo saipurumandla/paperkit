@@ -1,4 +1,5 @@
 {% extends "tool.html" %}
+{% from "server.html" import server %}
 {% block options %}
 <div class="field">
   <label for="pages">Pages in each new file</label>
@@ -7,3 +8,5 @@
 </div>
 {% endblock %}
 {% block button %}Split file{% endblock %}
+{% block after %}{{ server('', 'Split on the server') }}{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/split.js"></script>{% endblock %}

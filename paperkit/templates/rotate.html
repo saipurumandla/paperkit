@@ -1,4 +1,5 @@
 {% extends "tool.html" %}
+{% from "server.html" import server %}
 {% block options %}
 <p class="hint with-pages">Click the pages you want to turn, or type the numbers.</p>
 <div class="field">
@@ -16,5 +17,9 @@
 </div>
 {% endblock %}
 {% block button %}Rotate pages{% endblock %}
-{% block scripts %}<script type="module" src="/static/js/choose.js"></script>{% endblock %}
+{% block after %}{{ server('', 'Rotate on the server') }}{% endblock %}
+{% block scripts %}
+<script type="module" src="/static/js/choose.js"></script>
+<script type="module" src="/static/js/rotate.js"></script>
+{% endblock %}
 {% block look %}turn{% endblock %}

@@ -1,3 +1,6 @@
+// an error with a text for the visitor
+export class Problem extends Error {}
+
 // same order as by_name on the server
 export function byName(a, b) {
   const left = a.name.toLowerCase().split(/(\d+)/);
@@ -19,4 +22,10 @@ export function errorText(file, error) {
 
 export function countText(number, word) {
   return number + ' ' + word + (number === 1 ? '' : 's');
+}
+
+// same as safe_name on the server
+export function safeName(name) {
+  return name.normalize('NFKD').replace(/[^\x00-\x7f]/g, '').replace(/[\s/]+/g, '_')
+    .replace(/[^\w.-]/g, '').replace(/^[._]+|[._]+$/g, '');
 }

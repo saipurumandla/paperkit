@@ -1,8 +1,7 @@
 import {
   PDFDocument, PDFObjectCopier, PDFPage, ParseSpeeds
 } from '../pdf-lib/pdf-lib.esm.min.js';
-import {errorText} from './names.js';
-import {Problem} from './local.js';
+import {Problem, errorText} from './names.js';
 
 export async function loadPdf(file) {
   let pdf = null;
@@ -24,12 +23,16 @@ export async function loadPdf(file) {
 }
 
 // copyPages of pdf-lib breaks links between pages, this keeps them
-export function addPages(target, source) {
+export function addPages(target, source, wanted = source.getPages()) {
   const copier = PDFObjectCopier.for(source.context, target.context);
-  source.getPages().forEach(page => {
+  // a link would take its page along, so the other pages are away while we copy
+  const others = source.getPages().filter(page => !wanted.includes(page));
+  others.forEach(page => source.context.delete(page.ref));
+  wanted.forEach(page => {
     const ref = copier.copy(page.ref);
     target.addPage(PDFPage.of(target.context.lookup(ref), ref, target));
   });
+  others.forEach(page => source.context.assign(page.ref, page.node));
 }
 
 export async function savePdf(pdf, name) {

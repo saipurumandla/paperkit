@@ -1,4 +1,5 @@
 {% extends "tool.html" %}
+{% from "server.html" import server %}
 {% block label %}Choose pdf files{% endblock %}
 {% block multiple %}multiple{% endblock %}
 {% block options %}
@@ -8,6 +9,6 @@
 {% block many %}data-many="Merge {n} files"{% endblock %}
 {% block it %}them{% endblock %}
 {% block after %}
-<p class="hint" id="server" hidden>Your browser does the work. The server can do it too and keeps the bookmarks. <button type="button" class="plain">Merge on the server</button></p>
+{{ server('The server can do it too and keeps the bookmarks.', 'Merge on the server') }}
 {% endblock %}
 {% block scripts %}<script type="module" src="/static/js/merge.js"></script>{% endblock %}
