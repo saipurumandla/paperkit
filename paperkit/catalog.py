@@ -1,8 +1,9 @@
 from collections import namedtuple
 
 
-class Tool(namedtuple('Tool', 'name title text icon options kind least many',
-                      defaults=({}, 'pdf', 1, False))):
+# here means the browser does the work and the file is not sent
+class Tool(namedtuple('Tool', 'name title text icon options kind least many here',
+                      defaults=({}, 'pdf', 1, False, False))):
     @property
     def url(self):
         return '/' + self.name.replace('_', '-')
@@ -11,11 +12,11 @@ class Tool(namedtuple('Tool', 'name title text icon options kind least many',
 GROUPS = [
     ('Pages', [
         Tool('merge', 'Merge', 'many files into one', 'layers',
-             least=2, many=True),
+             least=2, many=True, here=True),
         Tool('split', 'Split', 'one file into smaller ones', 'scissors',
-             {'pages': '1'}),
+             {'pages': '1'}, here=True),
         Tool('rotate', 'Rotate', 'pages that lie on the side', 'rotate-cw',
-             {'angle': '90', 'pages': ''}),
+             {'angle': '90', 'pages': ''}, here=True),
         Tool('remove', 'Remove pages', 'leave out what you dont need', 'trash-2',
              {'pages': ''}),
         Tool('reorder', 'Move pages', 'put them in another order', 'move',

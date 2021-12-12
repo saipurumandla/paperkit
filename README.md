@@ -38,6 +38,16 @@ Then open http://localhost:8000.
 
 Page numbers start with 1.
 
+## What stays on the device
+
+Merge, split and rotate run in the browser with [pdf-lib](https://pdf-lib.js.org). The file
+is not sent, you can turn off the network after the page is open. If the browser can not do
+it there is a button to use the server, it never happens alone. An old browser without
+javascript modules sends the file like before.
+
+All other tools send the file to your server. Remove hidden data sends it when you choose it,
+to show what is inside. The small pictures of the pages are always made in the browser.
+
 ## Docker
 
 The image has everything inside, also LibreOffice and tesseract. `docker-compose up -d`

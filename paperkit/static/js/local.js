@@ -50,6 +50,8 @@ export function runHere(make) {
     event.preventDefault();
     run(make);
   });
+  document.getElementById('here').hidden = false;
+  document.getElementById('sent').hidden = true;
   const server = document.getElementById('server');
   server.hidden = false;
   server.querySelector('button').addEventListener('click', () => form.submit());

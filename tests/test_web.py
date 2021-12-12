@@ -207,3 +207,9 @@ def test_every_icon_is_in_the_file(client):
     icons = client.get('/static/feather/icons.svg').text
     for tool in TOOLS.values():
         assert f'id="{tool.icon}"' in icons
+
+
+def test_tools_that_stay_on_the_device(client):
+    assert 'id="here" hidden' in client.get('/merge').text
+    assert 'id="here"' not in client.get('/compress').text
+    assert client.get('/').text.count('<em class="here">') == 3

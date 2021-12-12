@@ -140,6 +140,64 @@ select:focus {
   color: #5f5d57;
 }
 
+.where {
+  margin: 0;
+  font-size: 15px;
+  color: #5f5d57;
+}
+
+.where .icon {
+  width: 18px;
+  height: 18px;
+  margin-right: 4px;
+  vertical-align: -3px;
+}
+
+.home .where {
+  max-width: 640px;
+}
+
+.js .desk .where {
+  max-width: 320px;
+  margin: 12px auto 0;
+  text-align: center;
+}
+
+.js .filled .where {
+  max-width: none;
+  margin: 0;
+  text-align: left;
+}
+
+/* without modules these tools send the file too */
+.here {
+  display: none;
+}
+
+.modules .here {
+  display: inline;
+}
+
+.modules p.here {
+  display: block;
+}
+
+.tools em .icon {
+  width: 16px;
+  height: 16px;
+  margin: 0 0 0 8px;
+  vertical-align: -2px;
+}
+
+/* only for screen readers */
+.tools em span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
 .tools a:hover,
 .tools a:focus {
   background: #fff3cf;
