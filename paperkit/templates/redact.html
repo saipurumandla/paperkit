@@ -1,0 +1,20 @@
+{% extends "tool.html" %}
+{% from "preview.html" import preview %}
+{% block preview %}
+{% call preview('Draw a box over everything that must go.') %}<div id="boxes"></div>{% endcall %}
+{% endblock %}
+{% block options %}
+<input type="hidden" name="boxes" id="field">
+<noscript><p class="error">This tool needs javascript to draw the boxes.</p></noscript>
+<div id="places" hidden>
+  <p id="count" aria-live="polite"></p>
+  <button type="button" class="quiet" id="add">Add a box to this page</button>
+  <p class="hint">Drag a box to move it. With the keyboard use the arrow keys, with shift they change the size. Delete takes it away.</p>
+</div>
+<p class="hint">Text and pictures under a box are cut out of the file, not only covered. Comments, links and form fields under it go too.</p>
+<p class="hint">Title, author, bookmarks, attached files and old versions are removed from the whole file, they can repeat the same words.</p>
+<p class="hint">If there is a drawing under a box the whole page becomes a picture, you can not search it after.</p>
+{% endblock %}
+{% block button %}Redact{% endblock %}
+{% block after %}<p class="hint">Read the new file once before you send it. A name can be on more pages than you think.</p>{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/redact.js"></script>{% endblock %}

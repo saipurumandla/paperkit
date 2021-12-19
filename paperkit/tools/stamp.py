@@ -40,9 +40,15 @@ def inherited(page: pikepdf.Object, name: str) -> Optional[pikepdf.Object]:
 
 def visible_area(page: pikepdf.Object) -> Tuple[float, float, Matrix]:
     """Size as you see it, and the matrix from there to the real page."""
-    box = inherited(page, '/CropBox') or inherited(page, '/MediaBox')
+    box = inherited(page, '/MediaBox')
     x1, x2 = sorted((float(box[0]), float(box[2])))
     y1, y2 = sorted((float(box[1]), float(box[3])))
+    crop = inherited(page, '/CropBox')
+    if crop:
+        left, right = sorted((float(crop[0]), float(crop[2])))
+        bottom, top = sorted((float(crop[1]), float(crop[3])))
+        if max(x1, left) < min(x2, right) and max(y1, bottom) < min(y2, top):
+            x1, x2, y1, y2 = max(x1, left), min(x2, right), max(y1, bottom), min(y2, top)
     turn = int(inherited(page, '/Rotate') or 0) // 90 % 4
     width, height = x2 - x1, y2 - y1
     if turn == 1:

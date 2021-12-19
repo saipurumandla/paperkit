@@ -1,0 +1,133 @@
+import {countText} from './names.js';
+import {follow, place, showPages, view} from './viewer.js';
+
+const layer = document.getElementById('boxes');
+const field = document.getElementById('field');
+const button = document.querySelector('.main');
+const buttonText = button.textContent;
+const SMALLEST = 1.5;
+// each box has page, x, y, width and height in mm
+let boxes = [];
+
+function save() {
+  field.value = boxes.map(box => [box.page, box.x, box.y, box.width, box.height]
+    .map((value, i) => i ? value.toFixed(2) : value).join(',')).join(';');
+  const pages = new Set(boxes.map(box => box.page)).size;
+  document.getElementById('count').textContent = boxes.length
+    ? `${countText(boxes.length, 'place')} on ${countText(pages, 'page')}` : 'No box yet.';
+  button.textContent = boxes.length ? `Redact ${countText(boxes.length, 'place')}` : buttonText;
+  button.disabled = !boxes.length;
+}
+
+function showBox(box) {
+  const style = box.item.style;
+  style.left = 100 * box.x / view.width + '%';
+  style.top = 100 * box.y / view.height + '%';
+  style.width = 100 * box.width / view.width + '%';
+  style.height = 100 * box.height / view.height + '%';
+}
+
+function change(box, x, y, width, height) {
+  box.width = Math.max(SMALLEST, Math.min(width, view.width));
+  box.height = Math.max(SMALLEST, Math.min(height, view.height));
+  box.x = Math.max(0, Math.min(x, view.width - box.width));
+  box.y = Math.max(0, Math.min(y, view.height - box.height));
+  showBox(box);
+  save();
+}
+
+function remove(box) {
+  boxes = boxes.filter(other => other !== box);
+  box.item.remove();
+  save();
+}
+
+function onKey(event, box) {
+  const step = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1]}[event.key];
+  if (event.key === 'Delete' || event.key === 'Backspace') {
+    remove(box);
+    document.getElementById('add').focus();
+  } else if (step && event.shiftKey) {
+    change(box, box.x, box.y, box.width + step[0], box.height + step[1]);
+  } else if (step) {
+    change(box, box.x + step[0], box.y + step[1], box.width, box.height);
+  } else {
+    return;
+  }
+  event.preventDefault();
+}
+
+function show(box) {
+  const item = document.createElement('div');
+  const close = document.createElement('button');
+  item.tabIndex = 0;
+  item.setAttribute('role', 'group');
+  item.setAttribute('aria-label', 'Box on page ' + box.page);
+  close.type = 'button';
+  close.setAttribute('aria-label', 'Take this box away');
+  close.innerHTML = '<svg class="icon"><use href="/static/feather/icons.svg#x"></use></svg>';
+  close.addEventListener('click', () => remove(box));
+  close.addEventListener('keydown', event => event.stopPropagation());
+  item.addEventListener('keydown', event => onKey(event, box));
+  item.append(close);
+  layer.append(item);
+  box.item = item;
+  showBox(box);
+}
+
+function add(x, y, width, height) {
+  const box = {page: view.number};
+  boxes.push(box);
+  show(Object.assign(box, {x, y, width, height}));
+  return box;
+}
+
+function startBox(event) {
+  const start = place(event);
+  let box = null;
+  follow(event, now => {
+    const width = Math.abs(now.x - start.x);
+    const height = Math.abs(now.y - start.y);
+    if (!box && width > SMALLEST && height > SMALLEST) {
+      box = add(start.x, start.y, width, height);
+    }
+    if (box) {
+      change(box, Math.min(start.x, now.x), Math.min(start.y, now.y), width, height);
+    }
+  });
+}
+
+function moveBox(event, box) {
+  const start = place(event);
+  const {x, y} = box;
+  box.item.focus();
+  follow(event, now => change(box, x + now.x - start.x, y + now.y - start.y, box.width, box.height));
+}
+
+view.paper.addEventListener('pointerdown', event => {
+  if (event.target.closest('button')) {
+    return;
+  }
+  const box = boxes.find(other => other.item === event.target);
+  if (box) {
+    moveBox(event, box);
+  } else {
+    startBox(event);
+  }
+});
+
+document.getElementById('add').addEventListener('click', () => {
+  const box = add(0, 0, 0, 0);
+  change(box, view.width / 2 - 20, view.height / 2 - 4, 40, 8);
+  box.item.focus();
+});
+
+showPages(() => {
+  layer.textContent = '';
+  boxes.filter(box => box.page === view.number).forEach(show);
+}, () => {
+  boxes = [];
+  document.getElementById('places').hidden = false;
+  save();
+});
+save();

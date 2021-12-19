@@ -60,6 +60,8 @@ GROUPS = [
         Tool('unlock', 'Remove a password', 'from a file you can open', 'unlock',
              {'password': ''}),
         Tool('hidden_data', 'Remove hidden data', 'author, dates and more', 'eye-off'),
+        Tool('redact', 'Redact', 'black out names and numbers', 'edit-3',
+             {'boxes': ''}),
         Tool('repair', 'Repair', 'a file that does not open', 'tool'),
     ]),
 ]

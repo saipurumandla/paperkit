@@ -1,0 +1,15 @@
+{% from "icon.html" import icon %}
+{% macro preview(hint) %}
+<div id="preview" hidden>
+  <p class="hint">{{ hint }}</p>
+  <div class="paper">
+    <canvas></canvas>
+    {{ caller() }}
+  </div>
+  <div class="leaf">
+    <button type="button" class="quiet" id="back" aria-label="Page before">{{ icon('arrow-left') }}</button>
+    <span id="which"></span>
+    <button type="button" class="quiet" id="forward" aria-label="Next page">{{ icon('arrow-right') }}</button>
+  </div>
+</div>
+{% endmacro %}

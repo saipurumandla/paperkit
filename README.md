@@ -34,6 +34,7 @@ Then open http://localhost:8000.
 | Add a password | RC4 with 128 bit, it stops curious people but not an expert |
 | Remove a password | only with the right password, or when the file opens without one but blocks printing |
 | Remove hidden data | author, title, dates, attached files, scripts, names in comments, camera data in photos, old versions. Shows what it found first |
+| Redact | black boxes, text and pictures under them are cut out of the file |
 | Web page to pdf | public pages only, no javascript |
 
 Page numbers start with 1.
@@ -47,6 +48,16 @@ javascript modules sends the file like before.
 
 All other tools send the file to your server. Remove hidden data sends it when you choose it,
 to show what is inside. The small pictures of the pages are always made in the browser.
+
+## Redact
+
+The text under a box is not only covered, it is taken out. The same for pictures, comments,
+links and form fields there. Title, author, bookmarks, the structure for screen readers,
+attached files and old versions are removed from the whole file, because they can repeat the
+words. When a drawing or a see-through picture is under a box, the page becomes a picture.
+
+It can not know what you forgot. The length of a box also tells something, and the same name
+can be on another page. Read the result before you send it.
 
 ## Docker
 
@@ -170,10 +181,14 @@ file or an option, 429 means too many requests, `Retry-After` has the seconds to
 | password | password |  |
 | unlock | password |  |
 | hidden-data |  |  |
+| redact | boxes |  |
 | repair |  | yes |
 
-Pages are written like `1,4-6`. Merge, bates and images-to-pdf take many files, web-page takes
+Pages are written like `1,4-6`, boxes like `1,20,30,50,8;2,20,30,50,8` with page, left, top, width
+and height in mm. Merge, bates and images-to-pdf take many files, web-page takes
 none.
+
+PyMuPDF and Ghostscript are under the AGPL, think of it if you build something on top.
 
 ## Command line
 

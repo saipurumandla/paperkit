@@ -8,6 +8,7 @@ opencv-python-headless==4.5.3.56
 pikepdf==2.16.1
 Pillow==8.3.2
 pycryptodome==3.10.1
+PyMuPDF==1.19.3
 PyPDF2==1.26.0
 python-multipart==0.0.5
 redis==3.5.3

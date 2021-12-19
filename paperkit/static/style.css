@@ -691,6 +691,46 @@ fieldset {
   display: none;
 }
 
+#boxes div {
+  position: absolute;
+  background: rgba(29, 29, 27, 0.72);
+  cursor: move;
+}
+
+#boxes div:focus,
+#boxes div:hover {
+  outline: 3px solid #ffc93c;
+  outline-offset: 0;
+}
+
+#boxes button {
+  position: absolute;
+  top: -13px;
+  right: -13px;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  padding: 2px;
+  background: #fff;
+  border: 2px solid #1d1d1b;
+  border-radius: 50%;
+}
+
+#boxes .icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+#places {
+  margin-bottom: 24px;
+}
+
+#count {
+  margin: 0;
+  font-weight: bold;
+}
+
 .leaf {
   display: flex;
   align-items: center;

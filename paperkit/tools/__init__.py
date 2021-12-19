@@ -12,6 +12,7 @@ from paperkit.tools.numbers import add_page_numbers
 from paperkit.tools.ocr import ocr, ocr_languages
 from paperkit.tools.office import office_to_pdf
 from paperkit.tools.password import add_password
+from paperkit.tools.redact import redact
 from paperkit.tools.remove import remove
 from paperkit.tools.reorder import reorder
 from paperkit.tools.repair import repair

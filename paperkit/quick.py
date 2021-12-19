@@ -104,6 +104,12 @@ def hidden_data(files, folder, options):
     return output
 
 
+def redact(files, folder, options):
+    output = os.path.join(folder, 'redacted.pdf')
+    tools.redact(list(files)[0], output, options['boxes'])
+    return output
+
+
 QUICK_TOOLS = {
     'merge': merge,
     'split': split,
@@ -118,4 +124,5 @@ QUICK_TOOLS = {
     'password': password,
     'unlock': unlock,
     'hidden_data': hidden_data,
+    'redact': redact,
 }
