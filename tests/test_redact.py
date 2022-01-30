@@ -1,5 +1,6 @@
 import re
 import subprocess
+import sys
 from io import BytesIO
 
 import fitz
@@ -9,6 +10,8 @@ from PIL import Image, ImageDraw
 from reportlab.pdfgen import canvas
 
 from paperkit import tools
+
+module = sys.modules['paperkit.tools.redact']
 
 SECRET = 'Wintermute'
 MM = 25.4 / 72
@@ -250,3 +253,31 @@ def test_scan_with_hidden_text(tmpdir):
 def test_bad_boxes(tmpdir, text):
     with pytest.raises(ValueError):
         tools.redact(make_page(tmpdir.join('a.pdf')), str(tmpdir.join('out.pdf')), text)
+
+
+def test_hidden_layer(tmpdir):
+    def hide(pdf):
+        page = pdf.pages[0]
+        layer = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.OCG, Name='old'))
+        page.Resources.Properties = pikepdf.Dictionary(Old=layer)
+        page.Contents = pikepdf.Stream(
+            pdf, b'/OC /Old BDC ' + page.Contents.read_bytes() + b' EMC')
+        pdf.Root.OCProperties = pikepdf.Dictionary(OCGs=[layer], D=pikepdf.Dictionary(
+            Order=[layer], OFF=[layer]))
+    assert SECRET not in everything(redact(tmpdir, changed(make_page(tmpdir.join('a.pdf')), hide)))
+
+
+def test_result_is_checked(tmpdir, monkeypatch):
+    monkeypatch.setattr(fitz.Page, 'apply_redactions', lambda self, images: None)
+    out = redact(tmpdir, make_page(tmpdir.join('a.pdf')))
+    assert SECRET not in everything(out)
+    assert 'Good morning' not in read(out)
+    assert 'Second page' in read(out)
+
+
+def test_no_result_when_text_stays(tmpdir, monkeypatch):
+    monkeypatch.setattr(module, 'find_text', lambda name, boxes: {1})
+    with pytest.raises(ValueError, match='still there'):
+        redact(tmpdir, make_page(tmpdir.join('a.pdf')))
+    assert not tmpdir.join('out.pdf').check()
+    assert [f.basename for f in tmpdir.listdir()] == ['a.pdf']

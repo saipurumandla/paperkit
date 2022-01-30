@@ -1,7 +1,7 @@
 import os
 import tempfile
 from io import BytesIO
-from typing import Dict, List, Tuple
+from typing import Container, Dict, List, Set, Tuple
 
 import fitz
 import pikepdf
@@ -99,14 +99,15 @@ def take_picture(page: fitz.Page, boxes: List[fitz.Rect]) -> Tuple[int, int, byt
     return picture.width, picture.height, data.getvalue()
 
 
-def cut_text(source: str, output: str, boxes: Boxes) -> Dict[int, Tuple[int, int, bytes]]:
+def cut_text(source: str, output: str, boxes: Boxes,
+             unsafe: Container[int]) -> Dict[int, Tuple[int, int, bytes]]:
     """Returns pictures of the pages that need one, the other pages are done."""
     pictures = {}
     with fitz.open(source) as doc:
         for number, places in boxes.items():
             page = doc[number - 1]
             areas = [fitz.Rect(box) * page.transformation_matrix for box in places]
-            if needs_picture(page, areas):
+            if number in unsafe or needs_picture(page, areas):
                 pictures[number] = take_picture(page, areas)
                 continue
             for area in areas:
@@ -179,34 +180,63 @@ def forget_marks(pdf: pikepdf.Pdf, stream: pikepdf.Object) -> None:
         stream.Contents = pikepdf.Stream(pdf, data)
 
 
+def write_clean(source: str, output: str, boxes: Boxes, unsafe: Container[int]) -> None:
+    cut = output + '-cut'
+    pictures = cut_text(source, cut, boxes, unsafe)
+    with pikepdf.open(cut) as pdf:
+        for number, places in boxes.items():
+            page = pdf.pages[number - 1]
+            forget_notes(page, places, number in pictures)
+            if number in pictures:
+                put_picture(pdf, page, pictures[number])
+            else:
+                forget_marks(pdf, page)
+        remove_keys(pdf.Root, COPIES)
+        if '/AcroForm' in pdf.Root:
+            remove_keys(pdf.Root.AcroForm, ['/XFA'])
+        for thing in all_objects(pdf):
+            remove_keys(thing, ('/ActualText', '/Alt'))
+            if '/Subtype' in thing and thing.Subtype == '/Form' and '/BBox' in thing:
+                forget_marks(pdf, thing)
+        clean(pdf)
+        # pages can share a list of pictures, with the old ones in it
+        pdf.remove_unreferenced_resources()
+        pdf.save(output, fix_metadata_version=False)
+
+
+def find_text(name: str, boxes: Boxes) -> Set[int]:
+    """Pages that still have a letter with its middle under a box."""
+    found = set()
+    with fitz.open(name) as doc:
+        for number, places in boxes.items():
+            page = doc[number - 1]
+            areas = [fitz.Rect(box) * page.transformation_matrix for box in places]
+            for block in page.get_text('rawdict', flags=fitz.TEXT_PRESERVE_WHITESPACE)['blocks']:
+                for letter in [c for line in block['lines'] for span in line['spans']
+                               for c in span['chars'] if c['c'].strip()]:
+                    x1, y1, x2, y2 = letter['bbox']
+                    middle = fitz.Point((x1 + x2) / 2, (y1 + y2) / 2)
+                    if any(middle in area for area in areas):
+                        found.add(number)
+    return found
+
+
 def redact(name: str, output: str, boxes: str) -> None:
     check_output([name], output)
     places = parse_boxes(boxes, open_pdf(name).getNumPages())
     with tempfile.TemporaryDirectory(dir=os.path.dirname(os.path.abspath(output))) as folder:
-        cut = os.path.join(folder, 'cut.pdf')
+        result = os.path.join(folder, 'result.pdf')
         try:
             with pikepdf.open(name) as pdf:
                 real = {number: [on_page(pdf.pages[number - 1], box) for box in found]
                         for number, found in places.items()}
-            pictures = cut_text(name, cut, real)
-            with pikepdf.open(cut) as pdf:
-                for number, found in real.items():
-                    page = pdf.pages[number - 1]
-                    forget_notes(page, found, number in pictures)
-                    if number in pictures:
-                        put_picture(pdf, page, pictures[number])
-                    else:
-                        forget_marks(pdf, page)
-                remove_keys(pdf.Root, COPIES)
-                if '/AcroForm' in pdf.Root:
-                    remove_keys(pdf.Root.AcroForm, ['/XFA'])
-                for thing in all_objects(pdf):
-                    remove_keys(thing, ('/ActualText', '/Alt'))
-                    if '/Subtype' in thing and thing.Subtype == '/Form' and '/BBox' in thing:
-                        forget_marks(pdf, thing)
-                clean(pdf)
-                # pages can share a list of pictures, with the old ones in it
-                pdf.remove_unreferenced_resources()
-                pdf.save(output, fix_metadata_version=False)
+            write_clean(name, result, real, ())
+            unsafe = find_text(result, real)
+            if unsafe:
+                write_clean(name, result, real, unsafe)
+                unsafe = find_text(result, real)
         except BROKEN + (RuntimeError,):
             raise damaged(name)
+        if unsafe:
+            raise ValueError('some text is still there, this file can not be redacted')
+        os.replace(result, output)
