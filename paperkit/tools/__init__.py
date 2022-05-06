@@ -4,6 +4,7 @@ from paperkit.tools.common import open_pdf, parse_pages
 from paperkit.tools.compress import compress
 from paperkit.tools.crop import crop
 from paperkit.tools.extract import extract_images
+from paperkit.tools.find import find_text
 from paperkit.tools.hidden import find_hidden_data, remove_hidden_data
 from paperkit.tools.images import images_to_pdf
 from paperkit.tools.jpg import pdf_to_jpg

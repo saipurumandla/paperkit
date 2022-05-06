@@ -106,7 +106,13 @@ def hidden_data(files, folder, options):
 
 def redact(files, folder, options):
     output = os.path.join(folder, 'redacted.pdf')
-    tools.redact(list(files)[0], output, options['boxes'])
+    path = list(files)[0]
+    boxes = options['boxes'].split(';')
+    for kind in options['find'].split(','):
+        if kind.strip():
+            found = tools.find_text(path, kind.strip(), options['text'])
+            boxes += [','.join(str(value) for value in place) for place in found]
+    tools.redact(path, output, ';'.join(boxes))
     return output
 
 

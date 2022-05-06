@@ -1,13 +1,17 @@
 import {countText} from './names.js';
+import {writePages} from './pagelist.js';
 import {follow, place, showPages, view} from './viewer.js';
 
 const layer = document.getElementById('boxes');
 const field = document.getElementById('field');
 const button = document.querySelector('.main');
 const buttonText = button.textContent;
+const kind = document.getElementById('kind');
+const words = document.getElementById('words');
 const SMALLEST = 1.5;
 // each box has page, x, y, width and height in mm
 let boxes = [];
+let search = 0;
 
 function save() {
   field.value = boxes.map(box => [box.page, box.x, box.y, box.width, box.height]
@@ -116,17 +120,69 @@ view.paper.addEventListener('pointerdown', event => {
   }
 });
 
+function isCovered([page, x, y, width, height]) {
+  return boxes.some(box => box.page === page && box.x <= x + 0.1 && box.y <= y + 0.1 &&
+    box.x + box.width >= x + width - 0.1 && box.y + box.height >= y + height - 0.1);
+}
+
+async function find() {
+  const answer = document.getElementById('answer');
+  const data = new FormData();
+  const mine = ++search;
+  data.append('files', document.getElementById('files').files[0]);
+  data.append('kind', kind.value);
+  data.append('text', words.value);
+  answer.textContent = 'Looking...';
+  const result = await (await fetch('/redact/find', {method: 'POST', body: data})).json();
+  if (mine !== search) {
+    return;
+  }
+  if (result.error) {
+    answer.textContent = result.error;
+    return;
+  }
+  const found = result.found.filter(place => !isCovered(place));
+  found.forEach(([page, x, y, width, height]) => boxes.push({page, x, y, width, height}));
+  answer.textContent = !result.found.length ? 'Nothing found.'
+    : !found.length ? 'All of them are covered already.'
+      : `Covered ${countText(found.length, 'new place')} on page ` +
+        writePages([...new Set(found.map(place => place[0]))]) + '.';
+  showBoxes();
+  save();
+}
+
+function startSearch() {
+  find().catch(() => {
+    document.getElementById('answer').textContent = 'No answer from the server, try again.';
+  });
+}
+
+kind.addEventListener('change', () => {
+  words.hidden = kind.value !== 'text';
+});
+words.addEventListener('keydown', event => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    startSearch();
+  }
+});
+document.getElementById('find').addEventListener('click', startSearch);
+
 document.getElementById('add').addEventListener('click', () => {
   const box = add(0, 0, 0, 0);
   change(box, view.width / 2 - 20, view.height / 2 - 4, 40, 8);
   box.item.focus();
 });
 
-showPages(() => {
+function showBoxes() {
   layer.textContent = '';
   boxes.filter(box => box.page === view.number).forEach(show);
-}, () => {
+}
+
+showPages(showBoxes, () => {
   boxes = [];
+  search++;
+  document.getElementById('answer').textContent = '';
   document.getElementById('places').hidden = false;
   save();
 });

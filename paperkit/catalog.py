@@ -61,7 +61,7 @@ GROUPS = [
              {'password': ''}),
         Tool('hidden_data', 'Remove hidden data', 'author, dates and more', 'eye-off'),
         Tool('redact', 'Redact', 'black out names and numbers', 'edit-3',
-             {'boxes': ''}),
+             {'boxes': '', 'find': '', 'text': ''}),
         Tool('repair', 'Repair', 'a file that does not open', 'tool'),
     ]),
 ]

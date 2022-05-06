@@ -716,6 +716,12 @@ fieldset {
   border-radius: 50%;
 }
 
+@media (hover: hover) {
+  #boxes div:not(:hover):not(:focus):not(:focus-within) button {
+    opacity: 0;
+  }
+}
+
 #boxes .icon {
   display: block;
   width: 18px;
@@ -724,6 +730,10 @@ fieldset {
 
 #places {
   margin-bottom: 24px;
+}
+
+#words {
+  margin-top: 8px;
 }
 
 #count {

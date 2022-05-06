@@ -7,6 +7,19 @@
 <input type="hidden" name="boxes" id="field">
 <noscript><p class="error">This tool needs javascript to draw the boxes.</p></noscript>
 <div id="places" hidden>
+  <div class="field">
+    <label for="kind">Look for</label>
+    <select id="kind">
+      <option value="text">this text</option>
+      <option value="email">email addresses</option>
+      <option value="phone">phone numbers</option>
+      <option value="iban">bank accounts (iban)</option>
+      <option value="card">card numbers</option>
+    </select>
+    <input type="text" id="words" aria-label="Text to look for" autocomplete="off">
+    <button type="button" class="quiet" id="find">Find and cover</button>
+    <p class="hint" id="answer" aria-live="polite"></p>
+  </div>
   <p id="count" aria-live="polite"></p>
   <button type="button" class="quiet" id="add">Add a box to this page</button>
   <p class="hint">Drag a box to move it. With the keyboard use the arrow keys, with shift they change the size. Delete takes it away.</p>
@@ -15,6 +28,7 @@
 <p class="hint">Title, author, bookmarks, attached files and old versions are removed from the whole file, they can repeat the same words.</p>
 <p class="hint">If there is a drawing under a box the whole page becomes a picture, you can not search it after.</p>
 {% endblock %}
+{% block where %}Goes to this server when you look for text or press the button.{% endblock %}
 {% block button %}Redact{% endblock %}
 {% block after %}<p class="hint">Read the new file once before you send it. A name can be on more pages than you think.</p>{% endblock %}
 {% block scripts %}<script type="module" src="/static/js/redact.js"></script>{% endblock %}

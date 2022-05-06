@@ -3,7 +3,7 @@ import tempfile
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from paperkit import settings, tools
+from paperkit import child, settings, tools
 from paperkit.answers import OPEN, read_form, send_file
 from paperkit.catalog import GROUPS, TOOLS
 from paperkit.files import user_message
@@ -26,6 +26,19 @@ def look_for_hidden_data(form=Depends(read_form)):
         try:
             files = save_uploads(form.uploads, folder, TOOLS['hidden_data'])
             return {'found': tools.find_hidden_data(list(files)[0])}
+        except ValueError as e:
+            return JSONResponse({'error': user_message(e, files)}, 400)
+
+
+@router.post('/redact/find')
+def find_text_to_redact(form=Depends(read_form)):
+    with tempfile.TemporaryDirectory(prefix=PREFIX, dir=settings.FOLDER) as folder:
+        files = {}
+        try:
+            files = save_uploads(form.uploads, folder, TOOLS['redact'])
+            found = child.run(tools.find_text, list(files)[0], form.fields.get('kind', ''),
+                              form.fields.get('text', ''))
+            return {'found': found}
         except ValueError as e:
             return JSONResponse({'error': user_message(e, files)}, 400)
 

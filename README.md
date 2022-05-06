@@ -56,6 +56,10 @@ links and form fields there. Title, author, bookmarks, the structure for screen 
 attached files and old versions are removed from the whole file, because they can repeat the
 words. When a drawing or a see-through picture is under a box, the page becomes a picture.
 
+Paperkit can look for email addresses, phone numbers, bank accounts (iban), card numbers or a
+text you type. It shows a box on every place and you decide. It does not find everything: text
+in pictures needs ocr first, and not every way to write a phone number is known.
+
 It can not know what you forgot. The length of a box also tells something, and the same name
 can be on another page. Read the result before you send it.
 
@@ -181,11 +185,12 @@ file or an option, 429 means too many requests, `Retry-After` has the seconds to
 | password | password |  |
 | unlock | password |  |
 | hidden-data |  |  |
-| redact | boxes |  |
+| redact | boxes, find, text |  |
 | repair |  | yes |
 
 Pages are written like `1,4-6`, boxes like `1,20,30,50,8;2,20,30,50,8` with page, left, top, width
-and height in mm. Merge, bates and images-to-pdf take many files, web-page takes
+and height in mm. For redact `find=email,phone,iban,card` covers all of them without a question, `find=text`
+looks for `text`. Merge, bates and images-to-pdf take many files, web-page takes
 none.
 
 PyMuPDF and Ghostscript are under the AGPL, think of it if you build something on top.
