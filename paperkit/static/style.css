@@ -98,7 +98,8 @@ a {
 a:focus,
 button:focus,
 input:focus,
-select:focus {
+select:focus,
+textarea:focus {
   outline: 3px solid #1d1d1b;
   outline-offset: 2px;
 }
@@ -549,6 +550,17 @@ legend {
   max-width: 110px;
 }
 
+.field textarea {
+  width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: 2px solid #1d1d1b;
+  border-radius: 0;
+  resize: vertical;
+}
+
 .field input[type=range] {
   height: 30px;
   padding: 0;
@@ -728,6 +740,24 @@ fieldset {
   height: 18px;
 }
 
+#marks div {
+  position: absolute;
+  overflow: hidden;
+  font-family: Helvetica, Arial, sans-serif;
+  line-height: 1.2;
+  white-space: pre-wrap;
+  background: rgba(255, 201, 60, 0.3);
+  cursor: pointer;
+}
+
+#marks .changed {
+  background: #fff3cf;
+}
+
+#marks .open {
+  outline: 3px solid #1d1d1b;
+}
+
 #places {
   margin-bottom: 24px;
 }
@@ -775,7 +805,8 @@ button:disabled {
   font-weight: normal;
 }
 
-.choice {
+.choice,
+.field > .choice {
   display: block;
   padding: 8px 0 8px 30px;
 }

@@ -46,6 +46,8 @@ GROUPS = [
         Tool('extract_images', 'Extract images', 'the photos inside of a pdf', 'download'),
     ]),
     ('Write on pages', [
+        Tool('fill', 'Fill a form', 'type into the fields', 'edit',
+             {'values': ''}),
         Tool('watermark', 'Watermark', 'draft or copy on every page', 'droplet',
              {'text': '', 'place': 'across', 'opacity': '30'}),
         Tool('page_numbers', 'Page numbers', 'on the top or bottom', 'hash',

@@ -1,0 +1,15 @@
+{% extends "tool.html" %}
+{% from "preview.html" import preview %}
+{% block label %}Choose a pdf form{% endblock %}
+{% block preview %}
+{% call preview('Click a yellow field to fill it.') %}<div id="marks"></div>{% endcall %}
+{% endblock %}
+{% block options %}
+<input type="hidden" name="values" id="values">
+<noscript><p class="error">This tool needs javascript to show the fields.</p></noscript>
+<p class="hint" id="state" aria-live="polite">After you choose a file all its fields are here.</p>
+<div id="fields"></div>
+<p class="hint">The fields stay open, so you or somebody else can change them later. Sums and other things that a form counts by itself are not counted here, check them.</p>
+{% endblock %}
+{% block button %}Fill form{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/fill.js"></script>{% endblock %}

@@ -116,6 +116,12 @@ def redact(files, folder, options):
     return output
 
 
+def fill(files, folder, options):
+    output = os.path.join(folder, 'filled.pdf')
+    tools.fill_form(list(files)[0], output, options['values'])
+    return output
+
+
 QUICK_TOOLS = {
     'merge': merge,
     'split': split,
@@ -131,4 +137,5 @@ QUICK_TOOLS = {
     'unlock': unlock,
     'hidden_data': hidden_data,
     'redact': redact,
+    'fill': fill,
 }

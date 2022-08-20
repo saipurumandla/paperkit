@@ -27,6 +27,7 @@ Then open http://localhost:8000.
 | Pdf to jpg | all pages or only some, in 75, 150 or 300 dpi |
 | Extract images | all images of a pdf, as zip |
 | Compress | three levels, for scans |
+| Fill a form | types into the fields of a pdf form, they stay open |
 | Watermark | a gray text on every page, you choose place and opacity |
 | Page numbers | with or without total, can begin after a cover page |
 | Bates numbers | one running number with a prefix over many files, as zip |
@@ -179,6 +180,7 @@ file or an option, 429 means too many requests, `Retry-After` has the seconds to
 | web-page | url | yes |
 | pdf-to-jpg | dpi=150, pages | yes |
 | extract-images |  | yes |
+| fill | values |  |
 | watermark | text, place=across, opacity=30 |  |
 | page-numbers | place=bottom, style=number, first=1, from_page=1 |  |
 | bates | prefix, first=1, digits=6, place=bottom right |  |
@@ -190,7 +192,8 @@ file or an option, 429 means too many requests, `Retry-After` has the seconds to
 
 Pages are written like `1,4-6`, boxes like `1,20,30,50,8;2,20,30,50,8` with page, left, top, width
 and height in mm. For redact `find=email,phone,iban,card` covers all of them without a question, `find=text`
-looks for `text`. Merge, bates and images-to-pdf take many files, web-page takes
+looks for `text`. The values of fill are json, like `{"name": "Anna", "agree": true}`, for radio buttons
+the name of the choice. Merge, bates and images-to-pdf take many files, web-page takes
 none.
 
 PyMuPDF and Ghostscript are under the AGPL, think of it if you build something on top.

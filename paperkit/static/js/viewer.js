@@ -62,6 +62,12 @@ export function follow(event, move, done = () => {}) {
   paper.addEventListener('pointercancel', stop);
 }
 
+export async function openPage(wanted) {
+  if (wanted !== view.number) {
+    await showPage(wanted);
+  }
+}
+
 // calls first for a new file, then onPage for every page that is opened
 export function showPages(onPage, first = () => {}) {
   changed = onPage;
