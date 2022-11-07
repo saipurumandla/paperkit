@@ -12,6 +12,9 @@ from paperkit.quick import QUICK_TOOLS
 PREFIX = 'paperkit-'
 Upload = namedtuple('Upload', 'filename file')
 
+# bytes of a key file
+MAX_EXTRA = 100 * 1024
+
 
 def new_folder():
     return tempfile.mkdtemp(prefix=PREFIX, dir=settings.FOLDER)
@@ -66,21 +69,27 @@ def save_uploads(uploads, folder, tool):
 
 
 def read_options(form, tool):
-    return {name: form.get(name, default) for name, default in tool.options.items()}
+    options = {name: form.fields.get(name, default) for name, default in tool.options.items()}
+    # a private key stays in memory, it is never written into the folder
+    for name in tool.extra:
+        options[name] = form.files[name].read(MAX_EXTRA + 1) if name in form.files else b''
+        if len(options[name]) > MAX_EXTRA:
+            raise ValueError(f'the {name} file is too big')
+    return options
 
 
-def run_quick_tool(tool, uploads, form):
+def run_quick_tool(tool, form):
     folder = new_folder()
     files = {}
     try:
-        files = save_uploads(uploads, folder, tool)
+        files = save_uploads(form.uploads, folder, tool)
         output = child.run(QUICK_TOOLS[tool.name], files, folder, read_options(form, tool))
     except ValueError as e:
         raise ValueError(user_message(e, files))
     return output
 
 
-def start_slow_tool(tool, uploads, form):
+def start_slow_tool(tool, form):
     folder = new_folder()
-    files = save_uploads(uploads, folder, tool)
+    files = save_uploads(form.uploads, folder, tool)
     return jobs.start(tool.name, files, folder, read_options(form, tool))

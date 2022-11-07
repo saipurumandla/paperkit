@@ -8,7 +8,7 @@ from starlette.datastructures import UploadFile
 from paperkit.work import Upload
 
 OPEN = ['GET', 'HEAD']
-Form = namedtuple('Form', 'uploads fields')
+Form = namedtuple('Form', 'uploads fields files')
 
 
 async def read_form(request: Request):
@@ -16,13 +16,15 @@ async def read_form(request: Request):
         form = await request.form()
     except (KeyError, TypeError, ValueError):
         raise HTTPException(400, 'cant read this upload, it is broken')
-    uploads, fields = [], {}
+    uploads, fields, files = [], {}, {}
     for name, value in form.multi_items():
         if not isinstance(value, UploadFile):
             fields.setdefault(name, value)
         elif name == 'files':
             uploads.append(Upload(value.filename, value.file))
-    return Form(uploads, fields)
+        else:
+            files[name] = value.file
+    return Form(uploads, fields, files)
 
 
 class FileAnswer(FileResponse):

@@ -19,6 +19,7 @@ from paperkit.tools.remove import remove
 from paperkit.tools.reorder import reorder
 from paperkit.tools.repair import repair
 from paperkit.tools.rotate import rotate
+from paperkit.tools.sign import sign
 from paperkit.tools.split import split
 from paperkit.tools.straighten import straighten
 from paperkit.tools.unlock import unlock

@@ -25,6 +25,7 @@ class ToolInfo(BaseModel):
     files: Optional[str]
     many_files: bool
     options: Dict[str, str]
+    extra_files: List[str]
     slow: bool
 
 
@@ -65,6 +66,7 @@ def list_tools():
     return ToolList(tools=[
         ToolInfo(name=tool.name.replace('_', '-'), title=tool.title, text=tool.text,
                  files=tool.kind, many_files=tool.many, options=tool.options,
+                 extra_files=tool.extra,
                  slow=tool.name not in QUICK_TOOLS)
         for tool in TOOLS.values()])
 
@@ -74,13 +76,13 @@ def run_tool(name: str, form=Depends(read_form)):
     tool = TOOLS.get(name.replace('-', '_'))
     if tool is None:
         raise HTTPException(404, 'there is no tool with this name')
-    for option in form.fields:
-        if option not in tool.options:
+    for option in [*form.fields, *form.files]:
+        if option not in tool.options and option not in tool.extra:
             raise HTTPException(400, f'{option} is not an option of {name}')
     try:
         if tool.name in QUICK_TOOLS:
-            return send_file(run_quick_tool(tool, form.uploads, form.fields))
-        job_id = start_slow_tool(tool, form.uploads, form.fields)
+            return send_file(run_quick_tool(tool, form))
+        job_id = start_slow_tool(tool, form)
     except ValueError as e:
         raise HTTPException(400, str(e))
     return JSONResponse(job_info(job_id).dict(exclude_none=True), 202,

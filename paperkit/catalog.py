@@ -2,8 +2,9 @@ from collections import namedtuple
 
 
 # here means the browser does the work and the file is not sent
-class Tool(namedtuple('Tool', 'name title text icon options kind least many here',
-                      defaults=({}, 'pdf', 1, False, False))):
+# extra are names of other files a tool needs
+class Tool(namedtuple('Tool', 'name title text icon options kind least many here extra',
+                      defaults=({}, 'pdf', 1, False, False, ()))):
     @property
     def url(self):
         return '/' + self.name.replace('_', '-')
@@ -59,6 +60,8 @@ GROUPS = [
     ('Private papers', [
         Tool('password', 'Add a password', 'before you send it', 'lock',
              {'password': ''}),
+        Tool('sign', 'Sign', 'with your own key file', 'award',
+             {'password': '', 'reason': ''}, extra=('key',)),
         Tool('unlock', 'Remove a password', 'from a file you can open', 'unlock',
              {'password': ''}),
         Tool('hidden_data', 'Remove hidden data', 'author, dates and more', 'eye-off'),

@@ -550,6 +550,11 @@ legend {
   max-width: 110px;
 }
 
+.field input[type=file] {
+  height: auto;
+  padding: 10px;
+}
+
 .field textarea {
   width: 100%;
   padding: 8px 10px;

@@ -54,8 +54,8 @@ def add_tool(tool):
             if tool.name == 'password' and form.fields.get('repeat') != form.fields.get('password'):
                 raise ValueError('the two passwords are not the same')
             if tool.name in QUICK_TOOLS:
-                return send_file(run_quick_tool(tool, form.uploads, form.fields))
-            job_id = start_slow_tool(tool, form.uploads, form.fields)
+                return send_file(run_quick_tool(tool, form))
+            job_id = start_slow_tool(tool, form)
         except ValueError as e:
             return page(template, 400, tool=tool, form=form.fields, error=e)
         return RedirectResponse(f'/job/{job_id}', 303)

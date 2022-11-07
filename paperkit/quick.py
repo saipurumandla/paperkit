@@ -122,6 +122,12 @@ def fill(files, folder, options):
     return output
 
 
+def sign(files, folder, options):
+    output = os.path.join(folder, 'signed.pdf')
+    tools.sign(list(files)[0], output, options['key'], options['password'], options['reason'])
+    return output
+
+
 QUICK_TOOLS = {
     'merge': merge,
     'split': split,
@@ -138,4 +144,5 @@ QUICK_TOOLS = {
     'hidden_data': hidden_data,
     'redact': redact,
     'fill': fill,
+    'sign': sign,
 }
