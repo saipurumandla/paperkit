@@ -1,19 +1,41 @@
 {% extends "tool.html" %}
+{% from "preview.html" import preview %}
+{% block preview %}
+{% call preview('Draw your signature, then drag it to the right place.') %}
+<div id="mark" tabindex="0" role="group" aria-label="Your signature" hidden><img alt=""><i></i></div>
+{% endcall %}
+{% endblock %}
 {% block options %}
+<input type="hidden" name="place" id="place">
+<input type="file" name="picture" id="picture" hidden>
+<div class="field" id="write">
+  <span class="label" id="pad-label">Your signature</span>
+  <canvas id="pad" width="604" height="260" role="img" aria-labelledby="pad-label"></canvas>
+  <p class="pair">
+    <button type="button" class="plain" id="clear">Clear</button>
+    <label class="plain" for="own">Use a photo of it</label>
+    <input type="file" id="own" accept="image/png,image/jpeg">
+  </p>
+  <p class="hint" id="state" aria-live="polite">Draw with a finger, a pen or the mouse.</p>
+</div>
 <div class="field">
   <label for="key">Your key file</label>
   <input type="file" name="key" id="key" accept=".p12,.pfx">
-  <p class="hint">A .p12 or .pfx file with your certificate. It is used once and not saved on this server.</p>
+  <p class="hint">A .p12 or .pfx file with your certificate. With it a pdf reader can see if somebody changed the file after you signed. It is used once and not saved on this server.</p>
 </div>
-<div class="field">
-  <label for="password">Password of the key file</label>
-  <input type="password" name="password" id="password" autocomplete="off">
+<div id="with-key">
+  <div class="field">
+    <label for="password">Password of the key file</label>
+    <input type="password" name="password" id="password" autocomplete="off">
+  </div>
+  <div class="field">
+    <label for="reason">Reason</label>
+    <input type="text" name="reason" id="reason" maxlength="200" placeholder="I agree to this contract" value="{{ form.reason }}">
+    <p class="hint">Can stay empty. Pdf readers show it next to your name.</p>
+  </div>
 </div>
-<div class="field">
-  <label for="reason">Reason</label>
-  <input type="text" name="reason" id="reason" maxlength="200" placeholder="I agree to this contract" value="{{ form.reason }}">
-  <p class="hint">Can stay empty. Pdf readers show it next to your name.</p>
-</div>
-<p class="hint">A pdf reader can then see if the file was changed after you signed. Paperkit can not say if your signature counts for a contract. That depends on your country and on who made your certificate.</p>
+<p class="hint" id="no-key">Without a key file it is only a picture on the page. Everybody could copy it.</p>
+<p class="hint">Paperkit can not say if your signature counts for a contract. That depends on your country and on who made your certificate.</p>
 {% endblock %}
 {% block button %}Sign file{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/sign.js"></script>{% endblock %}

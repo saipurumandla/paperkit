@@ -36,7 +36,7 @@ Then open http://localhost:8000.
 | Remove a password | only with the right password, or when the file opens without one but blocks printing |
 | Remove hidden data | author, title, dates, attached files, scripts, names in comments, camera data in photos, old versions. Shows what it found first |
 | Redact | black boxes, text and pictures under them are cut out of the file |
-| Sign | with your own .p12 or .pfx key file, pdf readers see every later change |
+| Sign | draw your signature on the page, or sign with your .p12 or .pfx key file, or both |
 | Web page to pdf | public pages only, no javascript |
 
 Page numbers start with 1.
@@ -67,7 +67,9 @@ can be on another page. Read the result before you send it.
 
 ## Sign
 
-Sign needs a key file with your certificate, .p12 or .pfx. You can buy one, or make one at home:
+Draw your signature or take a photo of it, then put it on the page. This is only a picture and
+proves nothing. With a key file pdf readers see every later change of the file. It is a .p12 or
+.pfx file with your certificate. You can buy one, or make one at home:
 
     openssl req -x509 -newkey rsa:3072 -days 1095 -subj "/CN=Your Name" -keyout key.pem -out cert.pem
     openssl pkcs12 -export -inkey key.pem -in cert.pem -out me.p12
@@ -204,13 +206,14 @@ file or an option, 429 means too many requests, `Retry-After` has the seconds to
 | unlock | password |  |
 | hidden-data |  |  |
 | redact | boxes, find, text |  |
-| sign | password, reason |  |
+| sign | place, password, reason |  |
 | repair |  | yes |
 
 Pages are written like `1,4-6`, boxes like `1,20,30,50,8;2,20,30,50,8` with page, left, top, width
 and height in mm. For redact `find=email,phone,iban,card` covers all of them without a question, `find=text`
 looks for `text`. The values of fill are json, like `{"name": "Anna", "agree": true}`, for radio buttons
-the name of the choice. Sign needs a second file, `-F key=@me.p12`. Merge, bates and images-to-pdf take many files, web-page takes
+the name of the choice. Sign takes two
+more files, `-F key=@me.p12` and `-F picture=@signature.png`, the place of the picture is written like a box. Merge, bates and images-to-pdf take many files, web-page takes
 none.
 
 PyMuPDF and Ghostscript are under the AGPL, think of it if you build something on top.

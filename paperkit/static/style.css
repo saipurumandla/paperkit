@@ -527,6 +527,7 @@ textarea:focus {
 }
 
 .field > label,
+.label,
 legend {
   display: block;
   margin-bottom: 6px;
@@ -763,6 +764,76 @@ fieldset {
   outline: 3px solid #1d1d1b;
 }
 
+#mark {
+  position: absolute;
+  outline: 2px dashed #1d1d1b;
+  cursor: move;
+}
+
+#mark[hidden] {
+  display: none;
+}
+
+#mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#mark i {
+  position: absolute;
+  right: -13px;
+  bottom: -13px;
+  width: 26px;
+  height: 26px;
+  cursor: nwse-resize;
+}
+
+#mark i::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  width: 14px;
+  height: 14px;
+  background: #ffc93c;
+  border: 2px solid #1d1d1b;
+}
+
+#pad {
+  display: block;
+  width: 100%;
+  background: #fff;
+  border: 2px solid #1d1d1b;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.pair {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  margin: 8px 0 0;
+}
+
+#own {
+  position: absolute;
+  right: 0;
+  padding: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.pair label {
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.pair label:focus-within {
+  outline: 3px solid #1d1d1b;
+}
+
 #places {
   margin-bottom: 24px;
 }
@@ -873,6 +944,7 @@ button:hover,
 }
 
 main .plain,
+.pair .plain,
 .go .plain {
   width: auto;
   margin: 0;

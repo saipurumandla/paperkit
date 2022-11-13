@@ -12,8 +12,8 @@ from paperkit.quick import QUICK_TOOLS
 PREFIX = 'paperkit-'
 Upload = namedtuple('Upload', 'filename file')
 
-# bytes of a key file
-MAX_EXTRA = 100 * 1024
+# a key file or the picture of a signature
+MAX_EXTRA = 900 * 1024
 
 
 def new_folder():

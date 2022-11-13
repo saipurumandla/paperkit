@@ -9,7 +9,7 @@ from PIL import Image
 
 from paperkit.tools.common import check_output, damaged, open_pdf
 from paperkit.tools.hidden import BROKEN, all_objects, clean, remove_keys
-from paperkit.tools.stamp import visible_area
+from paperkit.tools.stamp import Box, on_page, visible_area
 
 MM = 72 / 25.4
 DPI = 200
@@ -17,8 +17,6 @@ MAX_PIXELS = 40 * 1000 * 1000
 MAX_BOXES = 2000
 THIN = 3
 BLACK = (0, 0, 0)
-# x1, y1, x2, y2
-Box = Tuple[float, float, float, float]
 Boxes = Dict[int, List[Box]]
 # more places where the text of a page is written
 COPIES = ('/Outlines', '/StructTreeRoot', '/MarkInfo', '/Threads')
@@ -46,15 +44,6 @@ def parse_boxes(text: str, total: int) -> Boxes:
             raise ValueError(f'the box "{part}" has a wrong size')
         boxes.setdefault(number, []).append((x, y, x + w, y + h))
     return boxes
-
-
-def on_page(page: pikepdf.Object, box: Box) -> Box:
-    """From the page as you see it, with top left as start, to the real page."""
-    _, height, (a, b, c, d, e, f) = visible_area(page)
-    corners = [(a * x + c * y + e, b * x + d * y + f)
-               for x in (box[0], box[2]) for y in (height - box[1], height - box[3])]
-    xs, ys = zip(*corners)
-    return min(xs), min(ys), max(xs), max(ys)
 
 
 def touch(one: Box, two: Box) -> bool:

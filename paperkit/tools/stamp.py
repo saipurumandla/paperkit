@@ -15,6 +15,8 @@ PLACES = {
     'bottom left': (0, 0), 'bottom': (0.5, 0), 'bottom right': (1, 0),
 }
 Matrix = Tuple[float, float, float, float, float, float]
+# x1, y1, x2, y2
+Box = Tuple[float, float, float, float]
 # page number, number of pages, width, height -> pdf drawing
 Draw = Callable[[int, int, float, float], str]
 
@@ -60,6 +62,15 @@ def visible_area(page: pikepdf.Object) -> Tuple[float, float, Matrix]:
     return width, height, (1, 0, 0, 1, x1, y1)
 
 
+def on_page(page: pikepdf.Object, box: Box) -> Box:
+    """From the page as you see it, with top left as start, to the real page."""
+    _, height, (a, b, c, d, e, f) = visible_area(page)
+    corners = [(a * x + c * y + e, b * x + d * y + f)
+               for x in (box[0], box[2]) for y in (height - box[1], height - box[3])]
+    xs, ys = zip(*corners)
+    return min(xs), min(ys), max(xs), max(ys)
+
+
 def draw_text(text: str, size: float, x: float, y: float, angle: float = 0) -> str:
     cos, sin = math.cos(angle), math.sin(angle)
     return (f'BT /F1 {size:.2f} Tf {cos:.4f} {sin:.4f} {-sin:.4f} {cos:.4f} {x:.2f} {y:.2f} Tm '
@@ -93,6 +104,20 @@ def put_around(pdf: pikepdf.Pdf, page: pikepdf.Object, before: str, after: str) 
         [pikepdf.Stream(pdf, after.encode())])
 
 
+def place_object(pdf: pikepdf.Pdf, page: pikepdf.Object, thing: pikepdf.Object,
+                 matrix: Matrix) -> None:
+    if '/Resources' not in page:
+        page.Resources = inherited(page, '/Resources') or pikepdf.Dictionary()
+    if '/XObject' not in page.Resources:
+        page.Resources.XObject = pikepdf.Dictionary()
+    number = 1
+    while f'/Stamp{number}' in page.Resources.XObject:
+        number += 1
+    page.Resources.XObject[f'/Stamp{number}'] = pdf.make_indirect(thing)
+    place = ' '.join(f'{x:.4f}' for x in matrix)
+    put_around(pdf, page, 'q\n', f'\nQ q {place} cm /Stamp{number} Do Q\n')
+
+
 def add_to_page(pdf: pikepdf.Pdf, page: pikepdf.Object, drawing: str, matrix: Matrix,
                 size: Tuple[float, float], opacity: float) -> None:
     form = pikepdf.Stream(pdf, f'/G1 gs {drawing}'.encode())
@@ -105,16 +130,7 @@ def add_to_page(pdf: pikepdf.Pdf, page: pikepdf.Object, drawing: str, matrix: Ma
             '/BaseFont': pikepdf.Name('/' + FONT), '/Encoding': pikepdf.Name.WinAnsiEncoding})}),
         '/ExtGState': pikepdf.Dictionary({'/G1': pikepdf.Dictionary({'/ca': opacity})}),
     })
-    if '/Resources' not in page:
-        page.Resources = inherited(page, '/Resources') or pikepdf.Dictionary()
-    if '/XObject' not in page.Resources:
-        page.Resources.XObject = pikepdf.Dictionary()
-    number = 1
-    while f'/Stamp{number}' in page.Resources.XObject:
-        number += 1
-    page.Resources.XObject[f'/Stamp{number}'] = pdf.make_indirect(form)
-    place = ' '.join(f'{x:.4f}' for x in matrix)
-    put_around(pdf, page, 'q\n', f'\nQ q {place} cm /Stamp{number} Do Q\n')
+    place_object(pdf, page, form, matrix)
 
 
 def stamp(name: str, output: str, draw: Draw, opacity: float = 1) -> None:

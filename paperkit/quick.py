@@ -124,7 +124,7 @@ def fill(files, folder, options):
 
 def sign(files, folder, options):
     output = os.path.join(folder, 'signed.pdf')
-    tools.sign(list(files)[0], output, options['key'], options['password'], options['reason'])
+    tools.sign(list(files)[0], output, **options)
     return output
 
 

@@ -60,8 +60,8 @@ GROUPS = [
     ('Private papers', [
         Tool('password', 'Add a password', 'before you send it', 'lock',
              {'password': ''}),
-        Tool('sign', 'Sign', 'with your own key file', 'award',
-             {'password': '', 'reason': ''}, extra=('key',)),
+        Tool('sign', 'Sign', 'by hand or with a key file', 'award',
+             {'place': '', 'password': '', 'reason': ''}, extra=('key', 'picture')),
         Tool('unlock', 'Remove a password', 'from a file you can open', 'unlock',
              {'password': ''}),
         Tool('hidden_data', 'Remove hidden data', 'author, dates and more', 'eye-off'),
