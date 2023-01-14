@@ -1,6 +1,7 @@
 import os
 import shutil
 import subprocess
+import time
 
 import pytest
 import reportlab
@@ -9,6 +10,7 @@ from reportlab.lib.utils import ImageReader
 from reportlab.pdfgen import canvas
 
 from paperkit import tools
+from paperkit.tools import common
 from paperkit.tools.ocr import count_skipped
 
 needs_tesseract = pytest.mark.skipif(not shutil.which('tesseract'),
@@ -39,7 +41,12 @@ def read_text(path):
 
 
 @needs_tesseract
-def test_text_of_scan(tmpdir):
+def test_text_of_scan(tmpdir, monkeypatch):
+    def look_often(process):
+        time.sleep(0.01)
+        return process.poll() is not None
+    # two pages can be ready before the first look
+    monkeypatch.setattr(common, 'is_finished', look_often)
     calls = []
     out = str(tmpdir.join('out.pdf'))
     tools.ocr(make_scan(tmpdir.join('a.pdf'), ['Invoice from March', 'second page']), out,
