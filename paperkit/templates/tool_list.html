@@ -1,0 +1,15 @@
+{% from "icon.html" import icon %}
+{% macro tool_list(groups) %}
+<div class="groups">
+  {% for name, tools in groups %}
+  <section>
+    <h2>{{ name }}</h2>
+    <ul class="tools">
+      {% for tool in tools %}
+      <li data-words="{{ tool.words }}"><a href="{{ tool.url }}">{{ icon(tool.icon) }}<strong>{{ tool.title }}{% if tool.here %}<em class="here">{{ icon('monitor') }}<span>on your device</span></em>{% endif %}</strong> <span>{{ tool.text }}</span></a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endfor %}
+</div>
+{% endmacro %}

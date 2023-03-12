@@ -213,3 +213,10 @@ def test_tools_that_stay_on_the_device(client):
     assert 'id="here" hidden' in client.get('/merge').text
     assert 'id="here"' not in client.get('/compress').text
     assert client.get('/').text.count('<em class="here">') == 3
+
+
+def test_home_page_has_every_tool(client):
+    text = client.get('/').text
+    for tool in TOOLS.values():
+        assert f'<li data-words="{tool.words}"><a href="{tool.url}">' in text
+        assert tool.words == tool.words.lower() != ''

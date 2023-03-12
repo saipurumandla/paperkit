@@ -1,27 +1,32 @@
 {% extends "base.html" %}
 {% from "icon.html" import icon %}
+{% from "tool_list.html" import tool_list %}
 {% block title %}Pdf tools{% endblock %}
 {% block page %}
 <main class="home">
-  <h1>Pdf tools</h1>
-  <div id="last" hidden>
-    <h2>Your last files</h2>
-    <ul class="jobs"></ul>
+  <div class="open-folder">
+    <div class="finder" id="finder" hidden>
+      <h1><label for="search">What do you want to do with your pdf?</label></h1>
+      <div class="search">
+        {{ icon('search') }}
+        <input type="search" id="search" placeholder="merge, shrink, black out a name" autocomplete="off" autocapitalize="off" spellcheck="false">
+        <kbd>/</kbd>
+      </div>
+    </div>
+    <noscript><h1>Pdf tools</h1></noscript>
   </div>
-  <p class="where here">{{ icon('monitor') }} These work in your browser, the file stays on your device. The other tools send it to this server and it is deleted after {{ keep_hours }} to {{ keep_hours + 1 }} hours.</p>
-  <div class="groups">
-    {% for name, tools in groups %}
-    <section>
-      <h2>{{ name }}</h2>
-      <ul class="tools">
-        {% for tool in tools %}
-        <li><a href="{{ tool.url }}">{{ icon(tool.icon) }}<strong>{{ tool.title }}{% if tool.here %}<em class="here">{{ icon('monitor') }}<span>on your device</span></em>{% endif %}</strong> <span>{{ tool.text }}</span></a></li>
-        {% endfor %}
-      </ul>
-    </section>
-    {% endfor %}
+  <div class="inside">
+    <div id="last" hidden>
+      <h2>Your last files</h2>
+      <ul class="jobs"></ul>
+    </div>
+    <p id="nothing" hidden></p>
+    <p class="hidden" id="found" role="status"></p>
+    {{ tool_list(groups) }}
+    <p class="where here">{{ icon('monitor') }} Tools with this sign work in your browser, the file stays on your device. The other tools send it to this server and it is deleted after {{ keep_hours }} to {{ keep_hours + 1 }} hours.</p>
   </div>
 </main>
 <script type="module">document.documentElement.classList.add('modules');</script>
 <script type="module" src="/static/js/jobs.js"></script>
+<script type="module" src="/static/js/search.js"></script>
 {% endblock %}
