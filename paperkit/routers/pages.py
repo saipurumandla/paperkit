@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 
 from paperkit import child, settings, tools
 from paperkit.answers import OPEN, read_form, send_file
-from paperkit.catalog import GROUPS, TOOLS
+from paperkit.catalog import TOOLS
 from paperkit.files import user_message
 from paperkit.pages import page
 from paperkit.quick import QUICK_TOOLS
@@ -16,7 +16,7 @@ router = APIRouter()
 
 @router.api_route('/', methods=OPEN)
 def index():
-    return page('index.html', groups=GROUPS)
+    return page('index.html')
 
 
 @router.post('/hidden-data/look')

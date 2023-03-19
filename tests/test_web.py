@@ -1,4 +1,5 @@
 import os
+import re
 import time
 import zipfile
 from io import BytesIO
@@ -197,10 +198,12 @@ def test_thumbnails(client):
         assert b'pdf.min.js' not in client.get(url).content
 
 
-def test_home_page_has_every_tool(client):
-    page = client.get('/').text
-    for name in TOOLS:
-        assert f'href="/{name.replace("_", "-")}"' in page
+def test_tool_page_links_all_tools(client):
+    text = client.get('/hidden-data').text
+    for tool in TOOLS.values():
+        assert f'<a href="{tool.url}"' in text
+    assert re.findall('<a href="(.*?)" aria-current="page">', text) == ['/hidden-data']
+    assert 'id="menu"' not in client.get('/').text
 
 
 def test_every_icon_is_in_the_file(client):

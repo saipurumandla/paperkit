@@ -4,9 +4,11 @@ from fastapi.responses import HTMLResponse
 from jinja2 import Environment, FileSystemLoader
 
 from paperkit import settings, tools
+from paperkit.catalog import GROUPS
 
 templates = Environment(loader=FileSystemLoader(os.path.join(os.path.dirname(__file__), 'templates')),
                         autoescape=True)
+templates.globals['groups'] = GROUPS
 templates.globals['ocr_languages'] = tools.ocr_languages
 
 

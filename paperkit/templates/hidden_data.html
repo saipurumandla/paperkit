@@ -5,8 +5,11 @@
   <dl></dl>
   <p class="hint">This list is what paperkit knows to look for. Other programs can hide more.</p>
 </div>
-<p class="hint">Takes out the name of the author, title, dates, the program that made the file, attached files, scripts, names in comments, camera data in photos and old versions of the file.</p>
-<p class="hint">Everything you can see stays, also the comments. If a name is written on a page, it is still there.</p>
+<details class="more" open>
+  <summary>What is taken out</summary>
+  <p class="hint">Takes out the name of the author, title, dates, the program that made the file, attached files, scripts, names in comments, camera data in photos and old versions of the file.</p>
+  <p class="hint">Everything you can see stays, also the comments. If a name is written on a page, it is still there.</p>
+</details>
 {% endblock %}
 {% block button %}Remove hidden data{% endblock %}
 {% block scripts %}<script type="module" src="/static/js/hidden.js"></script>{% endblock %}

@@ -6,15 +6,17 @@
 <form class="work" method="post" enctype="multipart/form-data">
   <div class="desk">
     {% block files %}
-    <div class="files">
-      <input type="file" name="files" id="files" accept="{% block accept %}.pdf{% endblock %}" {% block multiple %}{% endblock %} {% block count %}data-count{% endblock %}>
-      <label for="files"><strong>{% block label %}Choose a pdf file{% endblock %}</strong> <span>or drop {% block it %}it{% endblock %} here</span></label>
+    <div class="top">
+      <p id="chosen" aria-live="polite"></p>
+      <div class="files">
+        <input type="file" name="files" id="files" accept="{% block accept %}.pdf{% endblock %}" {% block multiple %}{% endblock %} {% block count %}data-count{% endblock %}>
+        <label for="files">{{ icon(tool.icon) }}<strong>{% block label %}Choose a pdf file{% endblock %}</strong> <span>or drop {% block it %}it{% endblock %} here</span></label>
+      </div>
+      {% if tool.here %}
+      <p class="where" id="here" hidden>{{ icon('monitor') }} Stays on your device, your browser does the work.</p>
+      {% endif %}
+      <p class="where" id="sent">{{ icon('server') }} {% block where %}Goes to this server when you press the button.{% endblock %} It is deleted after {{ keep_hours }} to {{ keep_hours + 1 }} hours.</p>
     </div>
-    {% if tool.here %}
-    <p class="where" id="here" hidden>{{ icon('monitor') }} Stays on your device, your browser does the work.</p>
-    {% endif %}
-    <p class="where" id="sent">{{ icon('server') }} {% block where %}Goes to this server when you press the button.{% endblock %} It is deleted after {{ keep_hours }} to {{ keep_hours + 1 }} hours.</p>
-    <p id="chosen" aria-live="polite"></p>
     {% block preview %}{% endblock %}
     <ol id="thumbs" data-worker="/static/pdfjs/pdf.worker.min.js" data-look="{% block look %}{% endblock %}"></ol>
     {% endblock %}

@@ -24,9 +24,12 @@
   <button type="button" class="quiet" id="add">Add a box to this page</button>
   <p class="hint">Drag a box to move it. With the keyboard use the arrow keys, with shift they change the size. Delete takes it away.</p>
 </div>
-<p class="hint">Text and pictures under a box are cut out of the file, not only covered. Comments, links and form fields under it go too.</p>
-<p class="hint">Title, author, bookmarks, attached files and old versions are removed from the whole file, they can repeat the same words.</p>
-<p class="hint">If there is a drawing under a box the whole page becomes a picture, you can not search it after.</p>
+<details class="more">
+  <summary>What is taken out</summary>
+  <p class="hint">Text and pictures under a box are cut out of the file, not only covered. Comments, links and form fields under it go too.</p>
+  <p class="hint">Title, author, bookmarks, attached files and old versions are removed from the whole file, they can repeat the same words.</p>
+  <p class="hint">If there is a drawing under a box the whole page becomes a picture, you can not search it after.</p>
+</details>
 {% endblock %}
 {% block where %}Goes to this server when you look for text or press the button.{% endblock %}
 {% block button %}Redact{% endblock %}
