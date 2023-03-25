@@ -498,7 +498,7 @@ html {
 }
 
 /* after a file is there the sheet becomes a bar over the pages */
-.js .filled .top {
+.js .filled .chosen {
   position: sticky;
   z-index: 3;
   top: 0;
@@ -1394,7 +1394,7 @@ footer {
     margin-top: 12px;
   }
 
-  .js .filled .top {
+  .js .filled .chosen {
     position: static;
     justify-content: space-between;
     margin: 0 -16px;

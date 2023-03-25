@@ -6,7 +6,7 @@
 <form class="work" method="post" enctype="multipart/form-data">
   <div class="desk">
     {% block files %}
-    <div class="top">
+    <div class="chosen">
       <p id="chosen" aria-live="polite"></p>
       <div class="files">
         <input type="file" name="files" id="files" accept="{% block accept %}.pdf{% endblock %}" {% block multiple %}{% endblock %} {% block count %}data-count{% endblock %}>
