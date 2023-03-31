@@ -206,10 +206,18 @@ def test_tool_page_links_all_tools(client):
     assert 'id="menu"' not in client.get('/').text
 
 
+def test_dark_colors_have_a_light_one(client):
+    light = re.findall(r'^  (--\w+):', client.get('/static/style.css').text, re.M)
+    dark = re.findall(r'^  (--\w+):', client.get('/static/dark.css').text, re.M)
+    assert dark and set(dark) <= set(light)
+    used = re.findall(r'var\((--\w+)\)', client.get('/static/style.css').text)
+    assert set(used) == set(light)
+
+
 def test_every_icon_is_in_the_file(client):
     icons = client.get('/static/feather/icons.svg').text
-    for tool in TOOLS.values():
-        assert f'id="{tool.icon}"' in icons
+    for name in [tool.icon for tool in TOOLS.values()] + ['moon', 'sun']:
+        assert f'id="{name}"' in icons
 
 
 def test_tools_that_stay_on_the_device(client):

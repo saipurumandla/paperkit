@@ -1,0 +1,25 @@
+:root {
+  color-scheme: dark;
+  --ink: #ece8de;
+  --gray: #aca79b;
+  --sheet: #262421;
+  --desk: #191816;
+  --line: #45423c;
+  --edge: #8f8b80;
+  --open: #3d3210;
+  --light: #453915;
+  --pale: #3b3320;
+  --bad: #ff9d8f;
+}
+
+.theme .sun {
+  display: inline;
+}
+
+.theme .moon {
+  display: none;
+}
+
+button:disabled {
+  opacity: 0.6;
+}

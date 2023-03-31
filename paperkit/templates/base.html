@@ -7,20 +7,30 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock %} - paperkit</title>
   <link rel="stylesheet" href="/static/style.css">
+  <link rel="stylesheet" href="/static/dark.css" id="dark" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="/static/favicon.png">
   {% block head %}{% endblock %}
-  <script>document.documentElement.className = 'js';</script>
+  <script>
+    document.documentElement.className = 'js';
+    // here and not in a file, or the page is white for a moment
+    try {
+      document.getElementById('dark').media = localStorage.getItem('theme') || '(prefers-color-scheme: dark)';
+    } catch (error) {}
+  </script>
 </head>
 <body>
   <header class="folder">
     <a href="/" {% if tool %}class="behind"{% endif %}>paperkit</a>
-    {% if tool %}{% block tab %}<a href="{{ tool.url }}">{{ icon(tool.icon) }}{{ tool.title }}</a>{% endblock %}
+    {% if tool %}{% block tab %}<a href="{{ tool.url }}">{{ icon(tool.icon) }}{{ tool.title }}</a>{% endblock %}{% endif %}
+    <button type="button" class="theme" id="theme" aria-label="Dark theme" hidden>{{ icon('moon', 'moon') }}{{ icon('sun', 'sun') }}</button>
+    {% if tool %}
     <details class="menu" id="menu">
       <summary aria-label="All tools">{{ icon('list') }}All tools</summary>
       <nav>{{ tool_list(groups, tool) }}</nav>
     </details>
     {% endif %}
   </header>
+  <script type="module" src="/static/js/theme.js"></script>
   {% if tool %}<script type="module" src="/static/js/menu.js"></script>{% endif %}
   {% block page %}
   <main class="table">
