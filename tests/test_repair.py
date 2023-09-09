@@ -1,5 +1,5 @@
 import pytest
-from PyPDF2 import PdfFileReader, PdfFileWriter
+from pypdf import PdfReader, PdfWriter
 
 from helpers import make_pdf, widths
 from paperkit import tools
@@ -50,8 +50,8 @@ def test_nothing_left(tmpdir, data, size):
 
 
 def test_locked_file(tmpdir):
-    writer = PdfFileWriter()
-    writer.appendPagesFromReader(PdfFileReader(make_pdf(tmpdir.join('a.pdf'), [101])))
+    writer = PdfWriter()
+    writer.append_pages_from_reader(PdfReader(make_pdf(tmpdir.join('a.pdf'), [101])))
     writer.encrypt('blue7')
     with open(str(tmpdir.join('locked.pdf')), 'wb') as f:
         writer.write(f)

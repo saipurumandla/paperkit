@@ -1,21 +1,6 @@
-from typing import Union
-
-import PyPDF2.generic
-import PyPDF2.utils
-from Crypto.Cipher import ARC4
-from PyPDF2 import PdfFileWriter
+from pypdf import PdfWriter
 
 from paperkit.tools.common import check_output, open_pdf, save
-
-
-def fast_rc4(key: Union[str, bytes], data: Union[str, bytes]) -> bytes:
-    raw_key, raw_data = [x.encode('latin-1') if isinstance(x, str) else bytes(x)
-                         for x in (key, data)]
-    return ARC4.new(raw_key).encrypt(raw_data)
-
-
-# the one in pypdf2 needs minutes for a scan
-PyPDF2.utils.RC4_encrypt = PyPDF2.generic.RC4_encrypt = fast_rc4
 
 
 def add_password(name: str, output: str, password: str) -> None:
@@ -26,8 +11,8 @@ def add_password(name: str, output: str, password: str) -> None:
     if not all(' ' <= c <= '~' for c in password):
         raise ValueError('use only english letters, numbers and signs in the password')
     check_output([name], output)
-    writer = PdfFileWriter()
+    writer = PdfWriter()
     for page in open_pdf(name).pages:
-        writer.addPage(page)
-    writer.encrypt(password)
+        writer.add_page(page)
+    writer.encrypt(password, algorithm='RC4-128')
     save(writer, output)

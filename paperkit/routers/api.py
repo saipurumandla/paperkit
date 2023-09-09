@@ -37,8 +37,8 @@ class JobInfo(BaseModel):
     id: str
     state: str
     progress: str
-    error: Optional[str]
-    file: Optional[str]
+    error: Optional[str] = None
+    file: Optional[str] = None
 
 
 def error(status, text, headers=None):
@@ -85,7 +85,7 @@ def run_tool(name: str, form=Depends(read_form)):
         job_id = start_slow_tool(tool, form)
     except ValueError as e:
         raise HTTPException(400, str(e))
-    return JSONResponse(job_info(job_id).dict(exclude_none=True), 202,
+    return JSONResponse(job_info(job_id).model_dump(exclude_none=True), 202,
                         {'Location': f'/api/jobs/{job_id}'})
 
 

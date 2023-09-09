@@ -212,7 +212,7 @@ def find_text(name: str, boxes: Boxes) -> Set[int]:
 
 def redact(name: str, output: str, boxes: str) -> None:
     check_output([name], output)
-    places = parse_boxes(boxes, open_pdf(name).getNumPages())
+    places = parse_boxes(boxes, len(open_pdf(name).pages))
     with tempfile.TemporaryDirectory(dir=os.path.dirname(os.path.abspath(output))) as folder:
         result = os.path.join(folder, 'result.pdf')
         try:

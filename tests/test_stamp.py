@@ -4,7 +4,7 @@ import subprocess
 
 import pytest
 from PIL import Image, ImageChops
-from PyPDF2 import PdfFileReader
+from pypdf import PdfReader
 
 from helpers import make_pdf
 from paperkit import tools
@@ -29,16 +29,16 @@ def changed_area(before, after):
 
 
 def stamp_text(page, name='/Stamp1'):
-    form = page['/Resources']['/XObject'][name].getObject()
-    return bytes.fromhex(re.search(r'<(\w+)> Tj', form.getData().decode()).group(1)).decode('cp1252')
+    form = page['/Resources']['/XObject'][name].get_object()
+    return bytes.fromhex(re.search(r'<(\w+)> Tj', form.get_data().decode()).group(1)).decode('cp1252')
 
 
 def test_watermark_on_every_page(tmpdir):
     pdf, out = make_pdf(tmpdir.join('a.pdf'), [300, 500]), str(tmpdir.join('out.pdf'))
     tools.watermark(pdf, out, '  Copy for\nAnna  € ')
-    pages = PdfFileReader(out).pages
+    pages = PdfReader(out).pages
     assert [stamp_text(page) for page in pages] == ['Copy for Anna €', 'Copy for Anna €']
-    assert [page.extractText().strip() for page in pages] == ['width 300', 'width 500']
+    assert [page.extract_text().split('\n')[0] for page in pages] == ['width 300', 'width 500']
 
 
 @needs_pdftoppm
@@ -58,7 +58,7 @@ def test_two_times(tmpdir):
     pdf, once, twice = [str(tmpdir.join(name)) for name in 'abc']
     tools.watermark(make_pdf(pdf, [300]), once, 'first')
     tools.watermark(once, twice, 'second')
-    page = PdfFileReader(twice).getPage(0)
+    page = PdfReader(twice).pages[0]
     assert [stamp_text(page, name) for name in ('/Stamp1', '/Stamp2')] == ['first', 'second']
 
 
@@ -106,7 +106,7 @@ def test_page_numbers(tmpdir, style, first, from_page, expected):
     pdf, out = make_pdf(tmpdir.join('a.pdf'), [300, 300, 300]), str(tmpdir.join('out.pdf'))
     tools.add_page_numbers(pdf, out, 'bottom', style, first, from_page)
     texts = [stamp_text(page) if '/XObject' in page['/Resources'] else None
-             for page in PdfFileReader(out).pages]
+             for page in PdfReader(out).pages]
     assert texts == expected
 
 
@@ -123,7 +123,7 @@ def test_wrong_page_numbers(tmpdir, place, style, first, from_page):
 def test_bates_numbers_go_on_in_next_file(tmpdir):
     inputs = [make_pdf(tmpdir.join('a.pdf'), [300, 300]), make_pdf(tmpdir.join('b.pdf'), [300])]
     files = tools.add_bates_numbers(inputs, str(tmpdir.join('out')), 'AB-', 99, 4)
-    texts = [stamp_text(page) for name in files for page in PdfFileReader(name).pages]
+    texts = [stamp_text(page) for name in files for page in PdfReader(name).pages]
     assert texts == ['AB-0099', 'AB-0100', 'AB-0101']
 
 

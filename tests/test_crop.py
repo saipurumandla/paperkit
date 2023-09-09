@@ -3,7 +3,7 @@ import subprocess
 
 import pytest
 from PIL import Image
-from PyPDF2 import PdfFileReader
+from pypdf import PdfReader
 from reportlab.pdfgen import canvas
 
 from helpers import make_pdf
@@ -24,7 +24,7 @@ def make_colored(path):
 
 
 def boxes(path):
-    return [[round(float(x)) for x in page.cropBox] for page in PdfFileReader(path).pages]
+    return [[round(float(x)) for x in page.cropbox] for page in PdfReader(path).pages]
 
 
 def test_crop_some_pages(tmpdir):

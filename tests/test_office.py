@@ -51,7 +51,7 @@ def count_images(pdf, outdir):
 @needs_office
 def test_letter(tmpdir):
     out = tools.office_to_pdf(make_odt(tmpdir.join('a.odt')), str(tmpdir.join('out')))
-    assert common.open_pdf(out).getNumPages() == 1
+    assert len(common.open_pdf(out).pages) == 1
 
 
 @needs_office

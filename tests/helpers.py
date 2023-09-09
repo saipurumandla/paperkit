@@ -1,7 +1,7 @@
 import re
 
 import pikepdf
-from PyPDF2 import PdfFileReader
+from pypdf import PdfReader
 from reportlab.pdfgen import canvas
 
 
@@ -16,7 +16,7 @@ def make_pdf(path, widths):
 
 
 def widths(path):
-    return [int(page.mediaBox.getWidth()) for page in PdfFileReader(path).pages]
+    return [int(page.mediabox.width) for page in PdfReader(path).pages]
 
 
 def secret_pages(name):

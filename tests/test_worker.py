@@ -46,7 +46,7 @@ def wait_for(job_id, states, seconds=60):
 
 def send(client, url, path, **fields):
     with open(path, 'rb') as f:
-        r = client.post(url, data=fields, files={'files': ('bills', f)}, allow_redirects=False)
+        r = client.post(url, data=fields, files={'files': ('bills', f)}, follow_redirects=False)
     assert r.status_code == 303
     return r.headers['Location'].split('/')[-1]
 
@@ -81,7 +81,7 @@ def test_every_slow_tool(client, worker, tmpdir, url, program, fields, start):
 
 def test_web_page_job_refuses_local_address(client, worker):
     r = client.post('/web-page', data={'url': 'http://127.0.0.1:1/'},
-                    allow_redirects=False)
+                    follow_redirects=False)
     job = wait_for(r.headers['Location'].split('/')[-1], ['done', 'failed'])
     assert job['state'] == 'failed'
     assert job['error'] != jobs.BROKEN

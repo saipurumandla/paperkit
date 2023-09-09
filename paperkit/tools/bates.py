@@ -15,7 +15,7 @@ def add_bates_numbers(inputs: List[str], outdir: str, prefix: str = '', first: i
     if not 1 <= digits <= 12:
         raise ValueError('digits must be between 1 and 12')
     prefix = check_text(prefix) if prefix.strip() else ''
-    pages = [open_pdf(name).getNumPages() for name in inputs]
+    pages = [len(open_pdf(name).pages) for name in inputs]
     if first < 0 or first + sum(pages) > 10 ** digits:
         raise ValueError(f'the numbers do not fit in {digits} digits')
     os.makedirs(outdir, exist_ok=True)

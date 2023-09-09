@@ -1,6 +1,6 @@
 from typing import List
 
-from PyPDF2 import PdfFileWriter
+from pypdf import PdfWriter
 
 from paperkit.tools.common import check_output, open_pdf, parse_pages, save
 
@@ -20,7 +20,7 @@ def parse_order(text: str, total: int) -> List[int]:
 def reorder(name: str, output: str, order: str) -> None:
     check_output([name], output)
     reader = open_pdf(name)
-    writer = PdfFileWriter()
-    for number in parse_order(order, reader.getNumPages()):
-        writer.addPage(reader.getPage(number - 1))
+    writer = PdfWriter()
+    for number in parse_order(order, len(reader.pages)):
+        writer.add_page(reader.pages[number - 1])
     save(writer, output)

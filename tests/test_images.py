@@ -1,6 +1,6 @@
 import pytest
 from PIL import Image
-from PyPDF2 import PdfFileReader
+from pypdf import PdfReader
 
 from paperkit import tools
 from paperkit.tools import images
@@ -12,8 +12,8 @@ def make_image(path, size, mode='RGB', color=None, **options):
 
 
 def sizes(path):
-    return [(round(float(p.mediaBox.getWidth())), round(float(p.mediaBox.getHeight())))
-            for p in PdfFileReader(path).pages]
+    return [(round(float(p.mediabox.width)), round(float(p.mediabox.height)))
+            for p in PdfReader(path).pages]
 
 
 def test_every_image_gets_a_page(tmpdir):

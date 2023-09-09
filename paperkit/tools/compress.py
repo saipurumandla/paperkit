@@ -11,7 +11,7 @@ def compress(name: str, output: str, level: str = 'normal',
     if level not in LEVELS:
         raise ValueError('level must be light, normal or strong')
     check_output([name], output)
-    pages = open_pdf(name).getNumPages()
+    pages = len(open_pdf(name).pages)
     with open(name, 'rb') as f:
         # ghostscript runs anything else as a postscript program
         if f.read(5) != b'%PDF-':
@@ -22,7 +22,7 @@ def compress(name: str, output: str, level: str = 'normal',
             progress(text.count('\nPage '), pages)
     run_program(['gs', '-dSAFER', '-dBATCH', '-dNOPAUSE', '-sDEVICE=pdfwrite',
                  '-dPDFSETTINGS=' + LEVELS[level], '-sOutputFile=' + output, name], name, watch)
-    if open_pdf(output).getNumPages() != pages:
+    if len(open_pdf(output).pages) != pages:
         raise damaged(name)
     if os.path.getsize(output) >= os.path.getsize(name):
         raise ValueError(f'{os.path.basename(name)} does not get smaller with this')

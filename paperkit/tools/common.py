@@ -4,9 +4,9 @@ import subprocess
 import tempfile
 import time
 from contextlib import contextmanager
-from typing import Callable, Container, Dict, Iterator, List, Optional, Set, Union
+from typing import Callable, Container, Dict, Iterator, List, Optional, Set
 
-from PyPDF2 import PdfFileMerger, PdfFileReader, PdfFileWriter
+from pypdf import PdfReader, PdfWriter
 
 from paperkit import settings
 
@@ -42,16 +42,16 @@ def check_header(name: str) -> None:
             raise ValueError(f'{os.path.basename(name)} is not a pdf file')
 
 
-def open_pdf(name: str) -> PdfFileReader:
+def open_pdf(name: str) -> PdfReader:
     check_header(name)
     try:
-        reader = PdfFileReader(name, strict=False)
-        if not reader.isEncrypted:
-            reader.getPage(0)
+        reader = PdfReader(name, strict=False)
+        if not reader.is_encrypted:
+            reader.pages[0]
     except Exception:
-        # pypdf2 can raise KeyError or TypeError too on a broken file
+        # pypdf can raise KeyError or TypeError too on a broken file
         raise damaged(name)
-    if reader.isEncrypted:
+    if reader.is_encrypted:
         raise ValueError(f'{os.path.basename(name)} has a password')
     return reader
 
@@ -61,7 +61,7 @@ def check_output(inputs: List[str], output: str) -> None:
         raise ValueError(f'{output} is an input file, pick another name')
 
 
-def save(writer: Union[PdfFileWriter, PdfFileMerger], output: str) -> None:
+def save(writer: PdfWriter, output: str) -> None:
     try:
         with open(output, 'wb') as f:
             writer.write(f)
@@ -73,12 +73,12 @@ def save(writer: Union[PdfFileWriter, PdfFileMerger], output: str) -> None:
 
 
 @contextmanager
-def only_pages(reader: PdfFileReader, wanted: Container[int]) -> Iterator[None]:
-    """A link would take its page along, so the other pages are empty while we save."""
+def only_pages(reader: PdfReader, wanted: Container[int]) -> Iterator[None]:
+    """A link would take its page along, so the other pages are empty while we copy."""
     emptied = []
     for number, page in enumerate(reader.pages, 1):
-        if number not in wanted and page.indirectRef:
-            real = page.indirectRef.getObject()
+        if number not in wanted and page.indirect_reference:
+            real = page.indirect_reference.get_object()
             emptied.append((real, dict(real)))
             real.clear()
     try:

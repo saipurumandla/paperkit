@@ -3,8 +3,7 @@ from io import BytesIO
 from typing import List, Optional
 
 from PIL import Image
-from PyPDF2 import PdfFileReader, PdfFileWriter
-from PyPDF2.pdf import PageObject
+from pypdf import PageObject, PdfReader, PdfWriter, Transformation
 
 from paperkit.tools.common import check_output, damaged, save
 
@@ -46,15 +45,14 @@ def open_image(name: str) -> Image.Image:
 
 def put_on_paper(image_page: PageObject, paper: str) -> PageObject:
     width, height = PAPERS[paper]
-    image_width = float(image_page.mediaBox.getWidth())
-    image_height = float(image_page.mediaBox.getHeight())
+    image_width = float(image_page.mediabox.width)
+    image_height = float(image_page.mediabox.height)
     if image_width > image_height:
         width, height = height, width
     scale = min((width - 2 * MARGIN) / image_width, (height - 2 * MARGIN) / image_height)
-    page = PageObject.createBlankPage(None, width, height)
-    page.mergeScaledTranslatedPage(image_page, scale,
-                                   (width - image_width * scale) / 2,
-                                   (height - image_height * scale) / 2)
+    page = PageObject.create_blank_page(None, width, height)
+    page.merge_transformed_page(image_page, Transformation().scale(scale).translate(
+        (width - image_width * scale) / 2, (height - image_height * scale) / 2))
     return page
 
 
@@ -62,10 +60,10 @@ def images_to_pdf(inputs: List[str], output: str, paper: Optional[str] = None) -
     if paper and paper not in PAPERS:
         raise ValueError('paper must be a4 or letter')
     check_output(inputs, output)
-    writer = PdfFileWriter()
+    writer = PdfWriter()
     for name in inputs:
         data = BytesIO()
         open_image(name).save(data, 'PDF', resolution=150, quality=90)
-        page = PdfFileReader(data).getPage(0)
-        writer.addPage(put_on_paper(page, paper) if paper else page)
+        page = PdfReader(data).pages[0]
+        writer.add_page(put_on_paper(page, paper) if paper else page)
     save(writer, output)

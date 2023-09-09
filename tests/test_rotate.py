@@ -1,5 +1,5 @@
 import pytest
-from PyPDF2 import PdfFileReader
+from pypdf import PdfReader
 
 from helpers import make_pdf
 from paperkit import tools
@@ -11,7 +11,7 @@ def three(tmpdir):
 
 
 def angles(path):
-    return [page.get('/Rotate', 0) % 360 for page in PdfFileReader(path).pages]
+    return [page.get('/Rotate', 0) % 360 for page in PdfReader(path).pages]
 
 
 def test_rotate_all(tmpdir, three):

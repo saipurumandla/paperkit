@@ -6,7 +6,7 @@ from io import BytesIO
 
 import pytest
 from PIL import Image
-from PyPDF2 import PdfFileReader
+from pypdf import PdfReader
 
 from helpers import make_pdf, widths
 from paperkit import cleaner, settings
@@ -56,7 +56,7 @@ def test_split_gives_zip(client, three):
 
 def test_rotate(client, three):
     r = send(client, '/rotate', [('a.pdf', three)], angle='90', pages='2')
-    pages = PdfFileReader(BytesIO(r.content)).pages
+    pages = PdfReader(BytesIO(r.content)).pages
     assert [p.get('/Rotate', 0) for p in pages] == [0, 90, 0]
 
 
@@ -72,7 +72,7 @@ def test_reorder(client, three):
 
 def test_crop(client, three):
     r = send(client, '/crop', [('a.pdf', three)], left='10', top='5,5', pages='2')
-    boxes = [p.cropBox for p in PdfFileReader(BytesIO(r.content)).pages]
+    boxes = [p.cropbox for p in PdfReader(BytesIO(r.content)).pages]
     assert [round(float(box[0]), 1) for box in boxes] == [0, 28.3, 0]
     assert round(float(boxes[1][3]), 1) == 384.4
 
@@ -112,7 +112,7 @@ def test_password_is_not_sent_back(client, three):
     r = send(client, '/password', [('a.pdf', three)], password='blue7', repeat='blue8')
     assert b'blue7' not in r.content
     r = send(client, '/password', [('a.pdf', three)], password='blue7', repeat='blue7')
-    assert PdfFileReader(BytesIO(r.content)).isEncrypted
+    assert PdfReader(BytesIO(r.content)).is_encrypted
 
 
 def test_unlock(client, three):
@@ -158,7 +158,7 @@ def test_no_file(client):
     # a browser sends an empty name when nothing is chosen
     body = (b'--x\r\nContent-Disposition: form-data; name="files"; filename=""\r\n'
             b'Content-Type: application/octet-stream\r\n\r\n\r\n--x--\r\n')
-    r = client.post('/split', data=body, headers={'Content-Type': 'multipart/form-data; boundary=x'})
+    r = client.post('/split', content=body, headers={'Content-Type': 'multipart/form-data; boundary=x'})
     assert r.status_code == 400
     assert 'choose a file first' in r.text
     assert client.post('/split', data={'pages': '1'}).status_code == 400

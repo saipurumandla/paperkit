@@ -18,7 +18,7 @@ def work():
 def post(client, url, path, **fields):
     with open(path, 'rb') as f:
         files = {'files': ('bills.pdf', f)}
-        return client.post(url, data=fields, files=files, allow_redirects=False)
+        return client.post(url, data=fields, files=files, follow_redirects=False)
 
 
 def get_json(client, url):
@@ -128,7 +128,7 @@ def test_log_has_job_id_but_no_names(client, queue, tmpdir):
     try:
         r = post(client, '/extract-images', make_pdf(tmpdir.join('a.pdf'), [101]))
         page = client.post('/web-page', data={'url': 'http://127.0.0.1:1/secret'},
-                           allow_redirects=False)
+                           follow_redirects=False)
         work()
     finally:
         logging.getLogger().removeHandler(handler)

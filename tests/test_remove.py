@@ -31,7 +31,7 @@ def linked_pages(path):
     for start, target in ((0, 2), (3, 1)):
         pdf.pages[start].Annots = pikepdf.Array([pdf.make_indirect(pikepdf.Dictionary(
             Type=pikepdf.Name.Annot, Subtype=pikepdf.Name.Link, Rect=[0, 0, 9, 9],
-            Dest=[pdf.pages[target], pikepdf.Name.Fit]))])
+            Dest=[pdf.pages[target].obj, pikepdf.Name.Fit]))])
     pdf.save(str(path) + '-linked')
     return str(path) + '-linked'
 

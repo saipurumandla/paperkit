@@ -3,7 +3,7 @@ import subprocess
 import sys
 
 import pytest
-from PyPDF2 import PdfFileReader, PdfFileWriter
+from pypdf import PdfReader, PdfWriter
 
 from helpers import make_pdf, widths
 from paperkit import tools
@@ -15,8 +15,8 @@ def plain(tmpdir):
 
 
 def lock(plain, path, user, owner):
-    writer = PdfFileWriter()
-    writer.appendPagesFromReader(PdfFileReader(plain))
+    writer = PdfWriter()
+    writer.append_pages_from_reader(PdfReader(plain))
     writer.encrypt(user, owner)
     with open(path, 'wb') as f:
         writer.write(f)
@@ -31,7 +31,7 @@ def test_unlock(tmpdir, plain, user, owner, password):
     locked, out = str(tmpdir.join('locked.pdf')), str(tmpdir.join('out.pdf'))
     lock(plain, locked, user, owner)
     tools.unlock(locked, out, password)
-    assert not PdfFileReader(out).isEncrypted
+    assert not PdfReader(out).is_encrypted
     assert widths(out) == [101, 102]
 
 

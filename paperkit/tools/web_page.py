@@ -1,6 +1,10 @@
+from PIL import ImageFile
 from weasyprint import HTML
 
 from paperkit.fetch import fetch
+
+# weasyprint changes it for everybody, then broken photos get a gray half
+ImageFile.LOAD_TRUNCATED_IMAGES = False
 
 
 def web_page_to_pdf(url: str, output: str) -> None:

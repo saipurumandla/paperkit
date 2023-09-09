@@ -1,5 +1,5 @@
 import pytest
-from PyPDF2 import PdfFileReader
+from pypdf import PdfReader
 
 from helpers import make_pdf
 from paperkit import tools
@@ -13,11 +13,11 @@ def two(tmpdir):
 def test_needs_the_password(tmpdir, two):
     out = str(tmpdir.join('out.pdf'))
     tools.add_password(two, out, 'blue house 7')
-    reader = PdfFileReader(out)
-    assert reader.isEncrypted
+    reader = PdfReader(out)
+    assert reader.is_encrypted
     assert reader.decrypt('wrong') == 0
     assert reader.decrypt('blue house 7') != 0
-    assert reader.getNumPages() == 2
+    assert len(reader.pages) == 2
     with open(out, 'rb') as f:
         assert b'width 101' not in f.read()
 

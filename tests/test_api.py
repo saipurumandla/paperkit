@@ -5,7 +5,7 @@ import zipfile
 from io import BytesIO
 
 import pytest
-from PyPDF2 import PdfFileReader
+from pypdf import PdfReader
 
 from helpers import make_pdf, widths
 from paperkit import jobs, settings
@@ -76,12 +76,12 @@ def test_zip(client, three, tool):
 def test_images_to_pdf(client, tmpdir):
     with open(make_image(tmpdir.join('a.png'), (100, 50)), 'rb') as f:
         r = post(client, 'images-to-pdf', [('a.png', f.read())])
-    assert PdfFileReader(BytesIO(r.content)).getNumPages() == 1
+    assert len(PdfReader(BytesIO(r.content)).pages) == 1
 
 
 def test_password_and_unlock(client, three):
     locked = post(client, 'password', [('a.pdf', three)], password='blue7').content
-    assert PdfFileReader(BytesIO(locked)).isEncrypted
+    assert PdfReader(BytesIO(locked)).is_encrypted
     r = post(client, 'unlock', [('a.pdf', locked)], password='red')
     assert (r.status_code, 'password' in answer(r)['error']) == (400, True)
     r = post(client, 'unlock', [('a.pdf', locked)], password='blue7')
@@ -161,7 +161,7 @@ def test_endless_tool_is_stopped(client, three, monkeypatch):
 def test_too_big_without_length(client, three, monkeypatch):
     monkeypatch.setattr(settings, 'MAX_MB', 0.001)
     start = b'--x\r\nContent-Disposition: form-data; name="a"\r\n\r\n'
-    r = client.post('/api/tools/rotate', data=(part for part in [start] + [b'x' * 900] * 5),
+    r = client.post('/api/tools/rotate', content=(part for part in [start] + [b'x' * 900] * 5),
                         headers={'Content-Type': 'multipart/form-data; boundary=x'})
     assert r.status_code == 413
 
@@ -172,7 +172,7 @@ def test_too_big_without_length(client, three, monkeypatch):
     ('multipart/form-data; boundary=x', b'--x\r\nContent-Disposition: form-data\r\n\r\na\r\n--x--\r\n'),
 ])
 def test_broken_upload(client, kind, body):
-    r = client.post('/api/tools/rotate', data=body, headers={'Content-Type': kind})
+    r = client.post('/api/tools/rotate', content=body, headers={'Content-Type': kind})
     assert r.status_code == 400
     assert answer(r)['error']
 

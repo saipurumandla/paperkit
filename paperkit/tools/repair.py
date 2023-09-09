@@ -50,7 +50,7 @@ def save_pages(data: bytes, output: str) -> int:
     try:
         pdf = pikepdf.open(BytesIO(data))
         pdf.save(output, fix_metadata_version=False)
-        return open_pdf(output).getNumPages()
+        return len(open_pdf(output).pages)
     except pikepdf.PasswordError:
         raise
     except (pikepdf.PdfError, RuntimeError, ValueError, TypeError, KeyError):

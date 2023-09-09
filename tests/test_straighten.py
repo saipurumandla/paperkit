@@ -1,7 +1,7 @@
 import shutil
 
 import pytest
-from PyPDF2 import PdfFileReader
+from pypdf import PdfReader
 from reportlab.pdfgen import canvas
 
 from paperkit import tools
@@ -26,9 +26,9 @@ def make_crooked(path, angles):
 
 
 def angles(path, tmpdir):
-    reader = PdfFileReader(path)
+    reader = PdfReader(path)
     return [find_angle(page_image(reader, path, number, str(tmpdir)))
-            for number in range(1, reader.getNumPages() + 1)]
+            for number in range(1, len(reader.pages) + 1)]
 
 
 @needs_pdftoppm
@@ -39,7 +39,7 @@ def test_crooked_pages(tmpdir):
     tools.straighten(pdf, out, lambda *args: calls.append(args))
     assert angles(out, tmpdir) == [0, 0, 0]
     assert calls == [(1, 3), (2, 3), (3, 3)]
-    assert 'line 7 with' in PdfFileReader(out).getPage(1).extractText()
+    assert 'line 7 with' in PdfReader(out).pages[1].extract_text()
 
 
 @needs_pdftoppm

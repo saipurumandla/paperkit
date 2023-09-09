@@ -31,7 +31,7 @@ def drop_blank_pages(name: str, output: str, progress: Optional[Progress] = None
     check_output([name], output)
     reader = open_pdf(name)
     folder = os.path.dirname(os.path.abspath(output))
-    total = reader.getNumPages()
+    total = len(reader.pages)
     blank = []
     for number in range(1, total + 1):
         if is_blank(page_image(reader, name, number, folder)):

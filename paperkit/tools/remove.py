@@ -1,4 +1,4 @@
-from PyPDF2 import PdfFileWriter
+from pypdf import PdfWriter
 
 from paperkit.tools.common import check_output, only_pages, open_pdf, parse_pages, save
 
@@ -6,13 +6,12 @@ from paperkit.tools.common import check_output, only_pages, open_pdf, parse_page
 def remove(name: str, output: str, pages: str) -> None:
     check_output([name], output)
     reader = open_pdf(name)
-    total = reader.getNumPages()
+    total = len(reader.pages)
     wanted = set(range(1, total + 1)) - parse_pages(pages, total)
     if not wanted:
         raise ValueError('cant remove every page')
-    writer = PdfFileWriter()
-    for number, page in enumerate(reader.pages, 1):
-        if number in wanted:
-            writer.addPage(page)
+    writer = PdfWriter()
     with only_pages(reader, wanted):
-        save(writer, output)
+        for number in sorted(wanted):
+            writer.add_page(reader.pages[number - 1])
+    save(writer, output)
