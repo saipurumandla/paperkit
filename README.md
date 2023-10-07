@@ -163,7 +163,7 @@ All of them are environment variables.
 ## Api
 
 Every tool works from a script too, with the same names as in the address of its page.
-`GET /api/tools` lists all tools, their options and the default values.
+`GET /api/tools` lists all tools with their options, default values and a json schema.
 
 Quick tools send the file back at once:
 

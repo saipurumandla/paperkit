@@ -5,7 +5,7 @@ import tempfile
 import uuid
 from collections import namedtuple
 
-from paperkit import child, jobs, settings
+from paperkit import child, jobs, options, settings
 from paperkit.files import user_message
 from paperkit.quick import QUICK_TOOLS
 
@@ -69,13 +69,15 @@ def save_uploads(uploads, folder, tool):
 
 
 def read_options(form, tool):
-    options = {name: form.fields.get(name, default) for name, default in tool.options.items()}
-    # a private key stays in memory, it is never written into the folder
-    for name in tool.extra:
-        options[name] = form.files[name].read(MAX_EXTRA + 1) if name in form.files else b''
-        if len(options[name]) > MAX_EXTRA:
+    values = dict(form.fields)
+    for name, file in form.files.items():
+        if name not in tool.extra:
+            raise ValueError(f'{name} is not an option of this tool')
+        # a private key stays in memory, it is never written into the folder
+        values[name] = file.read(MAX_EXTRA + 1)
+        if len(values[name]) > MAX_EXTRA:
             raise ValueError(f'the {name} file is too big')
-    return options
+    return options.read_options(tool.options, values)
 
 
 def run_quick_tool(tool, form):

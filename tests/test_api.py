@@ -10,6 +10,7 @@ from pypdf import PdfReader
 from helpers import make_pdf, widths
 from paperkit import jobs, settings
 from paperkit.catalog import TOOLS
+from paperkit.options import Compress
 from paperkit.quick import QUICK_TOOLS
 from test_images import make_image
 from test_jobs import work
@@ -35,6 +36,7 @@ def test_list_of_tools(client):
     tools = {tool['name']: tool for tool in answer(client.get('/api/tools'))['tools']}
     assert len(tools) == len(TOOLS)
     assert tools['page-numbers']['options']['first'] == '1'
+    assert tools['page-numbers']['options_schema']['properties']['first']['minimum'] == 0
     assert tools['merge']['many_files'] and not tools['merge']['slow']
     assert tools['ocr']['slow']
     assert tools['web-page']['files'] is None
@@ -90,7 +92,7 @@ def test_password_and_unlock(client, three):
 
 @pytest.mark.parametrize('tool,names,options,message', [
     ('rotate', ['a.pdf'], {'angle': '45'}, 'angle must be 90, 180 or 270'),
-    ('rotate', ['a.pdf'], {'angel': '90'}, 'angel is not an option of rotate'),
+    ('rotate', ['a.pdf'], {'angel': '90'}, 'angel is not an option of this tool'),
     ('rotate', ['a.pdf', 'b.pdf'], {}, 'choose only one file'),
     ('rotate', [], {}, 'choose a file first'),
     ('merge', ['a.pdf'], {}, 'choose at least 2 files'),
@@ -179,7 +181,7 @@ def test_broken_upload(client, kind, body):
 
 def test_slow_tool(client, queue, three, monkeypatch):
     def fake(files, folder, options, progress):
-        assert options == {'level': 'normal'}
+        assert options == Compress(level='normal')
         progress(3, 3)
         return list(files)[0]
     monkeypatch.setitem(jobs.SLOW_TOOLS, 'compress', fake)

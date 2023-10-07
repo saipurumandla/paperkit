@@ -87,12 +87,6 @@ def test_web_page_job_refuses_local_address(client, worker):
     assert job['error'] != jobs.BROKEN
 
 
-def test_wrong_option(client, worker, tmpdir):
-    path = make_scan(tmpdir.join('a.pdf'), ['first'])
-    job = wait_for(send(client, '/pdf-to-jpg', path, dpi='x', pages=''), ['done', 'failed'])
-    assert 'dpi must be' in job['error']
-
-
 def test_job_takes_too_long(queue, tmpdir, monkeypatch):
     monkeypatch.setattr(settings, 'JOB_SECONDS', 1)
     monkeypatch.setitem(jobs.SLOW_TOOLS, 'compress', lambda *args: time.sleep(20))

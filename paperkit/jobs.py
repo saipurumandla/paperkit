@@ -31,7 +31,7 @@ def blank(files, folder, options, progress):
 
 def compress(files, folder, options, progress):
     output = os.path.join(folder, 'compressed.pdf')
-    tools.compress(list(files)[0], output, options['level'], progress)
+    tools.compress(list(files)[0], output, options.level, progress)
     return output
 
 
@@ -45,7 +45,7 @@ def extract_images(files, folder, options, progress):
 
 def ocr(files, folder, options, progress):
     output = os.path.join(folder, 'searchable.pdf')
-    tools.ocr(list(files)[0], output, options['language'], progress)
+    tools.ocr(list(files)[0], output, options.language, progress)
     return output
 
 
@@ -58,9 +58,8 @@ def office(files, folder, options, progress):
 
 def pdf_to_jpg(files, folder, options, progress):
     path, name = list(files.items())[0]
-    dpi = int(options['dpi']) if options['dpi'].isdecimal() else 0
-    pages = tools.pdf_to_jpg(path, os.path.join(folder, 'pages'), dpi,
-                             options['pages'], progress)
+    pages = tools.pdf_to_jpg(path, os.path.join(folder, 'pages'), options.dpi,
+                             options.pages, progress)
     if len(pages) == 1:
         return pages[0]
     output = os.path.join(folder, 'pages.zip')
@@ -83,7 +82,7 @@ def straighten(files, folder, options, progress):
 
 def web_page(files, folder, options, progress):
     output = os.path.join(folder, 'page.pdf')
-    tools.web_page_to_pdf(options['url'], output)
+    tools.web_page_to_pdf(options.url, output)
     return output
 
 
@@ -212,7 +211,7 @@ def cancel(job_id):
 
 
 def start(tool, files, folder, options):
-    name = ', '.join(files.values()) or options.get('url', '')
+    name = ', '.join(files.values()) or getattr(options, 'url', '')
     job_id = str(uuid.uuid4())
     update(job_id, id=job_id, tool=tool, name=name, state='queued', progress='',
            folder=folder, error='', result='')

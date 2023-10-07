@@ -51,7 +51,7 @@ def add_tool(tool):
 
     def run(form=Depends(read_form)):
         try:
-            if tool.name == 'password' and form.fields.get('repeat') != form.fields.get('password'):
+            if tool.name == 'password' and form.fields.pop('repeat', None) != form.fields.get('password'):
                 raise ValueError('the two passwords are not the same')
             if tool.name in QUICK_TOOLS:
                 return send_file(run_quick_tool(tool, form))

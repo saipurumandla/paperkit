@@ -1,6 +1,6 @@
 import logging
 import os
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import JSONResponse
@@ -12,6 +12,7 @@ from paperkit import jobs, settings
 from paperkit.answers import read_form, send_file
 from paperkit.catalog import TOOLS
 from paperkit.middleware import TooBig
+from paperkit.options import defaults
 from paperkit.quick import QUICK_TOOLS
 from paperkit.work import run_quick_tool, start_slow_tool
 
@@ -25,6 +26,7 @@ class ToolInfo(BaseModel):
     files: Optional[str]
     many_files: bool
     options: Dict[str, str]
+    options_schema: Dict[str, Any]
     extra_files: List[str]
     slow: bool
 
@@ -65,7 +67,8 @@ def job_info(job_id):
 def list_tools():
     return ToolList(tools=[
         ToolInfo(name=tool.name.replace('_', '-'), title=tool.title, text=tool.text,
-                 files=tool.kind, many_files=tool.many, options=tool.options,
+                 files=tool.kind, many_files=tool.many, options=defaults(tool.options),
+                 options_schema=tool.options.model_json_schema(),
                  extra_files=tool.extra,
                  slow=tool.name not in QUICK_TOOLS)
         for tool in TOOLS.values()])
@@ -76,9 +79,6 @@ def run_tool(name: str, form=Depends(read_form)):
     tool = TOOLS.get(name.replace('-', '_'))
     if tool is None:
         raise HTTPException(404, 'there is no tool with this name')
-    for option in [*form.fields, *form.files]:
-        if option not in tool.options and option not in tool.extra:
-            raise HTTPException(400, f'{option} is not an option of {name}')
     try:
         if tool.name in QUICK_TOOLS:
             return send_file(run_quick_tool(tool, form))
