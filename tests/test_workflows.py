@@ -1,0 +1,104 @@
+import json
+import zipfile
+from io import BytesIO
+
+import pytest
+from pypdf import PdfReader
+
+from helpers import make_pdf, widths
+from paperkit.workflows.model import read_workflow
+from test_images import make_image
+from test_jobs import work
+
+
+def text(*steps):
+    return json.dumps({'steps': [{'tool': tool, 'options': options} for tool, options in steps]})
+
+
+def send(client, workflow, *paths, url='/api/workflows'):
+    files = []
+    for number, path in enumerate(paths, 1):
+        with open(path, 'rb') as f:
+            files.append(('files', (f'bill{number}.pdf', f.read())))
+    return client.post(url, data={'workflow': workflow}, files=files, follow_redirects=False)
+
+
+def run(client, workflow, *paths):
+    r = send(client, workflow, *paths)
+    assert r.status_code == 202
+    work()
+    return client.get(r.headers['Location']).json()
+
+
+@pytest.fixture
+def four(tmpdir):
+    return make_pdf(tmpdir.join('four.pdf'), [101, 102, 103, 104])
+
+
+def test_output_goes_into_next_tool(client, queue, four):
+    job = run(client, text(('remove', {'pages': '1'}), ('reorder', {'order': '3,1,2'}),
+                           ('rotate', {'pages': '1'})), four)
+    result = BytesIO(client.get(job['file']).content)
+    assert (job['state'], job['progress']) == ('done', '2/3')
+    assert widths(result) == [104, 102, 103]
+    assert [page.rotation for page in PdfReader(result).pages] == [90, 0, 0]
+
+
+def test_first_step_can_have_many_files(client, queue, tmpdir, four):
+    two = make_pdf(tmpdir.join('two.pdf'), [201, 202])
+    job = run(client, text(('merge', {}), ('remove', {'pages': '2-4'})), four, two)
+    assert widths(BytesIO(client.get(job['file']).content)) == [101, 201, 202]
+
+
+def test_last_step_can_give_a_zip(client, queue, four):
+    job = run(client, text(('remove', {'pages': '1'}), ('split', {'pages': 2})), four)
+    names = zipfile.ZipFile(BytesIO(client.get(job['file']).content)).namelist()
+    assert names == ['bill1-1.pdf', 'bill1-2.pdf']
+
+
+def test_begin_with_images(client, queue, tmpdir):
+    path = make_image(tmpdir.join('a.png'), (100, 50))
+    job = run(client, text(('images-to-pdf', {}), ('rotate', {})), path)
+    assert job['state'] == 'done'
+
+
+@pytest.mark.parametrize('steps,message', [
+    ([('split', {}), ('rotate', {})], 'Split makes no pdf, so it can only be the last step'),
+    ([('rotate', {}), ('merge', {})], 'Merge can only be the first step'),
+    ([('rotate', {}), ('office', {})], 'Office to pdf can only be the first step'),
+    ([('rotate', {}), ('shell', {})], 'step 2: there is no tool with the name "shell"'),
+    ([('../../etc', {})], 'step 1: there is no tool with the name "../../etc"'),
+    ([('workflow', {})], 'step 1: there is no tool with the name "workflow"'),
+    ([('rotate', {'angle': 45})], 'step 1: angle must be 90, 180 or 270'),
+    ([('rotate', {'output': '/etc/passwd'})], 'step 1: output is not an option of this tool'),
+    ([('password', {'password': 'blue7'})],
+     'step 1: Add a password needs a password or a key and does not work in a workflow'),
+    ([('sign', {})], 'step 1: Sign needs a password or a key and does not work in a workflow'),
+    ([('rotate', {})] * 13, 'a workflow can have 12 steps'),
+])
+def test_wrong_workflow(steps, message):
+    with pytest.raises(ValueError) as e:
+        read_workflow(text(*steps))
+    assert str(e.value) == message
+
+
+@pytest.mark.parametrize('body', ['', 'x', '[]', '{}', '{"steps": []}', '{"steps": ["rotate"]}',
+                                  '{"steps": [{"tool": "rotate", "run": "ls"}]}',
+                                  '{"steps": [{"tool": "rotate"}], "folder": "/"}'])
+def test_not_a_workflow(client, four, body):
+    r = send(client, body, four)
+    assert r.status_code == 400
+    assert r.json()['error'].startswith('a workflow is json')
+
+
+def test_workflow_page(client, queue, four):
+    page = client.get('/workflow').text
+    assert '<option value="rotate">' in page
+    assert '<option value="password">' not in page
+    r = send(client, text(('rotate', {})), four, url='/workflow')
+    assert r.status_code == 303
+    assert 'Waiting' in client.get(r.headers['Location']).text
+    r = send(client, text(('rotate', {'angle': 1})), four, url='/workflow')
+    assert r.status_code == 400
+    assert 'step 1: angle must be' in r.text
+    assert '&#34;angle&#34;: 1' in r.text

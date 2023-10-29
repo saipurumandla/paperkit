@@ -1,6 +1,5 @@
 import logging
 import os
-import re
 import shutil
 import signal
 import threading
@@ -14,89 +13,15 @@ from rq.exceptions import NoSuchJobError
 from rq.job import Job
 from rq.timeouts import JobTimeoutException
 
-from paperkit import settings, tools
-from paperkit.files import make_zip, user_message
+from paperkit import settings
+from paperkit.files import user_message
+from paperkit.slow import SLOW_TOOLS
+from paperkit.workflows.run import run_workflow
 
 BROKEN = 'something went wrong on the server'
 
 log = logging.getLogger('paperkit')
 connection = Redis.from_url(settings.REDIS_URL)
-
-
-def blank(files, folder, options, progress):
-    output = os.path.join(folder, 'no-blank-pages.pdf')
-    tools.drop_blank_pages(list(files)[0], output, progress)
-    return output
-
-
-def compress(files, folder, options, progress):
-    output = os.path.join(folder, 'compressed.pdf')
-    tools.compress(list(files)[0], output, options.level, progress)
-    return output
-
-
-def extract_images(files, folder, options, progress):
-    path, name = list(files.items())[0]
-    images = tools.extract_images(path, os.path.join(folder, 'images'))
-    output = os.path.join(folder, 'images.zip')
-    make_zip(images, output, name)
-    return output
-
-
-def ocr(files, folder, options, progress):
-    output = os.path.join(folder, 'searchable.pdf')
-    tools.ocr(list(files)[0], output, options.language, progress)
-    return output
-
-
-def office(files, folder, options, progress):
-    converted = tools.office_to_pdf(list(files)[0], os.path.join(folder, 'office'))
-    output = os.path.join(folder, 'document.pdf')
-    os.rename(converted, output)
-    return output
-
-
-def pdf_to_jpg(files, folder, options, progress):
-    path, name = list(files.items())[0]
-    pages = tools.pdf_to_jpg(path, os.path.join(folder, 'pages'), options.dpi,
-                             options.pages, progress)
-    if len(pages) == 1:
-        return pages[0]
-    output = os.path.join(folder, 'pages.zip')
-    numbers = [re.search(r'(\d+)\.jpg$', page).group(1) for page in pages]
-    make_zip(pages, output, name, numbers)
-    return output
-
-
-def repair(files, folder, options, progress):
-    output = os.path.join(folder, 'repaired.pdf')
-    tools.repair(list(files)[0], output)
-    return output
-
-
-def straighten(files, folder, options, progress):
-    output = os.path.join(folder, 'straight.pdf')
-    tools.straighten(list(files)[0], output, progress)
-    return output
-
-
-def web_page(files, folder, options, progress):
-    output = os.path.join(folder, 'page.pdf')
-    tools.web_page_to_pdf(options.url, output)
-    return output
-
-
-SLOW_TOOLS = {
-    'blank': blank,
-    'compress': compress,
-    'extract_images': extract_images,
-    'ocr': ocr,
-    'office': office,
-    'pdf_to_jpg': pdf_to_jpg,
-    'repair': repair,
-    'straighten': straighten,
-    'web_page': web_page,
-}
 
 
 def key(job_id):
@@ -180,7 +105,8 @@ def run_tool(job_id, tool, files, folder, options):
     log.info('job %s started, %s', job_id, tool)
     start = time.monotonic()
     try:
-        result = SLOW_TOOLS[tool](files, folder, options, progress)
+        function = run_workflow if tool == 'workflow' else SLOW_TOOLS[tool]
+        result = function(files, folder, options, progress)
     except ValueError as e:
         # e has only the random file name, but for a web page it has the address
         log.info('job %s refused, %s', job_id, e if files else 'no details for web pages')

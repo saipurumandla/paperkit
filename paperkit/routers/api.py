@@ -14,7 +14,7 @@ from paperkit.catalog import TOOLS
 from paperkit.middleware import TooBig
 from paperkit.options import defaults
 from paperkit.quick import QUICK_TOOLS
-from paperkit.work import run_quick_tool, start_slow_tool
+from paperkit.work import run_quick_tool, start_slow_tool, start_workflow
 
 log = logging.getLogger('paperkit')
 
@@ -63,6 +63,11 @@ def job_info(job_id):
     return info
 
 
+def started(job_id):
+    return JSONResponse(job_info(job_id).model_dump(exclude_none=True), 202,
+                        {'Location': f'/api/jobs/{job_id}'})
+
+
 @api.get('/tools', response_model=ToolList)
 def list_tools():
     return ToolList(tools=[
@@ -85,8 +90,15 @@ def run_tool(name: str, form=Depends(read_form)):
         job_id = start_slow_tool(tool, form)
     except ValueError as e:
         raise HTTPException(400, str(e))
-    return JSONResponse(job_info(job_id).model_dump(exclude_none=True), 202,
-                        {'Location': f'/api/jobs/{job_id}'})
+    return started(job_id)
+
+
+@api.post('/workflows')
+def run_workflow(form=Depends(read_form)):
+    try:
+        return started(start_workflow(form))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 
 @api.get('/jobs/{job_id}', response_model=JobInfo, response_model_exclude_none=True)

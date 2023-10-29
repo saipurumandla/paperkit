@@ -11,7 +11,7 @@ from paperkit.answers import OPEN
 from paperkit.log import setup
 from paperkit.middleware import LimitBody, LimitRequests, TooBig
 from paperkit.pages import problem
-from paperkit.routers import jobs, pages
+from paperkit.routers import jobs, pages, workflows
 from paperkit.routers.api import api, error
 
 setup()
@@ -34,6 +34,7 @@ app.mount('/api', api)
 app.mount('/static', StaticFiles(directory=os.path.join(os.path.dirname(__file__), 'static')))
 app.include_router(pages.router)
 app.include_router(jobs.router)
+app.include_router(workflows.router)
 
 
 @app.exception_handler(TooBig)

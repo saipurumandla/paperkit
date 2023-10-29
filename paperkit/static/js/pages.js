@@ -7,9 +7,9 @@ const list = document.getElementById('thumbs');
 const chosen = document.getElementById('chosen');
 const button = form.querySelector('.main');
 const buttonText = button.textContent;
-const counts = input.hasAttribute('data-count');
 let current = 0;
 let pdf = null;
+let counts = true;
 
 const observer = new IntersectionObserver(drawVisible, {rootMargin: '300px'});
 
@@ -107,6 +107,7 @@ async function showFirstPage(file, mine) {
 async function show() {
   const mine = ++current;
   const files = [].slice.call(input.files).sort(byName);
+  counts = input.hasAttribute('data-count');
   observer.disconnect();
   list.textContent = '';
   chosen.textContent = '';

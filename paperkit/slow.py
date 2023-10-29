@@ -1,0 +1,81 @@
+import os
+import re
+
+from paperkit import tools
+from paperkit.files import make_zip
+
+
+def blank(files, folder, options, progress):
+    output = os.path.join(folder, 'no-blank-pages.pdf')
+    tools.drop_blank_pages(list(files)[0], output, progress)
+    return output
+
+
+def compress(files, folder, options, progress):
+    output = os.path.join(folder, 'compressed.pdf')
+    tools.compress(list(files)[0], output, options.level, progress)
+    return output
+
+
+def extract_images(files, folder, options, progress):
+    path, name = list(files.items())[0]
+    images = tools.extract_images(path, os.path.join(folder, 'images'))
+    output = os.path.join(folder, 'images.zip')
+    make_zip(images, output, name)
+    return output
+
+
+def ocr(files, folder, options, progress):
+    output = os.path.join(folder, 'searchable.pdf')
+    tools.ocr(list(files)[0], output, options.language, progress)
+    return output
+
+
+def office(files, folder, options, progress):
+    converted = tools.office_to_pdf(list(files)[0], os.path.join(folder, 'office'))
+    output = os.path.join(folder, 'document.pdf')
+    os.rename(converted, output)
+    return output
+
+
+def pdf_to_jpg(files, folder, options, progress):
+    path, name = list(files.items())[0]
+    pages = tools.pdf_to_jpg(path, os.path.join(folder, 'pages'), options.dpi,
+                             options.pages, progress)
+    if len(pages) == 1:
+        return pages[0]
+    output = os.path.join(folder, 'pages.zip')
+    numbers = [re.search(r'(\d+)\.jpg$', page).group(1) for page in pages]
+    make_zip(pages, output, name, numbers)
+    return output
+
+
+def repair(files, folder, options, progress):
+    output = os.path.join(folder, 'repaired.pdf')
+    tools.repair(list(files)[0], output)
+    return output
+
+
+def straighten(files, folder, options, progress):
+    output = os.path.join(folder, 'straight.pdf')
+    tools.straighten(list(files)[0], output, progress)
+    return output
+
+
+def web_page(files, folder, options, progress):
+    output = os.path.join(folder, 'page.pdf')
+    tools.web_page_to_pdf(options.url, output)
+    return output
+
+
+SLOW_TOOLS = {
+    'blank': blank,
+    'compress': compress,
+    'extract_images': extract_images,
+    'ocr': ocr,
+    'office': office,
+    'pdf_to_jpg': pdf_to_jpg,
+    'repair': repair,
+    'straighten': straighten,
+    'web_page': web_page,
+}

@@ -32,7 +32,8 @@ function showProgress(answer, start) {
     bar.className = 'bar counted';
     bar.firstElementChild.style.width = percent + '%';
     bar.setAttribute('aria-valuenow', Math.round(percent));
-    text.textContent = `${done} of ${total} pages`;
+    text.textContent = job.dataset.unit === 'step'
+      ? `Step ${done + 1} of ${total}` : `${done} of ${total} pages`;
   } else if (answer.state === 'running') {
     text.textContent = 'Working for ' + duration(start);
   }

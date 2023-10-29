@@ -42,7 +42,7 @@ def test_broken_page(client, monkeypatch):
     assert 'oops' not in r.text
 
 
-@pytest.mark.parametrize('url', ['/'] + [tool.url for tool in TOOLS.values()])
+@pytest.mark.parametrize('url', ['/', '/workflow'] + [tool.url for tool in TOOLS.values()])
 def test_scripts_exist(client, url):
     waiting, seen = re.findall(r'(?:src|data-worker)="([^"]+)"', client.get(url).text), set()
     while waiting:

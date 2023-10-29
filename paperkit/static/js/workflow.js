@@ -1,0 +1,134 @@
+import {drawFields, readFields} from './fields.js';
+import {countText} from './names.js';
+
+const ACCEPT = {
+  pdf: ['.pdf', 'Choose a pdf file'],
+  image: ['.jpg,.jpeg,.png', 'Choose jpg or png images'],
+  office: ['.doc,.docx,.odt,.xls,.xlsx,.ods,.ppt,.pptx,.odp', 'Choose a document']
+};
+const groups = JSON.parse(document.getElementById('tools').textContent);
+const tools = new Map(groups.flatMap(group => group[1]).map(tool => [tool.name, tool]));
+const list = document.getElementById('steps');
+const field = document.getElementById('workflow');
+const files = document.getElementById('files');
+const news = document.getElementById('news');
+const button = files.form.querySelector('.main');
+const usual = news.textContent;
+let count = 0;
+
+function toolOf(item) {
+  return tools.get(item.dataset.tool);
+}
+
+function problem(items) {
+  const chain = items.map(toolOf);
+  for (let i = 1; i < chain.length; i++) {
+    if (chain[i - 1].gives !== 'pdf') {
+      return `${chain[i - 1].title} makes no pdf, so it can only be the last step.`;
+    }
+    if (chain[i].kind !== 'pdf' || chain[i].least > 1) {
+      return `${chain[i].title} can only be the first step.`;
+    }
+  }
+  return '';
+}
+
+function askForFiles(tool) {
+  const [accept, label] = ACCEPT[tool ? tool.kind || 'pdf' : 'pdf'];
+  const many = Boolean(tool && tool.many);
+  const pdfs = accept === '.pdf';
+  files.closest('.chosen').hidden = Boolean(tool && !tool.kind);
+  if (files.accept === accept && files.multiple === many) {
+    return;
+  }
+  files.accept = accept;
+  files.multiple = many;
+  files.toggleAttribute('data-count', pdfs);
+  files.labels[0].querySelector('strong').textContent = many && pdfs ? 'Choose pdf files' : label;
+  files.dispatchEvent(new Event('change'));
+}
+
+function update() {
+  const items = Array.from(list.children);
+  const steps = items.map((item, i) => {
+    const options = readFields(item, toolOf(item));
+    item.querySelector('strong').textContent = `${i + 1}. ${toolOf(item).title}`;
+    item.querySelector('summary span').textContent = Object.values(options).join(', ');
+    item.querySelector('[data-move="-1"]').disabled = i === 0;
+    item.querySelector('[data-move="1"]').disabled = i === items.length - 1;
+    return {tool: item.dataset.tool.replace(/_/g, '-'), options};
+  });
+  const wrong = problem(items);
+  field.value = steps.length ? JSON.stringify({steps}) : '';
+  document.getElementById('start').hidden = steps.length > 0;
+  news.textContent = wrong || (steps.length ? usual : 'Add a step first.');
+  news.classList.toggle('bad', Boolean(wrong));
+  button.disabled = Boolean(wrong) || !steps.length;
+  button.textContent = steps.length ? `Run ${countText(steps.length, 'step')}` : 'Run';
+  askForFiles(items.length ? toolOf(items[0]) : null);
+}
+
+function addStep(name, options = {}, open = true) {
+  const item = document.getElementById('step').content.firstElementChild.cloneNode(true);
+  item.dataset.tool = name;
+  drawFields(item.querySelector('.fields'), `step-${++count}`, tools.get(name), options);
+  const details = item.querySelector('details');
+  details.open = open && Object.keys(tools.get(name).fields).length > 0;
+  details.classList.toggle('plain-step', !Object.keys(tools.get(name).fields).length);
+  list.append(item);
+  return item;
+}
+
+function load(text) {
+  list.textContent = '';
+  const {steps} = JSON.parse(text);
+  steps.forEach(step => addStep(step.tool.replace(/-/g, '_'), step.options || {}, false));
+}
+
+document.getElementById('add').addEventListener('click', () => {
+  list.querySelectorAll('details').forEach(details => {
+    details.open = false;
+  });
+  const item = addStep(document.getElementById('next').value);
+  update();
+  (item.querySelector('input, select') || item.querySelector('summary')).focus();
+});
+
+list.addEventListener('click', event => {
+  const move = event.target.closest('[data-move]');
+  if (!move) {
+    return;
+  }
+  const item = move.closest('li');
+  if (move.dataset.move === '-1') {
+    item.previousElementSibling.before(item);
+  } else if (move.dataset.move === '1') {
+    item.nextElementSibling.after(item);
+  } else {
+    const near = item.nextElementSibling || item.previousElementSibling;
+    item.remove();
+    (near ? near.querySelector('summary') : document.getElementById('next')).focus();
+  }
+  update();
+  if (item.isConnected) {
+    move.disabled ? item.querySelector('[data-move]:not(:disabled)').focus() : move.focus();
+  }
+});
+
+list.addEventListener('input', update);
+files.form.addEventListener('invalid', event => {
+  // a closed step hides the field that is wrong
+  const details = event.target.closest('details');
+  if (details) {
+    details.open = true;
+  }
+}, true);
+
+if (field.value) {
+  try {
+    load(field.value);
+  } catch (error) {
+    console.warn('cant read this workflow', error);
+  }
+}
+update();

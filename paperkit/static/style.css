@@ -1337,6 +1337,100 @@ h2 {
   margin: 8px 0 0;
 }
 
+.chain {
+  max-width: 620px;
+  margin: 10px 8px 4px;
+  border: 2px solid var(--ink);
+}
+
+#steps {
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+}
+
+#steps li {
+  position: relative;
+  border-bottom: 1px solid var(--line);
+}
+
+#steps li:first-child {
+  border-top: 2px solid var(--ink);
+}
+
+#steps summary {
+  padding: 11px 108px 11px 0;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+#steps summary span {
+  color: var(--gray);
+}
+
+#steps .plain-step summary {
+  list-style: none;
+  cursor: default;
+}
+
+#steps .plain-step summary::-webkit-details-marker {
+  display: none;
+}
+
+#steps .fields {
+  padding: 4px 0 2px 16px;
+}
+
+#steps .field {
+  margin-bottom: 16px;
+}
+
+.moves {
+  position: absolute;
+  top: 6px;
+  right: 0;
+  display: flex;
+}
+
+.work .moves button {
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  padding: 0;
+  line-height: 0;
+  color: var(--ink);
+  background: none;
+}
+
+.work .moves button:hover:not(:disabled) {
+  background: var(--light);
+}
+
+.moves .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.adder {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.adder label {
+  flex: 0 0 100%;
+}
+
+.adder select {
+  flex: 1;
+}
+
+.work .adder button {
+  width: auto;
+  height: 44px;
+  margin: 0 0 0 8px;
+  padding: 0 20px;
+}
+
 /* messages lie on the desk like a paper slip */
 main.table {
   max-width: none;

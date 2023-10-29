@@ -1,0 +1,38 @@
+{% extends "tool.html" %}
+{% from "icon.html" import icon %}
+{% block multiple %}data-for-steps{% endblock %}
+{% block options %}
+<input type="hidden" name="workflow" id="workflow" value="{{ form.workflow }}">
+<noscript><p class="error">This page needs javascript. Scripts can use the api.</p></noscript>
+<p class="hint" id="start">Choose the tools in the order you need them. Each one gets the file of the tool before.</p>
+<ol id="steps"></ol>
+<div class="field adder">
+  <label for="next">Next step</label>
+  <select id="next">
+    {% for name, tools in step_groups if tools %}
+    <optgroup label="{{ name }}">
+      {% for tool in tools %}<option value="{{ tool.name }}">{{ tool.title }}</option>{% endfor %}
+    </optgroup>
+    {% endfor %}
+  </select>
+  <button type="button" class="quiet" id="add">Add</button>
+</div>
+<p class="hint">Tools that need a password or your signature are not in this list, do them at the end.</p>
+<template id="step">
+  <li>
+    <details open>
+      <summary><strong></strong> <span></span></summary>
+      <div class="fields"></div>
+    </details>
+    <div class="moves">
+      <button type="button" data-move="-1" aria-label="Up">{{ icon('arrow-up') }}</button>
+      <button type="button" data-move="1" aria-label="Down">{{ icon('arrow-down') }}</button>
+      <button type="button" data-move="0" aria-label="Take out">{{ icon('x') }}</button>
+    </div>
+  </li>
+</template>
+<script type="application/json" id="tools">{{ step_groups | tojson }}</script>
+{% endblock %}
+{% block button %}Run{% endblock %}
+{% block after %}<p class="hint" id="news" aria-live="polite">The next page shows how far it is.</p>{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/workflow.js"></script>{% endblock %}

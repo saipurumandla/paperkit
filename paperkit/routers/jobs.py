@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 
 from paperkit import jobs
 from paperkit.answers import OPEN, send_file
-from paperkit.catalog import TOOLS
+from paperkit.catalog import TOOLS, WORKFLOW
 from paperkit.pages import page
 
 router = APIRouter(prefix='/job/{job_id}')
@@ -23,7 +23,7 @@ def show_job(job_id: str):
     if job is None:
         raise HTTPException(404)
     size = os.path.getsize(find_result(job)) if job['state'] == 'done' else 0
-    return page('job.html', job=job, tool=TOOLS[job['tool']], size=size,
+    return page('job.html', job=job, tool=TOOLS.get(job['tool'], WORKFLOW), size=size,
                 filename=os.path.basename(job['result']))
 
 

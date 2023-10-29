@@ -141,6 +141,10 @@ def read_options(model: Type[Model], values: Dict[str, Any]) -> Model:
         raise ValueError(text.format(name=name, **first.get('ctx', {}))) from None
 
 
+def has_secret(model: Type[Options]) -> bool:
+    return any(field.annotation is SecretStr for field in model.model_fields.values())
+
+
 def defaults(model: Type[Options]) -> Dict[str, str]:
     values = {}
     for name in model.model_json_schema()['properties']:

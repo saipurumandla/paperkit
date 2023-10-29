@@ -6,11 +6,17 @@ from paperkit import options
 # here means the browser does the work and the file is not sent
 # extra are names of other files a tool needs
 # words are for the search, when people call it something else
-class Tool(namedtuple('Tool', 'name title text icon options kind least many here extra words',
-                      defaults=(options.Options, 'pdf', 1, False, False, (), ''))):
+# gives is what comes out, only a pdf can go into the next tool
+class Tool(namedtuple('Tool', 'name title text icon options kind least many here extra words gives',
+                      defaults=(options.Options, 'pdf', 1, False, False, (), '', 'pdf'))):
     @property
     def url(self):
         return '/' + self.name.replace('_', '-')
+
+    @property
+    def in_workflows(self):
+        # the options of a workflow wait in redis, no place for passwords and keys
+        return not self.extra and not options.has_secret(self.options)
 
 
 GROUPS = [
@@ -20,7 +26,7 @@ GROUPS = [
              words='combine join put together append'),
         Tool('split', 'Split', 'one file into smaller ones', 'scissors',
              options.Split, here=True,
-             words='divide separate cut'),
+             words='divide separate cut', gives='zip'),
         Tool('rotate', 'Rotate', 'pages that lie on the side', 'rotate-cw',
              options.Rotate, here=True,
              words='turn flip sideways upside down'),
@@ -60,9 +66,9 @@ GROUPS = [
     ('Take pictures out', [
         Tool('pdf_to_jpg', 'Pdf to jpg', 'a picture of every page', 'camera',
              options.PdfToJpg,
-             words='image png photo convert export'),
+             words='image png photo convert export', gives='jpg or zip'),
         Tool('extract_images', 'Extract images', 'the photos inside of a pdf', 'download',
-             words='photos get save export'),
+             words='photos get save export', gives='zip'),
     ]),
     ('Write on pages', [
         Tool('fill', 'Fill a form', 'type into the fields', 'edit',
@@ -77,7 +83,7 @@ GROUPS = [
         Tool('bates', 'Bates numbers', 'one number over many files', 'list',
              options.Bates,
              many=True,
-             words='stamp court legal numbering'),
+             words='stamp court legal numbering', gives='zip'),
     ]),
     ('Private papers', [
         Tool('password', 'Add a password', 'before you send it', 'lock',
@@ -98,4 +104,5 @@ GROUPS = [
              words='broken damaged fix corrupt recover'),
     ]),
 ]
+WORKFLOW = Tool('workflow', 'Workflow', 'tools one after another', 'chevrons-right')
 TOOLS = {tool.name: tool for group, tools in GROUPS for tool in tools}

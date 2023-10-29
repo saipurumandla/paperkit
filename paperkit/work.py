@@ -8,6 +8,7 @@ from collections import namedtuple
 from paperkit import child, jobs, options, settings
 from paperkit.files import user_message
 from paperkit.quick import QUICK_TOOLS
+from paperkit.workflows.model import read_workflow
 
 PREFIX = 'paperkit-'
 Upload = namedtuple('Upload', 'filename file')
@@ -95,3 +96,10 @@ def start_slow_tool(tool, form):
     folder = new_folder()
     files = save_uploads(form.uploads, folder, tool)
     return jobs.start(tool.name, files, folder, read_options(form, tool))
+
+
+def start_workflow(form):
+    workflow = read_workflow(form.fields.get('workflow', ''))
+    folder = new_folder()
+    files = save_uploads(form.uploads, folder, workflow.steps[0].find_tool())
+    return jobs.start('workflow', files, folder, workflow)
