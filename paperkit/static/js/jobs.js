@@ -39,6 +39,22 @@ function showProgress(answer, start) {
   }
 }
 
+function showSteps(steps) {
+  const items = job.querySelectorAll('.results li');
+  if (items.length !== steps.length) {
+    location.reload();
+    return;
+  }
+  steps.forEach((step, i) => {
+    const [done, total] = step.progress.split('/');
+    if (items[i].dataset.state !== step.state) {
+      location.reload();
+    } else if (step.state === 'running' && total) {
+      items[i].querySelector('p').textContent = `page ${done} of ${total}`;
+    }
+  });
+}
+
 async function watch() {
   const {id, text, state} = job.dataset;
   const start = Date.now();
@@ -52,6 +68,7 @@ async function watch() {
       return;
     } else {
       showProgress(answer, start);
+      showSteps(answer.steps);
     }
     await new Promise(resolve => setTimeout(resolve, 1000));
   }

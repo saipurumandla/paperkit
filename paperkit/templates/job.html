@@ -5,6 +5,16 @@
 {% block content %}
 <div id="job" data-id="{{ job.id }}" data-text="{{ tool.title }}, {{ job.name }}" data-state="{{ job.state }}"{% if job.tool == 'workflow' %} data-unit="step"{% endif %}>
   <p class="what">{{ tool.title }}, {{ job.name }}</p>
+  {% if job.steps %}
+  <ol class="results">
+    {% for step in job.steps %}
+    <li data-state="{{ step.state }}">
+      <strong>{{ step.title }}</strong>{% if step.chosen %} <span>{{ step.chosen }}</span>{% endif %}
+      <p>{% if step.result %}<a href="/job/{{ job.id }}/step/{{ loop.index }}">{% if step.pages %}{{ step.pages }} page{{ 's' if step.pages > 1 }}{% else %}File{% endif %}</a>, {{ step.size | filesizeformat }}{% if step.seconds >= 1 %}, {{ step.seconds | round | int }} s{% endif %}{% elif step.state == 'running' and waiting %}working{% else %}{{ 'waits' if waiting else 'not done' }}{% endif %}</p>
+    </li>
+    {% endfor %}
+  </ol>
+  {% endif %}
   {% if waiting %}
   <div class="bar{{ ' idle' if job.state == 'queued' }}" role="progressbar" aria-label="Progress"><div></div></div>
   <p id="progress" class="hint" aria-live="polite">{{ 'Other files are first.' if job.state == 'queued' else 'Started.' }}</p>

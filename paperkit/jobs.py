@@ -1,3 +1,4 @@
+import json
 import logging
 import os
 import shutil
@@ -38,6 +39,7 @@ def find(job_id):
     if not saved:
         return None
     job = {name.decode(): value.decode() for name, value in saved.items()}
+    job['steps'] = json.loads(job.get('steps', '[]'))
     if 'canceled' in job:
         job['state'] = 'canceled'
     elif job['state'] in ('queued', 'running') and is_lost(job_id):
@@ -99,14 +101,20 @@ def run_tool(job_id, tool, files, folder, options):
     def progress(done, total):
         update(job_id, progress=f'{done}/{total}')
 
+    def show_steps(steps):
+        done = sum(step['state'] == 'done' for step in steps)
+        update(job_id, progress=f'{done}/{len(steps)}', steps=json.dumps(steps))
+
     if is_canceled(job_id):
         raise Canceled()
     update(job_id, state='running')
     log.info('job %s started, %s', job_id, tool)
     start = time.monotonic()
     try:
-        function = run_workflow if tool == 'workflow' else SLOW_TOOLS[tool]
-        result = function(files, folder, options, progress)
+        if tool == 'workflow':
+            result = run_workflow(files, folder, options, show_steps)
+        else:
+            result = SLOW_TOOLS[tool](files, folder, options, progress)
     except ValueError as e:
         # e has only the random file name, but for a web page it has the address
         log.info('job %s refused, %s', job_id, e if files else 'no details for web pages')

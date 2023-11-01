@@ -1431,6 +1431,48 @@ h2 {
   padding: 0 20px;
 }
 
+.results {
+  margin: 0 0 26px;
+  padding: 0;
+  list-style: none;
+  border-top: 2px solid var(--ink);
+  counter-reset: step;
+}
+
+.results li {
+  display: grid;
+  grid-template-columns: 26px 1fr auto;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--line);
+  counter-increment: step;
+}
+
+.results li::before {
+  content: counter(step) ".";
+}
+
+.results span {
+  grid-column: 2 / -1;
+  color: var(--gray);
+}
+
+.results p {
+  grid-column: 3;
+  grid-row: 1;
+  margin: 0 0 0 14px;
+  color: var(--gray);
+  text-align: right;
+}
+
+.results a {
+  color: var(--ink);
+}
+
+.results [data-state="running"] p {
+  font-weight: bold;
+  color: var(--ink);
+}
+
 /* messages lie on the desk like a paper slip */
 main.table {
   max-width: none;

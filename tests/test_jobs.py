@@ -59,7 +59,7 @@ def test_states(client, queue, tmpdir, monkeypatch):
     job_id = jobs.start('compress', {}, str(tmpdir), {})
     assert jobs.find(job_id)['state'] == 'queued'
     work()
-    assert seen == [{'state': 'running', 'progress': '2/5'}]
+    assert seen == [{'state': 'running', 'progress': '2/5', 'steps': []}]
     job = jobs.find(job_id)
     assert (job['state'], job['error']) == ('failed', jobs.BROKEN)
     page = client.get('/job/' + job_id)

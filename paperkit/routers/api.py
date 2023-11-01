@@ -14,6 +14,7 @@ from paperkit.catalog import TOOLS
 from paperkit.middleware import TooBig
 from paperkit.options import defaults
 from paperkit.quick import QUICK_TOOLS
+from paperkit.routers.jobs import find_step_result
 from paperkit.work import run_quick_tool, start_slow_tool, start_workflow
 
 log = logging.getLogger('paperkit')
@@ -35,12 +36,23 @@ class ToolList(BaseModel):
     tools: List[ToolInfo]
 
 
+class StepInfo(BaseModel):
+    title: str
+    state: str
+    progress: str
+    seconds: Optional[float] = None
+    pages: Optional[int] = None
+    size: Optional[int] = None
+    file: Optional[str] = None
+
+
 class JobInfo(BaseModel):
     id: str
     state: str
     progress: str
     error: Optional[str] = None
     file: Optional[str] = None
+    steps: Optional[List[StepInfo]] = None
 
 
 def error(status, text, headers=None):
@@ -60,6 +72,11 @@ def job_info(job_id):
         info.error = job['error']
     if job['state'] == 'done':
         info.file = f'/api/jobs/{job_id}/file'
+    if job['steps']:
+        info.steps = [StepInfo(**step) for step in job['steps']]
+        for number, step in enumerate(info.steps, 1):
+            if step.state == 'done':
+                step.file = f'/api/jobs/{job_id}/steps/{number}/file'
     return info
 
 
@@ -118,6 +135,11 @@ def job_file(job_id: str):
     if job is None or job['state'] != 'done' or not os.path.exists(job['result']):
         raise HTTPException(404)
     return send_file(job['result'])
+
+
+@api.get('/jobs/{job_id}/steps/{number}/file')
+def step_file(job_id: str, number: int):
+    return send_file(find_step_result(jobs.find(job_id), number))
 
 
 @api.exception_handler(AnyHTTPException)

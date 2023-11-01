@@ -39,9 +39,23 @@ def test_output_goes_into_next_tool(client, queue, four):
     job = run(client, text(('remove', {'pages': '1'}), ('reorder', {'order': '3,1,2'}),
                            ('rotate', {'pages': '1'})), four)
     result = BytesIO(client.get(job['file']).content)
-    assert (job['state'], job['progress']) == ('done', '2/3')
+    assert (job['state'], job['progress']) == ('done', '3/3')
     assert widths(result) == [104, 102, 103]
     assert [page.rotation for page in PdfReader(result).pages] == [90, 0, 0]
+
+
+def test_every_step_has_a_result(client, queue, four):
+    job = run(client, text(('remove', {'pages': '1'}), ('remove', {'pages': '1'}), ('split', {})),
+              four)
+    assert [(step['title'], step['state'], step['pages']) for step in job['steps']] == [
+        ('Remove pages', 'done', 3), ('Remove pages', 'done', 2), ('Split', 'done', 0)]
+    assert widths(BytesIO(client.get(job['steps'][0]['file']).content)) == [102, 103, 104]
+    page = client.get(f'/job/{job["id"]}').text
+    assert f'<a href="/job/{job["id"]}/step/1">3 pages</a>' in page
+    assert widths(BytesIO(client.get(f'/job/{job["id"]}/step/2').content)) == [103, 104]
+    for number in ('0', '4', '-1', 'x'):
+        assert client.get(f'/job/{job["id"]}/step/{number}').status_code in (404, 422)
+    assert client.get('/job/nothing/step/1').status_code == 404
 
 
 def test_first_step_can_have_many_files(client, queue, tmpdir, four):
