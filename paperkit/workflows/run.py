@@ -37,7 +37,7 @@ def new_report(step: Step) -> Report:
 
 def run_workflow(files: Files, folder: str, workflow: Workflow,
                  show: Callable[[List[Report]], None]) -> str:
-    """Show gets a report of all steps every time something changes."""
+    """Stops at the first step that fails. Show gets all reports when something changes."""
     upload = list(files.values())[0] if files else 'page.pdf'
     reports = [new_report(step) for step in workflow.steps]
     for number, (step, report) in enumerate(zip(workflow.steps, reports), 1):
@@ -49,7 +49,14 @@ def run_workflow(files: Files, folder: str, workflow: Workflow,
         start = time.monotonic()
         place = os.path.join(folder, f'step-{number}')
         os.mkdir(place)
-        files = {run_step(step, files, place, progress): upload}
-        report.update(describe(list(files)[0]), seconds=round(time.monotonic() - start, 1))
+        try:
+            files = {run_step(step, files, place, progress): upload}
+            report.update(describe(list(files)[0]), seconds=round(time.monotonic() - start, 1))
+        except Exception as e:
+            report['state'] = 'failed'
+            show(reports)
+            if isinstance(e, ValueError):
+                raise ValueError(f'step {number}, {report["title"]}: {e}')
+            raise
         show(reports)
     return reports[-1]['result']

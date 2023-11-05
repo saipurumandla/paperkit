@@ -6,6 +6,8 @@ import pytest
 from pypdf import PdfReader
 
 from helpers import make_pdf, widths
+from paperkit import jobs
+from paperkit.slow import SLOW_TOOLS
 from paperkit.workflows.model import read_workflow
 from test_images import make_image
 from test_jobs import work
@@ -56,6 +58,32 @@ def test_every_step_has_a_result(client, queue, four):
     for number in ('0', '4', '-1', 'x'):
         assert client.get(f'/job/{job["id"]}/step/{number}').status_code in (404, 422)
     assert client.get('/job/nothing/step/1').status_code == 404
+
+
+def test_stops_at_first_failed_step(client, queue, four):
+    job = run(client, text(('remove', {'pages': '1'}), ('remove', {'pages': '4'}), ('rotate', {})),
+              four)
+    assert job['error'] == 'step 2, Remove pages: no page 4, the file has 3'
+    assert [step['state'] for step in job['steps']] == ['done', 'failed', 'waiting']
+    assert (job['state'], 'file' in job) == ('failed', False)
+    assert widths(BytesIO(client.get(job['steps'][0]['file']).content)) == [102, 103, 104]
+    assert 'file' not in job['steps'][1]
+    page = client.get(f'/job/{job["id"]}').text
+    assert page.count('not done') == 1 and 'take their files' in page
+
+
+def test_broken_step(client, queue, four, monkeypatch):
+    monkeypatch.setitem(SLOW_TOOLS, 'compress', lambda *args: 1 / 0)
+    job = run(client, text(('rotate', {}), ('compress', {}), ('rotate', {})), four)
+    assert (job['state'], job['error']) == ('failed', jobs.BROKEN)
+    assert [step['state'] for step in job['steps']] == ['done', 'failed', 'waiting']
+
+
+def test_error_has_the_name_of_the_upload(client, queue, tmpdir):
+    path = tmpdir.join('a.pdf')
+    path.write_binary(b'%PDF-1.4 cut')
+    job = run(client, text(('rotate', {}), ('split', {})), str(path))
+    assert job['error'].startswith('step 1, Rotate: cant read bill1.pdf')
 
 
 def test_first_step_can_have_many_files(client, queue, tmpdir, four):

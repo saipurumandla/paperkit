@@ -1473,6 +1473,11 @@ h2 {
   color: var(--ink);
 }
 
+.results [data-state="failed"] p {
+  font-weight: bold;
+  color: var(--bad);
+}
+
 /* messages lie on the desk like a paper slip */
 main.table {
   max-width: none;

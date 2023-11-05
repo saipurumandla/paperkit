@@ -124,11 +124,10 @@ files.form.addEventListener('invalid', event => {
   }
 }, true);
 
-if (field.value) {
-  try {
-    load(field.value);
-  } catch (error) {
-    console.warn('cant read this workflow', error);
-  }
+files.form.addEventListener('submit', () => sessionStorage.setItem('workflow', field.value));
+try {
+  load(field.value || sessionStorage.getItem('workflow') || '{"steps": []}');
+} catch (error) {
+  console.warn('cant read this workflow', error);
 }
 update();
