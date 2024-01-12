@@ -1478,6 +1478,89 @@ h2 {
   color: var(--bad);
 }
 
+#saved {
+  margin: 0 0 22px;
+}
+
+#saved h2 {
+  margin: 0;
+  padding-bottom: 6px;
+  font-size: 16px;
+}
+
+#saved ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 2px solid var(--ink);
+}
+
+#saved li {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+#saved .plain,
+#keep .plain {
+  margin: 0;
+  padding: 0;
+  font-weight: normal;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline;
+  background: none;
+}
+
+#saved li .plain:first-child {
+  min-width: 0;
+  margin-right: 12px;
+  font-weight: bold;
+}
+
+.home #saved {
+  margin: 10px 8px 0;
+}
+
+#keep {
+  margin: 6px 0 18px;
+}
+
+#keep .field {
+  margin-bottom: 8px;
+}
+
+.adder input {
+  flex: 1;
+  width: 0;
+}
+
+#sharing {
+  margin-top: 14px;
+}
+
+.open-file {
+  position: relative;
+  margin: 0 0 6px;
+}
+
+.open-file label {
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.open-file input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.open-file:focus-within label {
+  outline: 3px solid var(--ink);
+}
+
 /* messages lie on the desk like a paper slip */
 main.table {
   max-width: none;

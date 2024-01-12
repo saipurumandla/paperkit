@@ -124,6 +124,11 @@ def test_wrong_workflow(steps, message):
     assert str(e.value) == message
 
 
+def test_workflow_file_from_the_page():
+    body = '{"name": "Monthly bills", "steps": [{"tool": "images_to_pdf", "options": {}}]}'
+    assert read_workflow(body).steps[0].find_tool().name == 'images_to_pdf'
+
+
 @pytest.mark.parametrize('body', ['', 'x', '[]', '{}', '{"steps": []}', '{"steps": ["rotate"]}',
                                   '{"steps": [{"tool": "rotate", "run": "ls"}]}',
                                   '{"steps": [{"tool": "rotate"}], "folder": "/"}'])

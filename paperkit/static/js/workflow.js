@@ -1,5 +1,6 @@
 import {drawFields, readFields} from './fields.js';
 import {countText} from './names.js';
+import {forgetLink, startSharing} from './share.js';
 
 const ACCEPT = {
   pdf: ['.pdf', 'Choose a pdf file'],
@@ -60,6 +61,8 @@ function update() {
   });
   const wrong = problem(items);
   field.value = steps.length ? JSON.stringify({steps}) : '';
+  document.getElementById('keep').hidden = !steps.length;
+  forgetLink();
   document.getElementById('start').hidden = steps.length > 0;
   news.textContent = wrong || (steps.length ? usual : 'Add a step first.');
   news.classList.toggle('bad', Boolean(wrong));
@@ -79,9 +82,8 @@ function addStep(name, options = {}, open = true) {
   return item;
 }
 
-function load(text) {
+function load({steps}) {
   list.textContent = '';
-  const {steps} = JSON.parse(text);
   steps.forEach(step => addStep(step.tool.replace(/-/g, '_'), step.options || {}, false));
 }
 
@@ -126,8 +128,12 @@ files.form.addEventListener('invalid', event => {
 
 files.form.addEventListener('submit', () => sessionStorage.setItem('workflow', field.value));
 try {
-  load(field.value || sessionStorage.getItem('workflow') || '{"steps": []}');
+  load(JSON.parse(field.value || sessionStorage.getItem('workflow') || '{"steps": []}'));
 } catch (error) {
   console.warn('cant read this workflow', error);
 }
 update();
+startSharing(tools, () => JSON.parse(field.value).steps, workflow => {
+  load(workflow);
+  update();
+});

@@ -25,6 +25,7 @@
     <ul class="tools chain">
       <li data-words="chain steps automate batch repeat"><a href="/workflow">{{ icon('chevrons-right') }}<strong>Workflow</strong> <span>put tools one after another, the file goes from one to the next</span></a></li>
     </ul>
+    <p id="saved" hidden>Saved: </p>
     {{ tool_list(groups) }}
     <p class="where here">{{ icon('monitor') }} Tools with this sign work in your browser, the file stays on your device. The other tools send it to this server and it is deleted after {{ keep_hours }} to {{ keep_hours + 1 }} hours.</p>
   </div>
@@ -32,4 +33,5 @@
 <script type="module">document.documentElement.classList.add('modules');</script>
 <script type="module" src="/static/js/jobs.js"></script>
 <script type="module" src="/static/js/search.js"></script>
+<script type="module" src="/static/js/home.js"></script>
 {% endblock %}

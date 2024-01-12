@@ -27,6 +27,7 @@ class Step(BaseModel):
 
 class Workflow(BaseModel):
     model_config = ConfigDict(extra='forbid')
+    name: str = Field('', max_length=60)
     steps: List[Step] = Field(min_length=1, max_length=MOST_STEPS)
 
 
