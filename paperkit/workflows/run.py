@@ -2,7 +2,7 @@ import os
 import time
 from typing import Any, Callable, Dict, List
 
-from paperkit.files import user_message
+from paperkit.files import user_message, zip_with_names
 from paperkit.quick import QUICK_TOOLS
 from paperkit.slow import SLOW_TOOLS
 from paperkit.tools import open_pdf
@@ -60,3 +60,32 @@ def run_workflow(files: Files, folder: str, workflow: Workflow,
             raise
         show(reports)
     return reports[-1]['result']
+
+
+def run_on_many(files: Files, folder: str, workflow: Workflow,
+                show: Callable[[List[Report]], None]) -> str:
+    """Every file goes alone through all steps. A bad one does not stop the others."""
+    reports = [{'title': name, 'chosen': '', 'state': 'waiting', 'progress': ''}
+               for name in files.values()]
+    for number, (path, report) in enumerate(zip(files, reports), 1):
+        def show_steps(steps: List[Report]) -> None:
+            done = sum(step['state'] == 'done' for step in steps)
+            report['progress'] = f'{done}/{len(steps)}'
+            show(reports)
+        report['state'] = 'running'
+        show(reports)
+        place = os.path.join(folder, f'file-{number}')
+        os.mkdir(place)
+        try:
+            report.update(describe(run_workflow({path: files[path]}, place, workflow, show_steps)))
+        except ValueError as e:
+            report.update(state='failed', chosen=str(e))
+        show(reports)
+    good = [report for report in reports if report['state'] == 'done']
+    if not good:
+        raise ValueError('it did not work with any of the files')
+    output = os.path.join(folder, 'results.zip')
+    zip_with_names([report['result'] for report in good], output,
+                   [os.path.splitext(report['title'])[0] + os.path.splitext(report['result'])[1]
+                    for report in good])
+    return output

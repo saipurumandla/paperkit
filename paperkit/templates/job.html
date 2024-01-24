@@ -3,14 +3,14 @@
 {% block title %}{{ {'queued': 'Waiting', 'running': 'Working', 'done': 'Your file is ready', 'failed': 'This did not work', 'canceled': 'Canceled'}[job.state] }}{% endblock %}
 {% block head %}{% if waiting %}<noscript><meta http-equiv="refresh" content="4"></noscript>{% endif %}{% endblock %}
 {% block content %}
-<div id="job" data-id="{{ job.id }}" data-text="{{ tool.title }}, {{ job.name }}" data-state="{{ job.state }}"{% if job.tool == 'workflow' %} data-unit="step"{% endif %}>
+<div id="job" data-id="{{ job.id }}" data-text="{{ tool.title }}, {{ job.name }}" data-state="{{ job.state }}"{% if job.tool == 'workflow' %} data-unit="{{ job.unit }}"{% endif %}>
   <p class="what">{{ tool.title }}, {{ job.name }}</p>
   {% if job.steps %}
   <ol class="results">
     {% for step in job.steps %}
     <li data-state="{{ step.state }}">
       <strong>{{ step.title }}</strong>{% if step.chosen %} <span>{{ step.chosen }}</span>{% endif %}
-      <p>{% if step.result %}<a href="/job/{{ job.id }}/step/{{ loop.index }}">{% if step.pages %}{{ step.pages }} page{{ 's' if step.pages > 1 }}{% else %}File{% endif %}</a>, {{ step.size | filesizeformat }}{% if step.seconds >= 1 %}, {{ step.seconds | round | int }} s{% endif %}{% elif step.state == 'failed' %}failed{% elif step.state == 'running' and waiting %}working{% else %}{{ 'waits' if waiting else 'not done' }}{% endif %}</p>
+      <p>{% if step.result %}<a href="/job/{{ job.id }}/step/{{ loop.index }}">{% if step.pages %}{{ step.pages }} page{{ 's' if step.pages > 1 }}{% else %}File{% endif %}</a>, {{ step.size | filesizeformat }}{% if step.seconds and step.seconds >= 1 %}, {{ step.seconds | round | int }} s{% endif %}{% elif step.state == 'failed' %}failed{% elif step.state == 'running' and waiting %}working{% else %}{{ 'waits' if waiting else 'not done' }}{% endif %}</p>
     </li>
     {% endfor %}
   </ol>
@@ -25,13 +25,17 @@
   {% elif job.state == 'done' %}
   <p><a class="button" href="/job/{{ job.id }}/file">Download {{ filename }}</a></p>
   <p class="hint">{{ size | filesizeformat }}</p>
+  {% set failed = job.steps | selectattr('state', 'equalto', 'failed') | list | length %}
+  {% if failed %}
+  <p class="hint">{{ failed }} of {{ job.steps | length }} files did not work, {{ 'it is' if failed == 1 else 'they are' }} not in the zip.</p>
+  {% endif %}
   <p><a href="{{ tool.url }}">Do another one</a></p>
   {% elif job.state == 'canceled' %}
   <p>Your file is deleted from the server.</p>
   <p><a href="{{ tool.url }}">Start again</a></p>
   {% else %}
   <p class="error" role="alert">{{ job.error }}</p>
-  {% if job.steps and job.steps[0].result %}
+  {% if job.unit == 'step' and job.steps and job.steps[0].result %}
   <p class="hint">The steps before are done, you can take their files from the list.</p>
   {% endif %}
   <p><a href="{{ tool.url }}">Try again</a></p>

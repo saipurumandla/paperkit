@@ -17,7 +17,7 @@ from rq.timeouts import JobTimeoutException
 from paperkit import settings
 from paperkit.files import user_message
 from paperkit.slow import SLOW_TOOLS
-from paperkit.workflows.run import run_workflow
+from paperkit.workflows.run import run_on_many, run_workflow
 
 BROKEN = 'something went wrong on the server'
 
@@ -39,6 +39,7 @@ def find(job_id):
     if not saved:
         return None
     job = {name.decode(): value.decode() for name, value in saved.items()}
+    job.setdefault('unit', 'step')
     job['steps'] = json.loads(job.get('steps', '[]'))
     if 'canceled' in job:
         job['state'] = 'canceled'
@@ -102,7 +103,7 @@ def run_tool(job_id, tool, files, folder, options):
         update(job_id, progress=f'{done}/{total}')
 
     def show_steps(steps):
-        done = sum(step['state'] == 'done' for step in steps)
+        done = sum(step['state'] in ('done', 'failed') for step in steps)
         update(job_id, progress=f'{done}/{len(steps)}', steps=json.dumps(steps))
 
     if is_canceled(job_id):
@@ -112,7 +113,8 @@ def run_tool(job_id, tool, files, folder, options):
     start = time.monotonic()
     try:
         if tool == 'workflow':
-            result = run_workflow(files, folder, options, show_steps)
+            run_all = run_on_many if is_batch(files, options) else run_workflow
+            result = run_all(files, folder, options, show_steps)
         else:
             result = SLOW_TOOLS[tool](files, folder, options, progress)
     except ValueError as e:
@@ -144,15 +146,24 @@ def cancel(job_id):
         shutil.rmtree(job['folder'], ignore_errors=True)
 
 
+def is_batch(files, workflow):
+    # merge takes all files at once, the others one by one
+    return len(files) > 1 and not workflow.steps[0].find_tool().many
+
+
 def start(tool, files, folder, options):
     name = ', '.join(files.values()) or getattr(options, 'url', '')
     job_id = str(uuid.uuid4())
     update(job_id, id=job_id, tool=tool, name=name, state='queued', progress='',
            folder=folder, error='', result='')
+    seconds = settings.JOB_SECONDS
+    if tool == 'workflow' and is_batch(files, options):
+        update(job_id, unit='file')
+        seconds *= len(files)
     size = sum(os.path.getsize(path) for path in files)
     log.info('job %s queued, %s, %.1f MB', job_id, tool, size / 1024 / 1024)
     queue = Queue('paperkit', connection=connection)
     # without description rq writes file names and addresses to the log
     queue.enqueue_call(run, (job_id, tool, files, folder, options), job_id=job_id,
-                       description=tool, timeout=settings.JOB_SECONDS, result_ttl=0)
+                       description=tool, timeout=seconds, result_ttl=0)
     return job_id

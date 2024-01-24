@@ -3,9 +3,9 @@ import {countText} from './names.js';
 import {forgetLink, startSharing} from './share.js';
 
 const ACCEPT = {
-  pdf: ['.pdf', 'Choose a pdf file'],
+  pdf: ['.pdf', 'Choose pdf files'],
   image: ['.jpg,.jpeg,.png', 'Choose jpg or png images'],
-  office: ['.doc,.docx,.odt,.xls,.xlsx,.ods,.ppt,.pptx,.odp', 'Choose a document']
+  office: ['.doc,.docx,.odt,.xls,.xlsx,.ods,.ppt,.pptx,.odp', 'Choose documents']
 };
 const groups = JSON.parse(document.getElementById('tools').textContent);
 const tools = new Map(groups.flatMap(group => group[1]).map(tool => [tool.name, tool]));
@@ -36,16 +36,13 @@ function problem(items) {
 
 function askForFiles(tool) {
   const [accept, label] = ACCEPT[tool ? tool.kind || 'pdf' : 'pdf'];
-  const many = Boolean(tool && tool.many);
-  const pdfs = accept === '.pdf';
   files.closest('.chosen').hidden = Boolean(tool && !tool.kind);
-  if (files.accept === accept && files.multiple === many) {
+  if (files.accept === accept) {
     return;
   }
   files.accept = accept;
-  files.multiple = many;
-  files.toggleAttribute('data-count', pdfs);
-  files.labels[0].querySelector('strong').textContent = many && pdfs ? 'Choose pdf files' : label;
+  files.toggleAttribute('data-count', accept === '.pdf');
+  files.labels[0].querySelector('strong').textContent = label;
   files.dispatchEvent(new Event('change'));
 }
 
@@ -67,7 +64,8 @@ function update() {
   news.textContent = wrong || (steps.length ? usual : 'Add a step first.');
   news.classList.toggle('bad', Boolean(wrong));
   button.disabled = Boolean(wrong) || !steps.length;
-  button.textContent = steps.length ? `Run ${countText(steps.length, 'step')}` : 'Run';
+  const many = files.files.length > 1 ? ` on ${files.files.length} files` : '';
+  button.textContent = steps.length ? `Run ${countText(steps.length, 'step')}${many}` : 'Run';
   askForFiles(items.length ? toolOf(items[0]) : null);
 }
 
@@ -118,6 +116,7 @@ list.addEventListener('click', event => {
 });
 
 list.addEventListener('input', update);
+files.addEventListener('change', update);
 files.form.addEventListener('invalid', event => {
   // a closed step hides the field that is wrong
   const details = event.target.closest('details');

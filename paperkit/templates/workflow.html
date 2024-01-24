@@ -1,6 +1,8 @@
 {% extends "tool.html" %}
 {% from "icon.html" import icon %}
-{% block multiple %}data-for-steps{% endblock %}
+{% block label %}Choose pdf files{% endblock %}
+{% block it %}them{% endblock %}
+{% block multiple %}multiple data-batch{% endblock %}
 {% block options %}
 <input type="hidden" name="workflow" id="workflow" value="{{ form.workflow }}">
 <noscript><p class="error">This page needs javascript. Scripts can use the api.</p></noscript>

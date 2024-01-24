@@ -122,7 +122,7 @@ async function show() {
   if (!files.length) {
     return;
   }
-  if (counts && !input.multiple) {
+  if (counts && files.length === 1 && (!input.multiple || input.hasAttribute('data-batch'))) {
     chosen.textContent = files[0].name;
     try {
       await showPages(files[0], mine);

@@ -79,6 +79,32 @@ def test_broken_step(client, queue, four, monkeypatch):
     assert [step['state'] for step in job['steps']] == ['done', 'failed', 'waiting']
 
 
+def test_many_files(client, queue, tmpdir, four):
+    two = make_pdf(tmpdir.join('two.pdf'), [201, 202])
+    job = run(client, text(('remove', {'pages': '1'}), ('remove', {'pages': '2'})), four, two, four)
+    assert (job['state'], job['progress']) == ('done', '3/3')
+    assert [(file['title'], file['state']) for file in job['files']] == [
+        ('bill1.pdf', 'done'), ('bill2.pdf', 'failed'), ('bill3.pdf', 'done')]
+    z = zipfile.ZipFile(BytesIO(client.get(job['file']).content))
+    assert z.namelist() == ['bill1.pdf', 'bill3.pdf']
+    assert widths(BytesIO(z.read('bill1.pdf'))) == [102, 104]
+    assert widths(BytesIO(client.get(job['files'][2]['file']).content)) == [102, 104]
+    page = client.get(f'/job/{job["id"]}').text
+    assert 'step 2, Remove pages: no page 2, the file has 1' in page
+    assert '1 of 3 files did not work' in page
+
+
+def test_no_file_works(client, queue, four):
+    job = run(client, text(('remove', {'pages': '9'})), four, four)
+    assert (job['state'], job['error']) == ('failed', 'it did not work with any of the files')
+
+
+def test_too_many_files(client, four, monkeypatch):
+    monkeypatch.setattr('paperkit.work.MOST_FILES', 1)
+    r = send(client, text(('rotate', {})), four, four)
+    assert (r.status_code, r.json()['error']) == (400, 'a workflow can have 1 files')
+
+
 def test_error_has_the_name_of_the_upload(client, queue, tmpdir):
     path = tmpdir.join('a.pdf')
     path.write_binary(b'%PDF-1.4 cut')

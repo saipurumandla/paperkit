@@ -53,6 +53,7 @@ class JobInfo(BaseModel):
     error: Optional[str] = None
     file: Optional[str] = None
     steps: Optional[List[StepInfo]] = None
+    files: Optional[List[StepInfo]] = None
 
 
 def error(status, text, headers=None):
@@ -73,10 +74,14 @@ def job_info(job_id):
     if job['state'] == 'done':
         info.file = f'/api/jobs/{job_id}/file'
     if job['steps']:
-        info.steps = [StepInfo(**step) for step in job['steps']]
-        for number, step in enumerate(info.steps, 1):
+        steps = [StepInfo(**step) for step in job['steps']]
+        for number, step in enumerate(steps, 1):
             if step.state == 'done':
                 step.file = f'/api/jobs/{job_id}/steps/{number}/file'
+        if job['unit'] == 'file':
+            info.files = steps
+        else:
+            info.steps = steps
     return info
 
 

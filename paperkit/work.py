@@ -15,6 +15,7 @@ Upload = namedtuple('Upload', 'filename file')
 
 # a key file or the picture of a signature
 MAX_EXTRA = 900 * 1024
+MOST_FILES = 100
 
 
 def new_folder():
@@ -101,5 +102,8 @@ def start_slow_tool(tool, form):
 def start_workflow(form):
     workflow = read_workflow(form.fields.get('workflow', ''))
     folder = new_folder()
-    files = save_uploads(form.uploads, folder, workflow.steps[0].find_tool())
+    first = workflow.steps[0].find_tool()
+    if len(form.uploads) > MOST_FILES:
+        raise ValueError(f'a workflow can have {MOST_FILES} files')
+    files = save_uploads(form.uploads, folder, first._replace(many=first.least > 0))
     return jobs.start('workflow', files, folder, workflow)

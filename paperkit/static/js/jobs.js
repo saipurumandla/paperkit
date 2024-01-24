@@ -32,8 +32,9 @@ function showProgress(answer, start) {
     bar.className = 'bar counted';
     bar.firstElementChild.style.width = percent + '%';
     bar.setAttribute('aria-valuenow', Math.round(percent));
-    text.textContent = job.dataset.unit === 'step'
-      ? `Step ${done + 1} of ${total}` : `${done} of ${total} pages`;
+    const unit = {step: 'Step', file: 'File'}[job.dataset.unit];
+    text.textContent = unit
+      ? `${unit} ${Math.min(done + 1, total)} of ${total}` : `${done} of ${total} pages`;
   } else if (answer.state === 'running') {
     text.textContent = 'Working for ' + duration(start);
   }
@@ -50,7 +51,8 @@ function showSteps(steps) {
     if (items[i].dataset.state !== step.state) {
       location.reload();
     } else if (step.state === 'running' && total) {
-      items[i].querySelector('p').textContent = `page ${done} of ${total}`;
+      items[i].querySelector('p').textContent = job.dataset.unit === 'file'
+        ? `step ${Math.min(Number(done) + 1, total)} of ${total}` : `page ${done} of ${total}`;
     }
   });
 }
