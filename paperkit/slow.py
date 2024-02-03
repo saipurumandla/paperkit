@@ -50,6 +50,12 @@ def pdf_to_jpg(files, folder, options, progress):
     return output
 
 
+def pdf_to_word(files, folder, options, progress):
+    output = os.path.join(folder, 'document.docx')
+    tools.pdf_to_word(list(files)[0], output, options.pages, progress)
+    return output
+
+
 def repair(files, folder, options, progress):
     output = os.path.join(folder, 'repaired.pdf')
     tools.repair(list(files)[0], output)
@@ -75,6 +81,7 @@ SLOW_TOOLS = {
     'ocr': ocr,
     'office': office,
     'pdf_to_jpg': pdf_to_jpg,
+    'pdf_to_word': pdf_to_word,
     'repair': repair,
     'straighten': straighten,
     'web_page': web_page,

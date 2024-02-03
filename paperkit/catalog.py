@@ -63,7 +63,10 @@ GROUPS = [
              options.WebPage, kind=None, least=0,
              words='html url website address save link'),
     ]),
-    ('Take pictures out', [
+    ('From a pdf', [
+        Tool('pdf_to_word', 'Pdf to word', 'to change the text again', 'type',
+             options.PdfToWord,
+             words='docx convert edit export document', gives='docx'),
         Tool('pdf_to_jpg', 'Pdf to jpg', 'a picture of every page', 'camera',
              options.PdfToJpg,
              words='image png photo convert export', gives='jpg or zip'),

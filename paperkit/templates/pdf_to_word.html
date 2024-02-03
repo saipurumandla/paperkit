@@ -1,0 +1,14 @@
+{% extends "tool.html" %}
+{% block options %}
+<p class="hint with-pages">Click the pages you want to have, or type the numbers.</p>
+<div class="field">
+  <label for="pages">Only these pages</label>
+  <input type="text" name="pages" id="pages" placeholder="1,4-6" value="{{ form.pages }}">
+  <p class="hint">Leave empty for all pages.</p>
+</div>
+<p class="hint">You get a .docx with text, tables and pictures. It looks almost the same, but lines can break at other places. Forms and pages with many columns need some work after. A scan needs ocr first.</p>
+{% endblock %}
+{% block button %}Make word file{% endblock %}
+{% block after %}<p class="hint">The next page shows how far it is.</p>{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/choose.js"></script>{% endblock %}
+{% block look %}take{% endblock %}

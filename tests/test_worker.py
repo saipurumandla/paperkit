@@ -8,6 +8,7 @@ import time
 import pytest
 from rq import Queue, Worker
 
+from helpers import make_pdf
 from paperkit import jobs, settings
 from test_blank import make_pages
 from test_ocr import make_scan
@@ -56,6 +57,7 @@ def send(client, url, path, **fields):
     ('/extract-images', 'pdfimages', {}, b'PK'),
     ('/repair', 'python3', {}, b'%PDF-'),
     ('/pdf-to-jpg', 'pdftoppm', {'dpi': '75', 'pages': ''}, b'PK'),
+    ('/pdf-to-word', 'python3', {}, b'PK'),
     ('/pdf-to-jpg', 'pdftoppm', {'dpi': '75', 'pages': '2'}, b'\xff\xd8'),
     ('/ocr', 'tesseract', {'language': 'eng'}, b'%PDF-'),
     ('/straighten', 'pdftoppm', {}, b'%PDF-'),
@@ -69,6 +71,8 @@ def test_every_slow_tool(client, worker, tmpdir, url, program, fields, start):
         path = make_odt(tmpdir.join('a.odt'))
     elif url == '/straighten':
         path = make_crooked(tmpdir.join('a.pdf'), [3])
+    elif url == '/pdf-to-word':
+        path = make_pdf(tmpdir.join('a.pdf'), [101])
     elif url == '/blank':
         path = make_pages(tmpdir.join('a.pdf'), ['one', ''])
     else:

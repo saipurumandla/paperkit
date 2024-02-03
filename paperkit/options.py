@@ -62,6 +62,10 @@ class PdfToJpg(Options):
     pages: Pages = ''
 
 
+class PdfToWord(Options):
+    pages: Pages = ''
+
+
 class Compress(Options):
     level: Literal['light', 'normal', 'strong'] = Field('normal', title='How much')
 

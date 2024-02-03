@@ -25,3 +25,4 @@ from paperkit.tools.straighten import straighten
 from paperkit.tools.unlock import unlock
 from paperkit.tools.watermark import watermark
 from paperkit.tools.web_page import web_page_to_pdf
+from paperkit.tools.word import pdf_to_word
