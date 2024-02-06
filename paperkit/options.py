@@ -66,6 +66,11 @@ class PdfToWord(Options):
     pages: Pages = ''
 
 
+class Tables(Options):
+    pages: Pages = ''
+    borders: Literal['lines', 'gaps'] = 'lines'
+
+
 class Compress(Options):
     level: Literal['light', 'normal', 'strong'] = Field('normal', title='How much')
 

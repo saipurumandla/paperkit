@@ -1,0 +1,22 @@
+{% extends "tool.html" %}
+{% block options %}
+<p class="hint with-pages">Click the pages with tables, or type the numbers.</p>
+<div class="field">
+  <label for="pages">Only these pages</label>
+  <input type="text" name="pages" id="pages" placeholder="1,4-6" value="{{ form.pages }}">
+  <p class="hint">Leave empty for all pages.</p>
+</div>
+<div class="field">
+  <label for="borders">How the table looks</label>
+  <select name="borders" id="borders">
+    <option value="lines"{% if form.borders == 'lines' %} selected{% endif %}>it has lines between the cells</option>
+    <option value="gaps"{% if form.borders == 'gaps' %} selected{% endif %}>no lines, only space</option>
+  </select>
+  <p class="hint">Without lines the columns are a guess, look at them before you use them.</p>
+</div>
+<p class="hint">You get an excel file, every table is on its own sheet. A scan needs ocr first.</p>
+{% endblock %}
+{% block button %}Get tables{% endblock %}
+{% block after %}<p class="hint">The next page shows how far it is.</p>{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/choose.js"></script>{% endblock %}
+{% block look %}take{% endblock %}

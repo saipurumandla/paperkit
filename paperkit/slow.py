@@ -56,6 +56,12 @@ def pdf_to_word(files, folder, options, progress):
     return output
 
 
+def tables(files, folder, options, progress):
+    output = os.path.join(folder, 'tables.xlsx')
+    tools.extract_tables(list(files)[0], output, options.borders, options.pages, progress)
+    return output
+
+
 def repair(files, folder, options, progress):
     output = os.path.join(folder, 'repaired.pdf')
     tools.repair(list(files)[0], output)
@@ -82,6 +88,7 @@ SLOW_TOOLS = {
     'office': office,
     'pdf_to_jpg': pdf_to_jpg,
     'pdf_to_word': pdf_to_word,
+    'tables': tables,
     'repair': repair,
     'straighten': straighten,
     'web_page': web_page,
