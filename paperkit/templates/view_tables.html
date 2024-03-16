@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "icon.html" import icon %}
+{% block title %}{{ tables | length }} table{{ 's' if tables | length > 1 }} found{% endblock %}
+{% block page %}
+<form class="work" action="/job/{{ job.id }}/tables">
+  <div class="desk found">
+    <p class="what">{{ job.name }}</p>
+    {% for table in tables %}
+    <section class="sheet" id="table-{{ loop.index }}">
+      <h2>Table {{ loop.index }}, page {{ table.page }}</h2>
+      {% set right = table.number_columns() %}
+      <div class="wide">
+        <table>
+          <thead><tr>{% for cell in table.rows[0] %}<th{% if right[loop.index0] %} class="number"{% endif %}>{{ cell }}</th>{% endfor %}</tr></thead>
+          <tbody>
+            {% for row in table.rows[1:most_rows] %}
+            <tr>{% for cell in row %}<td{% if right[loop.index0] %} class="number"{% endif %}>{{ cell }}</td>{% endfor %}</tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if table.rows | length > most_rows %}
+      <p class="hint">and {{ table.rows | length - most_rows }} more rows</p>
+      {% endif %}
+    </section>
+    {% endfor %}
+  </div>
+  <div class="side">
+    <h1>{{ self.title() }}</h1>
+    <fieldset>
+      <legend>In the excel file</legend>
+      {% for table in tables %}
+      <label class="choice"><input type="checkbox" name="table" value="{{ loop.index }}" checked> Table {{ loop.index }}, page {{ table.page }} <small>{{ table.rows | length }} rows</small></label>
+      {% endfor %}
+    </fieldset>
+    <p class="hint">Columns at the wrong place? <a href="{{ tool.url }}">Try it again</a> and change how the table looks.</p>
+    <div class="go">
+      <button class="main">Download tables.xlsx</button>
+      <p class="hint">Deleted after {{ keep_hours }} to {{ keep_hours + 1 }} hours.</p>
+    </div>
+  </div>
+</form>
+{% endblock %}

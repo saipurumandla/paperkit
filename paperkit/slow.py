@@ -3,6 +3,7 @@ import re
 
 from paperkit import tools
 from paperkit.files import make_zip
+from paperkit.views import save_view
 
 
 def blank(files, folder, options, progress):
@@ -57,8 +58,10 @@ def pdf_to_word(files, folder, options, progress):
 
 
 def tables(files, folder, options, progress):
+    found = tools.find_tables(list(files)[0], options.borders, options.pages, progress)
+    save_view(folder, [table._asdict() for table in found])
     output = os.path.join(folder, 'tables.xlsx')
-    tools.extract_tables(list(files)[0], output, options.borders, options.pages, progress)
+    tools.save_tables(found, output)
     return output
 
 

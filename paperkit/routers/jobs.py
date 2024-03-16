@@ -1,12 +1,19 @@
 import os
+from io import BytesIO
+from typing import Annotated, List
 
-from fastapi import APIRouter, HTTPException
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 
 from paperkit import jobs
 from paperkit.answers import OPEN, send_file
 from paperkit.catalog import TOOLS, WORKFLOW
 from paperkit.pages import page
+from paperkit.tools import Table, save_tables
+from paperkit.views import load_view
+
+EXCEL = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+MOST_ROWS = 25
 
 router = APIRouter(prefix='/job/{job_id}')
 
@@ -25,12 +32,19 @@ def find_step_result(job, number):
     return result
 
 
+def load_tables(job):
+    return [Table(**saved) for saved in load_view(job['folder'])]
+
+
 @router.api_route('', methods=OPEN)
 def show_job(job_id: str):
     job = jobs.find(job_id)
     if job is None:
         raise HTTPException(404)
     size = os.path.getsize(find_result(job)) if job['state'] == 'done' else 0
+    if size and job['tool'] == 'tables':
+        return page('view_tables.html', job=job, tool=TOOLS['tables'], tables=load_tables(job),
+                    most_rows=MOST_ROWS)
     return page('job.html', job=job, tool=TOOLS.get(job['tool'], WORKFLOW), size=size,
                 filename=os.path.basename(job['result']))
 
@@ -58,3 +72,20 @@ def job_file(job_id: str):
 @router.api_route('/step/{number}', methods=OPEN)
 def step_file(job_id: str, number: int):
     return send_file(find_step_result(jobs.find(job_id), number))
+
+
+@router.api_route('/tables', methods=OPEN)
+def chosen_tables(job_id: str, table: Annotated[List[int], Query()] = []):
+    job = jobs.find(job_id)
+    find_result(job)
+    if job['tool'] != 'tables':
+        raise HTTPException(404)
+    if not table:
+        raise HTTPException(400, 'choose at least one table')
+    chosen = [one for number, one in enumerate(load_tables(job), 1) if number in table]
+    if not chosen:
+        raise HTTPException(404)
+    book = BytesIO()
+    save_tables(chosen, book)
+    return Response(book.getvalue(), media_type=EXCEL,
+                    headers={'Content-Disposition': 'attachment; filename="tables.xlsx"'})

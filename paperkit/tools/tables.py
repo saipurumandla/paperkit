@@ -1,5 +1,5 @@
 import re
-from typing import Iterator, List, NamedTuple, Optional, Union
+from typing import BinaryIO, Iterator, List, NamedTuple, Optional, Union
 
 import pdfplumber
 from openpyxl import Workbook
@@ -9,7 +9,7 @@ from openpyxl.utils import get_column_letter
 from pdfplumber.page import Page
 from pdfplumber.utils import cluster_objects
 
-from paperkit.tools.common import Progress, check_output, damaged, open_pdf, parse_pages
+from paperkit.tools.common import Progress, damaged, open_pdf, parse_pages
 from paperkit.tools.word import has_text
 
 # 1,234.50 and 1.234,50 and 1234.5, but not 007
@@ -27,6 +27,16 @@ LINE_GAP = 3.0
 class Table(NamedTuple):
     page: int
     rows: List[List[str]]
+
+    def number_columns(self) -> List[bool]:
+        """Columns that are easier to read when they end at the same place."""
+        answer = []
+        for texts in zip(*self.rows[1:]):
+            used = [text for text in texts if text]
+            numbers = [text for text in used if re.search(r'\d', text)
+                       and not re.search(r'[^\W\d_]{2}', text)]
+            answer.append(len(numbers) * 2 > len(used))
+        return answer
 
 
 def to_number(text: str) -> Union[str, int, float]:
@@ -119,7 +129,7 @@ def find_tables(name: str, borders: str = 'lines', pages: Optional[str] = None,
     return tables
 
 
-def save_tables(tables: List[Table], output: str) -> None:
+def save_tables(tables: List[Table], output: Union[str, BinaryIO]) -> None:
     book = Workbook()
     book.remove(book.active)
     for number, table in enumerate(tables, 1):
@@ -137,9 +147,3 @@ def save_tables(tables: List[Table], output: str) -> None:
         for cell in sheet[1]:
             cell.font = Font(bold=True)
     book.save(output)
-
-
-def extract_tables(name: str, output: str, borders: str = 'lines', pages: Optional[str] = None,
-                   progress: Optional[Progress] = None) -> None:
-    check_output([name], output)
-    save_tables(find_tables(name, borders, pages, progress), output)
