@@ -12,6 +12,14 @@ def blank(files, folder, options, progress):
     return output
 
 
+def compare(files, folder, options, progress):
+    changes = tools.compare_text(*files)
+    save_view(folder, [change._asdict() for change in changes])
+    output = os.path.join(folder, 'changes.txt')
+    tools.write_changes(changes, output)
+    return output
+
+
 def compress(files, folder, options, progress):
     output = os.path.join(folder, 'compressed.pdf')
     tools.compress(list(files)[0], output, options.level, progress)
@@ -85,6 +93,7 @@ def web_page(files, folder, options, progress):
 
 SLOW_TOOLS = {
     'blank': blank,
+    'compare': compare,
     'compress': compress,
     'extract_images': extract_images,
     'ocr': ocr,

@@ -57,7 +57,9 @@ def save_uploads(uploads, folder, tool):
                          else 'choose a file first')
     if len(uploads) > 1 and not tool.many:
         raise ValueError('choose only one file')
-    for upload in sorted(uploads, key=by_name):
+    if tool.ordered and len(uploads) > tool.least:
+        raise ValueError(f'choose only {tool.least} files')
+    for upload in uploads if tool.ordered else sorted(uploads, key=by_name):
         check, kind = KINDS[tool.kind]
         start = upload.file.read(1024)
         upload.file.seek(0)

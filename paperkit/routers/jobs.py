@@ -45,6 +45,9 @@ def show_job(job_id: str):
     if size and job['tool'] == 'tables':
         return page('view_tables.html', job=job, tool=TOOLS['tables'], tables=load_tables(job),
                     most_rows=MOST_ROWS)
+    if size and job['tool'] == 'compare':
+        return page('view_compare.html', job=job, tool=TOOLS['compare'],
+                    changes=load_view(job['folder']))
     return page('job.html', job=job, tool=TOOLS.get(job['tool'], WORKFLOW), size=size,
                 filename=os.path.basename(job['result']))
 

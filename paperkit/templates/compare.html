@@ -1,0 +1,23 @@
+{% extends "tool.html" %}
+{% block files %}
+<ol id="thumbs" data-worker="/static/pdfjs/pdf.worker.min.js" hidden></ol>
+<div class="two">
+  {% for label in ['Old file', 'New file'] %}
+  <div class="files">
+    <input type="file" name="files" id="file-{{ loop.index }}" accept=".pdf">
+    <label for="file-{{ loop.index }}">{{ icon(tool.icon) }}<strong>{{ label }}</strong> <span>choose or drop it here</span></label>
+  </div>
+  {% endfor %}
+</div>
+<p class="where" id="sent">{{ icon('server') }} Both go to this server when you press the button. They are deleted after {{ keep_hours }} to {{ keep_hours + 1 }} hours.</p>
+{% endblock %}
+{% block options %}
+<p class="hint">For two versions of the same paper, like a contract that came back. You see every word that is new or gone, also when the lines break at other places.</p>
+<p class="hint">Only the text is compared, not how it looks. A scan needs ocr first.</p>
+{% endblock %}
+{% block button %}Compare{% endblock %}
+{% block after %}<p class="hint">The changes are on the next page.</p>{% endblock %}
+{% block js %}
+<script src="/static/pdfjs/pdf.min.js"></script>
+<script type="module" src="/static/js/compare.js"></script>
+{% endblock %}

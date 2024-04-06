@@ -7,8 +7,10 @@ from paperkit import options
 # extra are names of other files a tool needs
 # words are for the search, when people call it something else
 # gives is what comes out, only a pdf can go into the next tool
-class Tool(namedtuple('Tool', 'name title text icon options kind least many here extra words gives',
-                      defaults=(options.Options, 'pdf', 1, False, False, (), '', 'pdf'))):
+# ordered means the files stay in the order of the form and there are exactly that many
+class Tool(namedtuple('Tool', 'name title text icon options kind least many here extra words gives '
+                              'ordered',
+                      defaults=(options.Options, 'pdf', 1, False, False, (), '', 'pdf', False))):
     @property
     def url(self):
         return '/' + self.name.replace('_', '-')
@@ -16,7 +18,7 @@ class Tool(namedtuple('Tool', 'name title text icon options kind least many here
     @property
     def in_workflows(self):
         # the options of a workflow wait in redis, no place for passwords and keys
-        return not self.extra and not options.has_secret(self.options)
+        return not self.extra and not self.ordered and not options.has_secret(self.options)
 
 
 GROUPS = [
@@ -75,6 +77,9 @@ GROUPS = [
              words='image png photo convert export', gives='jpg or zip'),
         Tool('extract_images', 'Extract images', 'the photos inside of a pdf', 'download',
              words='photos get save export', gives='zip'),
+        Tool('compare', 'Compare', 'what is new in a contract', 'columns',
+             least=2, many=True, ordered=True,
+             words='difference changes versions diff', gives='txt'),
     ]),
     ('Write on pages', [
         Tool('fill', 'Fill a form', 'type into the fields', 'edit',

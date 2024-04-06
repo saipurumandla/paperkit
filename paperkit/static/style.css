@@ -1620,6 +1620,54 @@ td:last-child {
   padding-right: 0;
 }
 
+.two {
+  display: flex;
+  justify-content: center;
+}
+
+.two .files {
+  flex: 0 1 320px;
+  flex-direction: column;
+  margin: 5vh 14px 0;
+}
+
+.two canvas {
+  width: 170px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 4px rgba(29, 29, 27, 0.35);
+}
+
+.two .has-file .icon {
+  display: none;
+}
+
+.two label {
+  max-width: 100%;
+  padding: 0 16px;
+}
+
+.change p {
+  max-width: 66ch;
+  margin: 0;
+  line-height: 1.7;
+}
+
+/* the line is there too, not everybody sees the colors */
+del {
+  color: var(--bad);
+  text-decoration: line-through;
+}
+
+ins {
+  padding: 1px 3px;
+  text-decoration: underline;
+  background: var(--light);
+}
+
+a.main {
+  display: block;
+}
+
 /* messages lie on the desk like a paper slip */
 main.table {
   max-width: none;
@@ -1755,6 +1803,17 @@ footer {
 
   .paper {
     max-width: 40vh;
+  }
+
+  .js .two .files {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 250px;
+    margin: 16px 5px 0;
+  }
+
+  .two canvas {
+    width: 90px;
   }
 
   .side {

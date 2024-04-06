@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ changes | length or 'No' }} change{{ 's' if changes | length != 1 }}{% endblock %}
+{% block page %}
+<div class="work">
+  <div class="desk found">
+    {% for change in changes %}
+    <section class="sheet change">
+      <h2>Page {{ change.old_page }}{% if change.old_page != change.new_page %}, now page {{ change.new_page }}{% endif %}</h2>
+      <p>{% for kind, text in change.parts %}{% if kind == 'old' %}<del>{{ text }}</del>{% elif kind == 'new' %}<ins>{{ text }}</ins>{% else %}{{ text }}{% endif %} {% endfor %}</p>
+    </section>
+    {% else %}
+    <section class="sheet">
+      <h2>Every word is the same</h2>
+      <p>Only the text was compared. Pictures, colors and the place on the page can still be different.</p>
+    </section>
+    {% endfor %}
+  </div>
+  <div class="side">
+    <h1>{{ self.title() }}</h1>
+    <p>{{ job.name }}</p>
+    <p class="hint"><del>This is gone</del> <ins>and this is new</ins></p>
+    <div class="go">
+      <a class="button main" href="/job/{{ job.id }}/file">Download changes.txt</a>
+      <p class="hint"><a href="{{ tool.url }}">Compare other files</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}
