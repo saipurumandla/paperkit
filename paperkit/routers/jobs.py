@@ -2,8 +2,8 @@ import os
 from io import BytesIO
 from typing import Annotated, List
 
-from fastapi import APIRouter, HTTPException, Query
-from fastapi.responses import JSONResponse, RedirectResponse, Response
+from fastapi import APIRouter, HTTPException, Path, Query
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
 from paperkit import jobs
 from paperkit.answers import OPEN, send_file
@@ -46,8 +46,9 @@ def show_job(job_id: str):
         return page('view_tables.html', job=job, tool=TOOLS['tables'], tables=load_tables(job),
                     most_rows=MOST_ROWS)
     if size and job['tool'] == 'compare':
-        return page('view_compare.html', job=job, tool=TOOLS['compare'],
-                    changes=load_view(job['folder']))
+        view = load_view(job['folder'])
+        template = 'view_compare.html' if 'changes' in view else 'view_compare_pages.html'
+        return page(template, job=job, tool=TOOLS['compare'], **view)
     return page('job.html', job=job, tool=TOOLS.get(job['tool'], WORKFLOW), size=size,
                 filename=os.path.basename(job['result']))
 
@@ -92,3 +93,13 @@ def chosen_tables(job_id: str, table: Annotated[List[int], Query()] = []):
     save_tables(chosen, book)
     return Response(book.getvalue(), media_type=EXCEL,
                     headers={'Content-Disposition': 'attachment; filename="tables.xlsx"'})
+
+
+@router.api_route('/picture/{name}', methods=OPEN)
+def picture(job_id: str, name: Annotated[str, Path(pattern=r'^[a-z]+-\d+\.jpg$')]):
+    job = jobs.find(job_id)
+    find_result(job)
+    path = os.path.join(job['folder'], 'pictures', name)
+    if not os.path.exists(path):
+        raise HTTPException(404)
+    return FileResponse(path)

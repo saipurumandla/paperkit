@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}{{ pairs | length or 'No' }} page{{ 's' if pairs | length != 1 }} changed{% endblock %}
+{% block page %}
+<div class="work">
+  <div class="desk found">
+    {% for pair in pairs %}
+    <section class="pages" id="page-{{ pair.number }}">
+      <h2>Page {{ pair.number }}</h2>
+      {% for label, name in [('old', pair.old), ('new', pair.new)] %}
+      {% if name %}
+      <figure>
+        <div><img src="/job/{{ job.id }}/picture/{{ name }}" alt="Page {{ pair.number }} of the {{ label }} file" loading="lazy">{% for x, y, width, height in pair.boxes %}<i style="left: {{ x * 100 }}%; top: {{ y * 100 }}%; width: {{ width * 100 }}%; height: {{ height * 100 }}%"></i>{% endfor %}</div>
+        <figcaption>{{ label }}</figcaption>
+      </figure>
+      {% else %}
+      <p class="hint">not in the {{ label }} file</p>
+      {% endif %}
+      {% endfor %}
+    </section>
+    {% else %}
+    <section class="sheet">
+      <h2>Every page looks the same</h2>
+      <p>Text that nobody can see, like the author, was not compared.</p>
+    </section>
+    {% endfor %}
+  </div>
+  <div class="side">
+    <h1>{{ self.title() }}</h1>
+    <p>{{ job.name }}</p>
+    {% if pairs %}
+    <p class="jump">{% for pair in pairs %}<a href="#page-{{ pair.number }}">{{ pair.number }}</a> {% endfor %}</p>
+    {% set same = total - pairs | length %}
+    <p class="hint">{% if same %}{{ same }} page{{ 's look' if same > 1 else ' looks' }} the same. {% endif %}Page 1 is compared with page 1 and so on, so after a new page all the next ones are different.</p>
+    {% endif %}
+    <div class="go">
+      <a class="button main" href="/job/{{ job.id }}/file">Download changes.pdf</a>
+      <p class="hint"><a href="{{ tool.url }}">Compare other files</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

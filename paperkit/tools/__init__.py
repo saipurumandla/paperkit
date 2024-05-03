@@ -2,6 +2,7 @@ from paperkit.tools.bates import add_bates_numbers
 from paperkit.tools.blank import drop_blank_pages
 from paperkit.tools.common import open_pdf, parse_pages
 from paperkit.tools.compare import compare_text, write_changes
+from paperkit.tools.compare_pages import compare_pages, save_pairs
 from paperkit.tools.compress import compress
 from paperkit.tools.crop import crop
 from paperkit.tools.extract import extract_images

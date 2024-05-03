@@ -1,8 +1,10 @@
 from io import BytesIO
 
 import pytest
+from pypdf import PdfReader
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
+from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Paragraph, SimpleDocTemplate
 
 from helpers import make_pdf
@@ -18,6 +20,17 @@ LEASE = ('The rent is 700 euro per month. It is paid on the first day. Pets are 
 def make_text(path, text, size=A4):
     SimpleDocTemplate(str(path), pagesize=size).build(
         [Paragraph(text, getSampleStyleSheet()['Normal'])])
+    return str(path)
+
+
+
+def make_drawing(path, *pages, size=A4):
+    c = Canvas(str(path), pagesize=size)
+    for squares in pages:
+        for x, y in squares:
+            c.rect(x, y, 40, 40, fill=1)
+        c.showPage()
+    c.save()
     return str(path)
 
 
@@ -84,6 +97,44 @@ def test_order_of_the_form_not_of_the_names(client, queue, tmpdir):
     assert b'[-700-] {+<b>+}' in client.get(f'{url}/file').content
     r = client.post('/compare', files=files + files[:1])
     assert (r.status_code, 'choose only 2 files' in r.text) == (400, True)
+
+
+
+def test_pages_that_look_different(tmpdir):
+    old = make_drawing(tmpdir.join('old.pdf'), [(100, 100)], [], [(50, 50)])
+    new = make_drawing(tmpdir.join('new.pdf'), [(100, 100), (300, 500)], [])
+    pairs, total = tools.compare_pages(old, new, str(tmpdir.join('pictures')))
+    assert total == 3
+    first, last = pairs
+    assert (first.number, first.old, first.new) == (1, 'old-1.jpg', 'new-1.jpg')
+    ((left, top, width, height),) = first.boxes
+    # a square of 40 points at 300, 500 from the bottom of an a4 page
+    assert left < 300 / A4[0] < left + width and top < 1 - 540 / A4[1] < top + height
+    assert width < 0.12 and height < 0.1
+    assert (last.number, last.old, last.new, last.boxes) == (3, 'old-3.jpg', '', [])
+    out = str(tmpdir.join('changes.pdf'))
+    tools.save_pairs(pairs, str(tmpdir.join('pictures')), out)
+    assert 'page 3, new' in PdfReader(out).pages[1].extract_text()
+
+
+def test_other_page_size_is_different(tmpdir):
+    old = make_drawing(tmpdir.join('old.pdf'), [(100, 100)])
+    new = make_drawing(tmpdir.join('new.pdf'), [(100, 100)], size=(400, 900))
+    assert tools.compare_pages(old, new, str(tmpdir.join('pictures')))[0][0].boxes
+
+
+def test_look_at_pages(client, queue, tmpdir):
+    names = [make_drawing(tmpdir.join(f'{i}.pdf'), [(100 * i, 100)]) for i in (1, 2)]
+    with open(names[0], 'rb') as a, open(names[1], 'rb') as b:
+        url = client.post('/compare', data={'look_at': 'pages'},
+                          files=[('files', ('a.pdf', a)), ('files', ('b.pdf', b))]).url
+    work()
+    page = client.get(url).text
+    assert '1 page changed' in page and page.count('<i style') == 4
+    r = client.get(f'{url}/picture/old-1.jpg')
+    assert (r.headers['Content-Type'], r.content[:2]) == ('image/jpeg', b'\xff\xd8')
+    for name in ('old-2.jpg', '..%2Fview.json', 'view.json'):
+        assert client.get(f'{url}/picture/{name}').status_code in (404, 422)
 
 
 def test_same_text(client, queue, tmpdir):

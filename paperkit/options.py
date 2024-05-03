@@ -66,6 +66,10 @@ class PdfToWord(Options):
     pages: Pages = ''
 
 
+class Compare(Options):
+    look_at: Literal['text', 'pages'] = 'text'
+
+
 class Tables(Options):
     pages: Pages = ''
     borders: Literal['lines', 'gaps'] = 'lines'

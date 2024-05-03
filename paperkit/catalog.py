@@ -78,8 +78,8 @@ GROUPS = [
         Tool('extract_images', 'Extract images', 'the photos inside of a pdf', 'download',
              words='photos get save export', gives='zip'),
         Tool('compare', 'Compare', 'what is new in a contract', 'columns',
-             least=2, many=True, ordered=True,
-             words='difference changes versions diff', gives='txt'),
+             options.Compare, least=2, many=True, ordered=True,
+             words='difference changes versions diff', gives='txt or pdf'),
     ]),
     ('Write on pages', [
         Tool('fill', 'Fill a form', 'type into the fields', 'edit',

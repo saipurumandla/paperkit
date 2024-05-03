@@ -12,8 +12,12 @@
 <p class="where" id="sent">{{ icon('server') }} Both go to this server when you press the button. They are deleted after {{ keep_hours }} to {{ keep_hours + 1 }} hours.</p>
 {% endblock %}
 {% block options %}
-<p class="hint">For two versions of the same paper, like a contract that came back. You see every word that is new or gone, also when the lines break at other places.</p>
-<p class="hint">Only the text is compared, not how it looks. A scan needs ocr first.</p>
+<p class="hint">For two versions of the same paper, like a contract that came back. You see what is new and what is gone.</p>
+<fieldset>
+  <legend>Look at</legend>
+  <label class="choice"><input type="radio" name="look_at" value="text"{% if form.look_at != 'pages' %} checked{% endif %}> every word <small>a scan needs ocr first</small></label>
+  <label class="choice"><input type="radio" name="look_at" value="pages"{% if form.look_at == 'pages' %} checked{% endif %}> how the pages look <small>good for drawings and scans from the same machine</small></label>
+</fieldset>
 {% endblock %}
 {% block button %}Compare{% endblock %}
 {% block after %}<p class="hint">The changes are on the next page.</p>{% endblock %}

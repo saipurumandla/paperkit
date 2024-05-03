@@ -13,8 +13,15 @@ def blank(files, folder, options, progress):
 
 
 def compare(files, folder, options, progress):
+    if options.look_at == 'pages':
+        pictures = os.path.join(folder, 'pictures')
+        pairs, total = tools.compare_pages(*files, pictures, progress)
+        save_view(folder, {'pairs': [pair._asdict() for pair in pairs], 'total': total})
+        output = os.path.join(folder, 'changes.pdf')
+        tools.save_pairs(pairs, pictures, output)
+        return output
     changes = tools.compare_text(*files)
-    save_view(folder, [change._asdict() for change in changes])
+    save_view(folder, {'changes': [change._asdict() for change in changes]})
     output = os.path.join(folder, 'changes.txt')
     tools.write_changes(changes, output)
     return output
