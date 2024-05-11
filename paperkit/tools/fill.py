@@ -1,5 +1,4 @@
 import json
-from typing import Dict, List, Tuple, Union
 
 import fitz
 import pikepdf
@@ -10,7 +9,7 @@ from paperkit.tools.stamp import inherited
 
 READ_ONLY = 1
 PUSH_BUTTON = 1 << 16
-Values = Dict[str, Union[str, bool]]
+Values = dict[str, str | bool]
 
 
 def parse_values(text: str) -> Values:
@@ -29,7 +28,7 @@ def parse_values(text: str) -> Values:
 
 
 def full_name(field: pikepdf.Object) -> str:
-    names: List[str] = []
+    names: list[str] = []
     while True:
         if '/T' in field:
             names.insert(0, str(field.T))
@@ -38,12 +37,17 @@ def full_name(field: pikepdf.Object) -> str:
         field = field.Parent
 
 
-def widgets(pdf: pikepdf.Pdf) -> List[pikepdf.Object]:
-    return [note for page in pdf.pages if '/Annots' in page for note in page.Annots
-            if '/Subtype' in note and note.Subtype == '/Widget']
+def widgets(pdf: pikepdf.Pdf) -> list[pikepdf.Object]:
+    return [
+        note
+        for page in pdf.pages
+        if '/Annots' in page
+        for note in page.Annots
+        if '/Subtype' in note and note.Subtype == '/Widget'
+    ]
 
 
-def read_kind(widget: pikepdf.Object) -> Tuple[str, int]:
+def read_kind(widget: pikepdf.Object) -> tuple[str, int]:
     kind, flags = inherited(widget, '/FT'), inherited(widget, '/Ff')
     return '' if kind is None else str(kind), 0 if flags is None else int(flags)
 
@@ -58,8 +62,11 @@ def check_form(pdf: pikepdf.Pdf, values: Values) -> None:
             fields[full_name(widget)] = kind, flags, widget
     if not fields:
         form = pdf.Root.AcroForm if '/AcroForm' in pdf.Root else {}
-        raise ValueError('this form only works in adobe reader' if '/XFA' in form
-                         else 'there is no form in this file')
+        raise ValueError(
+            'this form only works in adobe reader'
+            if '/XFA' in form
+            else 'there is no form in this file'
+        )
     for name, value in values.items():
         if name not in fields:
             raise ValueError(f'there is no field with the name "{name}"')
@@ -70,7 +77,7 @@ def check_form(pdf: pikepdf.Pdf, values: Values) -> None:
             check_text(name, value, inherited(widget, '/MaxLen'))
 
 
-def check_text(name: str, value: Union[str, bool], most: int) -> None:
+def check_text(name: str, value: str | bool, most: int) -> None:
     if not isinstance(value, str):
         raise ValueError(f'the field "{name}" needs a text')
     if most is not None and len(value) > int(most):
@@ -126,6 +133,5 @@ def fill_form(name: str, output: str, values: str) -> None:
             # adobe reader would show the empty xfa form
             remove_keys(pdf.Root.AcroForm, ['/XFA'])
             pdf.save(output, fix_metadata_version=False)
-    except (pikepdf.PdfError, TypeError, AttributeError, KeyError, IndexError,
-            RuntimeError):
+    except (pikepdf.PdfError, TypeError, AttributeError, KeyError, IndexError, RuntimeError):
         raise damaged(name)

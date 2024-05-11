@@ -17,8 +17,12 @@ def web_page_to_pdf(url: str, output: str) -> None:
         raise ValueError(f'cant open {url}')
     if result['mime_type'] not in ('text/html', 'application/xhtml+xml'):
         raise ValueError(f'{url} is not a web page')
-    page = HTML(string=result['string'], encoding=result['encoding'],
-                base_url=result['redirected_url'], url_fetcher=fetch)
+    page = HTML(
+        string=result['string'],
+        encoding=result['encoding'],
+        base_url=result['redirected_url'],
+        url_fetcher=fetch,
+    )
     try:
         page.write_pdf(output)
     except OSError:

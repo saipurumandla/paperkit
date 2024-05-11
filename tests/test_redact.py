@@ -50,7 +50,9 @@ def redact(tmpdir, source, boxes=None):
 
 
 def read(path, *options):
-    return subprocess.run(['pdftotext', *options, path, '-'], stdout=subprocess.PIPE).stdout.decode()
+    return subprocess.run(
+        ['pdftotext', *options, path, '-'], stdout=subprocess.PIPE
+    ).stdout.decode()
 
 
 def everything(path):
@@ -82,12 +84,18 @@ def strings(thing):
 
 
 def colors(path, area, number=1):
-    png = subprocess.run(['pdftoppm', '-png', '-r', '72', '-cropbox', '-f', str(number),
-                          '-l', str(number), path], stdout=subprocess.PIPE).stdout
+    png = subprocess.run(
+        ['pdftoppm', '-png', '-r', '72', '-cropbox', '-f', str(number), '-l', str(number), path],
+        stdout=subprocess.PIPE,
+    ).stdout
     x, y, width, height = area
     picture = Image.open(BytesIO(png)).convert('RGB')
-    return {color for _, color in picture.crop(
-        (x + 2, y + 2, x + width - 2, y + height - 2)).getcolors(100000)}
+    return {
+        color
+        for _, color in picture.crop((x + 2, y + 2, x + width - 2, y + height - 2)).getcolors(
+            100000
+        )
+    }
 
 
 def test_secret_is_seen_before(tmpdir):
@@ -103,8 +111,9 @@ def test_text_is_gone(tmpdir):
 
 
 def test_only_the_letters_under_the_box(tmpdir):
-    out = redact(tmpdir, make_page(tmpdir.join('a.pdf'), word='4111222233334444'),
-                 box(area=(95, 88, 60, 18)))
+    out = redact(
+        tmpdir, make_page(tmpdir.join('a.pdf'), word='4111222233334444'), box(area=(95, 88, 60, 18))
+    )
     assert '41112222' not in read(out)
     assert '4444' in read(out)
 
@@ -115,12 +124,16 @@ def test_turned_and_cropped_page(tmpdir, turn):
         page = pdf.pages[0]
         page.Rotate = turn
         page.CropBox = [40, 60, 380, 390]
+
     source = changed(make_page(tmpdir.join('a.pdf')), turn_page)
     # text is at x 100 to 160, y 300 on a page that now is 340 wide and 330 high
     x, y, width, height = 55, 74, 72, 20
-    area = {0: (x, y, width, height), 90: (330 - y - height, x, height, width),
-            180: (340 - x - width, 330 - y - height, width, height),
-            270: (y, 340 - x - width, height, width)}[turn]
+    area = {
+        0: (x, y, width, height),
+        90: (330 - y - height, x, height, width),
+        180: (340 - x - width, 330 - y - height, width, height),
+        270: (y, 340 - x - width, height, width),
+    }[turn]
     assert len(colors(source, area)) > 1
     out = redact(tmpdir, source, box(area=area))
     assert SECRET not in everything(out)
@@ -138,12 +151,15 @@ def test_picture_is_cut(tmpdir):
     def share_list(pdf):
         # some programs give all pages the same list of pictures
         pdf.pages[1].Resources = pdf.make_indirect(pdf.pages[0].Resources)
+
     source = changed(source, share_list)
     out = redact(tmpdir, source, box(area=(140, 195, 120, 60)))
     with pikepdf.open(out) as pdf:
-        pictures = [pikepdf.PdfImage(thing).as_pil_image().convert('RGB')
-                    for thing in list(pdf.objects)
-                    if isinstance(thing, pikepdf.Stream) and thing.get('/Subtype') == '/Image']
+        pictures = [
+            pikepdf.PdfImage(thing).as_pil_image().convert('RGB')
+            for thing in list(pdf.objects)
+            if isinstance(thing, pikepdf.Stream) and thing.get('/Subtype') == '/Image'
+        ]
     assert len(pictures) == 1
     assert (200, 10, 10) not in {color for _, color in pictures[0].getcolors(100000)}
     assert 'Good morning' in read(out)
@@ -173,6 +189,7 @@ def test_table_lines_are_no_drawing(tmpdir):
     def draw(c):
         c.line(20, 297, 380, 297)
         c.rect(20, 290, 360, 30)
+
     assert 'Good morning' in read(redact(tmpdir, make_page(tmpdir.join('a.pdf'), draw)))
 
 
@@ -180,18 +197,21 @@ def test_hidden_copies(tmpdir):
     def hide(pdf):
         page = pdf.pages[0]
         data = page.Contents.read_bytes().replace(
-            b'BT', f'/Span << /ActualText ({SECRET}) >> BDC /Span /Mark BDC BT'.encode(), 1)
+            b'BT', f'/Span << /ActualText ({SECRET}) >> BDC /Span /Mark BDC BT'.encode(), 1
+        )
         page.Contents = pikepdf.Stream(pdf, data.replace(b' ET', b' ET EMC EMC', 1))
-        page.Resources.Properties = pikepdf.Dictionary(Mark=pikepdf.Dictionary(
-            ActualText=SECRET))
+        page.Resources.Properties = pikepdf.Dictionary(Mark=pikepdf.Dictionary(ActualText=SECRET))
         page.Thumb = pikepdf.Stream(pdf, SECRET.encode())
-        pdf.Root.StructTreeRoot = pikepdf.Dictionary(Type=pikepdf.Name.StructTreeRoot,
-                                                     K=pikepdf.Dictionary(Alt=SECRET))
+        pdf.Root.StructTreeRoot = pikepdf.Dictionary(
+            Type=pikepdf.Name.StructTreeRoot, K=pikepdf.Dictionary(Alt=SECRET)
+        )
         pdf.Root.Outlines = pdf.make_indirect(pikepdf.Dictionary())
-        pdf.Root.Outlines.First = pdf.Root.Outlines.Last = pdf.make_indirect(pikepdf.Dictionary(
-            Title=SECRET, Parent=pdf.Root.Outlines))
+        pdf.Root.Outlines.First = pdf.Root.Outlines.Last = pdf.make_indirect(
+            pikepdf.Dictionary(Title=SECRET, Parent=pdf.Root.Outlines)
+        )
         pdf.trailer.Info = pdf.make_indirect(pikepdf.Dictionary(Title=SECRET))
         pdf.Root.Metadata = pikepdf.Stream(pdf, f'<x>{SECRET}</x>'.encode())
+
     source = changed(make_page(tmpdir.join('a.pdf')), hide)
     assert everything(source).count(SECRET) > 8
     assert SECRET not in everything(redact(tmpdir, source))
@@ -218,21 +238,37 @@ def test_notes_and_form_fields(tmpdir):
         other = pdf.make_indirect(pikepdf.Dictionary(T='city', V='Bremen', FT=pikepdf.Name.Tx))
         group = pdf.make_indirect(pikepdf.Dictionary(T='person', Kids=[field, other]))
         field.Parent = other.Parent = group
-        widget = pdf.make_indirect(pikepdf.Dictionary(
-            Subtype=pikepdf.Name.Widget, Rect=rect, Parent=field,
-            AP=pikepdf.Dictionary(N=pikepdf.Stream(pdf, SECRET.encode()))))
+        widget = pdf.make_indirect(
+            pikepdf.Dictionary(
+                Subtype=pikepdf.Name.Widget,
+                Rect=rect,
+                Parent=field,
+                AP=pikepdf.Dictionary(N=pikepdf.Stream(pdf, SECRET.encode())),
+            )
+        )
         field.Kids = pikepdf.Array([widget])
         other.Subtype, other.Rect = pikepdf.Name.Widget, pikepdf.Array([10, 10, 90, 30])
-        note = pdf.make_indirect(pikepdf.Dictionary(
-            Subtype=pikepdf.Name.Highlight, Rect=rect, Contents=SECRET))
-        note.Popup = pdf.make_indirect(pikepdf.Dictionary(
-            Subtype=pikepdf.Name.Popup, Rect=[300, 10, 380, 50], Parent=note, Contents=SECRET))
-        answer = pdf.make_indirect(pikepdf.Dictionary(
-            Subtype=pikepdf.Name.Text, Rect=[300, 60, 310, 70], IRT=note, Contents=SECRET))
-        link = pikepdf.Dictionary(Subtype=pikepdf.Name.Link, Rect=rect,
-                                  A=pikepdf.Dictionary(S=pikepdf.Name.URI, URI=SECRET))
+        note = pdf.make_indirect(
+            pikepdf.Dictionary(Subtype=pikepdf.Name.Highlight, Rect=rect, Contents=SECRET)
+        )
+        note.Popup = pdf.make_indirect(
+            pikepdf.Dictionary(
+                Subtype=pikepdf.Name.Popup, Rect=[300, 10, 380, 50], Parent=note, Contents=SECRET
+            )
+        )
+        answer = pdf.make_indirect(
+            pikepdf.Dictionary(
+                Subtype=pikepdf.Name.Text, Rect=[300, 60, 310, 70], IRT=note, Contents=SECRET
+            )
+        )
+        link = pikepdf.Dictionary(
+            Subtype=pikepdf.Name.Link,
+            Rect=rect,
+            A=pikepdf.Dictionary(S=pikepdf.Name.URI, URI=SECRET),
+        )
         page.Annots = pikepdf.Array([widget, other, note, note.Popup, answer, link])
         pdf.Root.AcroForm = pikepdf.Dictionary(Fields=[group], XFA=SECRET)
+
     source = changed(make_page(tmpdir.join('a.pdf')), add)
     out = redact(tmpdir, source)
     assert SECRET not in everything(out)
@@ -245,11 +281,26 @@ def test_scan_with_hidden_text(tmpdir):
         text.setTextRenderMode(3)
         text.textOut(SECRET)
         c.drawText(text)
+
     assert SECRET not in everything(redact(tmpdir, make_page(tmpdir.join('a.pdf'), draw)))
 
 
-@pytest.mark.parametrize('text', ['', ';', '1,2,3', '3,1,1,9,9', '0,1,1,9,9', '1,1,1,0,9', 'x,1,1,9,9',
-                                  '1,1,1,-5,9', '1,nan,1,9,9', '1,1,1,inf,9', '1,1,1,9,1e99'])
+@pytest.mark.parametrize(
+    'text',
+    [
+        '',
+        ';',
+        '1,2,3',
+        '3,1,1,9,9',
+        '0,1,1,9,9',
+        '1,1,1,0,9',
+        'x,1,1,9,9',
+        '1,1,1,-5,9',
+        '1,nan,1,9,9',
+        '1,1,1,inf,9',
+        '1,1,1,9,1e99',
+    ],
+)
 def test_bad_boxes(tmpdir, text):
     with pytest.raises(ValueError):
         tools.redact(make_page(tmpdir.join('a.pdf')), str(tmpdir.join('out.pdf')), text)
@@ -260,10 +311,11 @@ def test_hidden_layer(tmpdir):
         page = pdf.pages[0]
         layer = pdf.make_indirect(pikepdf.Dictionary(Type=pikepdf.Name.OCG, Name='old'))
         page.Resources.Properties = pikepdf.Dictionary(Old=layer)
-        page.Contents = pikepdf.Stream(
-            pdf, b'/OC /Old BDC ' + page.Contents.read_bytes() + b' EMC')
-        pdf.Root.OCProperties = pikepdf.Dictionary(OCGs=[layer], D=pikepdf.Dictionary(
-            Order=[layer], OFF=[layer]))
+        page.Contents = pikepdf.Stream(pdf, b'/OC /Old BDC ' + page.Contents.read_bytes() + b' EMC')
+        pdf.Root.OCProperties = pikepdf.Dictionary(
+            OCGs=[layer], D=pikepdf.Dictionary(Order=[layer], OFF=[layer])
+        )
+
     assert SECRET not in everything(redact(tmpdir, changed(make_page(tmpdir.join('a.pdf')), hide)))
 
 

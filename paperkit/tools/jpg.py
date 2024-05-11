@@ -1,5 +1,4 @@
 import os
-from typing import List, Optional
 
 from pypdf import PageObject
 
@@ -16,8 +15,13 @@ def check_size(page: PageObject, number: int, dpi: int) -> None:
         raise ValueError(f'page {number} is too big for {dpi} dpi')
 
 
-def pdf_to_jpg(name: str, outdir: str, dpi: int = 150, pages: Optional[str] = None,
-               progress: Optional[Progress] = None) -> List[str]:
+def pdf_to_jpg(
+    name: str,
+    outdir: str,
+    dpi: int = 150,
+    pages: str | None = None,
+    progress: Progress | None = None,
+) -> list[str]:
     if dpi not in DPIS:
         raise ValueError('dpi must be 75, 150 or 300')
     reader = open_pdf(name)
@@ -28,8 +32,22 @@ def pdf_to_jpg(name: str, outdir: str, dpi: int = 150, pages: Optional[str] = No
     for done, number in enumerate(wanted, 1):
         check_size(reader.pages[number - 1], number, dpi)
         root = os.path.join(outdir, f'page-{number}')
-        run_program(['pdftoppm', '-jpeg', '-singlefile', '-r', str(dpi),
-                     '-f', str(number), '-l', str(number), name, root], name)
+        run_program(
+            [
+                'pdftoppm',
+                '-jpeg',
+                '-singlefile',
+                '-r',
+                str(dpi),
+                '-f',
+                str(number),
+                '-l',
+                str(number),
+                name,
+                root,
+            ],
+            name,
+        )
         files.append(root + '.jpg')
         if progress:
             progress(done, len(wanted))

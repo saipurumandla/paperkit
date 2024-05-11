@@ -5,10 +5,10 @@ import zipfile
 from io import BytesIO
 
 import pytest
+from helpers import make_pdf, widths
 from PIL import Image
 from pypdf import PdfReader
 
-from helpers import make_pdf, widths
 from paperkit import cleaner, settings
 from paperkit.catalog import TOOLS
 
@@ -24,9 +24,34 @@ def send(client, url, files, **fields):
     return client.post(url, data=fields, files=files)
 
 
-@pytest.mark.parametrize('url', ['/', '/merge', '/split', '/rotate', '/remove', '/reorder', '/crop', '/images-to-pdf',
-                                 '/extract-images', '/compress', '/repair', '/watermark', '/page-numbers', '/bates', '/password', '/unlock', '/hidden-data', '/web-page', '/pdf-to-jpg', '/office', '/ocr',
-                                 '/straighten', '/blank'])
+@pytest.mark.parametrize(
+    'url',
+    [
+        '/',
+        '/merge',
+        '/split',
+        '/rotate',
+        '/remove',
+        '/reorder',
+        '/crop',
+        '/images-to-pdf',
+        '/extract-images',
+        '/compress',
+        '/repair',
+        '/watermark',
+        '/page-numbers',
+        '/bates',
+        '/password',
+        '/unlock',
+        '/hidden-data',
+        '/web-page',
+        '/pdf-to-jpg',
+        '/office',
+        '/ocr',
+        '/straighten',
+        '/blank',
+    ],
+)
 def test_pages_open(client, url):
     assert client.get(url).status_code == 200
     assert client.head(url).status_code == 200
@@ -86,22 +111,25 @@ def test_images_to_pdf(client, three):
     assert b'a.jpg is not a jpg or png image' in r.content
 
 
-@pytest.mark.parametrize('url,fields', [
-    ('/split', {'pages': '0'}),
-    ('/split', {'pages': 'two'}),
-    ('/rotate', {'angle': '45'}),
-    ('/rotate', {'angle': ''}),
-    ('/remove', {'pages': ''}),
-    ('/remove', {'pages': '9'}),
-    ('/crop', {'top': 'x'}),
-    ('/crop', {'top': 'nan'}),
-    ('/crop', {'top': '0'}),
-    ('/watermark', {'text': ' ', 'opacity': '30'}),
-    ('/watermark', {'text': 'x', 'opacity': 'much'}),
-    ('/page-numbers', {'place': 'top', 'style': 'x', 'first': '1', 'from_page': '1'}),
-    ('/page-numbers', {'place': 'top', 'style': 'number', 'first': '1', 'from_page': ''}),
-    ('/password', {'password': 'blue7', 'repeat': 'blue8'}),
-])
+@pytest.mark.parametrize(
+    'url,fields',
+    [
+        ('/split', {'pages': '0'}),
+        ('/split', {'pages': 'two'}),
+        ('/rotate', {'angle': '45'}),
+        ('/rotate', {'angle': ''}),
+        ('/remove', {'pages': ''}),
+        ('/remove', {'pages': '9'}),
+        ('/crop', {'top': 'x'}),
+        ('/crop', {'top': 'nan'}),
+        ('/crop', {'top': '0'}),
+        ('/watermark', {'text': ' ', 'opacity': '30'}),
+        ('/watermark', {'text': 'x', 'opacity': 'much'}),
+        ('/page-numbers', {'place': 'top', 'style': 'x', 'first': '1', 'from_page': '1'}),
+        ('/page-numbers', {'place': 'top', 'style': 'number', 'first': '1', 'from_page': ''}),
+        ('/password', {'password': 'blue7', 'repeat': 'blue8'}),
+    ],
+)
 def test_wrong_options(client, three, url, fields):
     r = send(client, url, [('a.pdf', three)], **fields)
     assert r.status_code == 400
@@ -126,14 +154,28 @@ def test_unlock(client, three):
 
 
 def test_page_numbers(client, three):
-    r = send(client, '/page-numbers', [('a.pdf', three)], place='top', style='total',
-             first='1', from_page='2')
+    r = send(
+        client,
+        '/page-numbers',
+        [('a.pdf', three)],
+        place='top',
+        style='total',
+        first='1',
+        from_page='2',
+    )
     assert widths(BytesIO(r.content)) == [101, 102, 103]
 
 
 def test_bates(client, three):
-    r = send(client, '/bates', [('b.pdf', three), ('a.pdf', three), ('x/../A.pdf', three)],
-             prefix='AB-', first='7', digits='4', place='top')
+    r = send(
+        client,
+        '/bates',
+        [('b.pdf', three), ('a.pdf', three), ('x/../A.pdf', three)],
+        prefix='AB-',
+        first='7',
+        digits='4',
+        place='top',
+    )
     z = zipfile.ZipFile(BytesIO(r.content))
     assert z.namelist() == ['a.pdf', 'b.pdf', 'x_.._A.pdf']
     assert widths(BytesIO(z.read('b.pdf'))) == [101, 102, 103]
@@ -156,9 +198,13 @@ def test_look_for_hidden_data(client, three):
 
 def test_no_file(client):
     # a browser sends an empty name when nothing is chosen
-    body = (b'--x\r\nContent-Disposition: form-data; name="files"; filename=""\r\n'
-            b'Content-Type: application/octet-stream\r\n\r\n\r\n--x--\r\n')
-    r = client.post('/split', content=body, headers={'Content-Type': 'multipart/form-data; boundary=x'})
+    body = (
+        b'--x\r\nContent-Disposition: form-data; name="files"; filename=""\r\n'
+        b'Content-Type: application/octet-stream\r\n\r\n\r\n--x--\r\n'
+    )
+    r = client.post(
+        '/split', content=body, headers={'Content-Type': 'multipart/form-data; boundary=x'}
+    )
     assert r.status_code == 400
     assert 'choose a file first' in r.text
     assert client.post('/split', data={'pages': '1'}).status_code == 400

@@ -32,9 +32,10 @@ def test_next_minute(limited, monkeypatch):
 
 
 def test_address_in_header_is_not_trusted(limited):
-    found = [limited.post('/api/tools/rotate',
-                          headers={'X-Forwarded-For': f'10.0.0.{i}'}).status_code
-             for i in range(3)]
+    found = [
+        limited.post('/api/tools/rotate', headers={'X-Forwarded-For': f'10.0.0.{i}'}).status_code
+        for i in range(3)
+    ]
     assert found == [400, 400, 429]
 
 
@@ -42,32 +43,41 @@ def test_behind_one_proxy(limited, monkeypatch):
     monkeypatch.setattr(settings, 'PROXIES', 1)
     # the last address is from our proxy, the visitor can write the others
     for user in ['10.0.0.1', '10.0.0.2']:
-        found = [limited.post('/api/tools/rotate',
-                              headers={'X-Forwarded-For': f'1.1.1.{i}, {user}'}).status_code
-                 for i in range(3)]
+        found = [
+            limited.post(
+                '/api/tools/rotate', headers={'X-Forwarded-For': f'1.1.1.{i}, {user}'}
+            ).status_code
+            for i in range(3)
+        ]
         assert found == [400, 400, 429]
 
 
-@pytest.mark.parametrize('proxies,headers,expected', [
-    (0, [b'1.1.1.1'], '9.9.9.9'),
-    (1, [b'1.1.1.1, 2.2.2.2'], '2.2.2.2'),
-    (2, [b'1.1.1.1, 2.2.2.2', b'3.3.3.3'], '2.2.2.2'),
-    (2, [b'1.1.1.1'], '9.9.9.9'),
-    (1, [], '9.9.9.9'),
-])
+@pytest.mark.parametrize(
+    'proxies,headers,expected',
+    [
+        (0, [b'1.1.1.1'], '9.9.9.9'),
+        (1, [b'1.1.1.1, 2.2.2.2'], '2.2.2.2'),
+        (2, [b'1.1.1.1, 2.2.2.2', b'3.3.3.3'], '2.2.2.2'),
+        (2, [b'1.1.1.1'], '9.9.9.9'),
+        (1, [], '9.9.9.9'),
+    ],
+)
 def test_client_address(monkeypatch, proxies, headers, expected):
     monkeypatch.setattr(settings, 'PROXIES', proxies)
     scope = {'client': ('9.9.9.9', 1234), 'headers': [(b'x-forwarded-for', h) for h in headers]}
     assert limits.client_address(scope) == expected
 
 
-@pytest.mark.parametrize('address,expected', [
-    ('10.0.0.1', '10.0.0.1'),
-    ('2001:db8:1:2:3:4:5:6', '2001:db8:1:2::/64'),
-    ('', 'unknown'),
-    ('10.0.0.1:key', 'unknown'),
-    (None, 'unknown'),
-])
+@pytest.mark.parametrize(
+    'address,expected',
+    [
+        ('10.0.0.1', '10.0.0.1'),
+        ('2001:db8:1:2:3:4:5:6', '2001:db8:1:2::/64'),
+        ('', 'unknown'),
+        ('10.0.0.1:key', 'unknown'),
+        (None, 'unknown'),
+    ],
+)
 def test_group(address, expected):
     assert limits.group(address) == expected
 

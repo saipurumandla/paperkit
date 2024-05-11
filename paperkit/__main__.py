@@ -16,8 +16,9 @@ def get_parser():
     split = commands.add_parser('split', help='split a pdf into smaller files')
     split.add_argument('input')
     split.add_argument('-d', '--dir', default='.', help='folder for the new files')
-    split.add_argument('-n', '--every', type=int, default=1, metavar='N',
-                       help='pages in each file, default 1')
+    split.add_argument(
+        '-n', '--every', type=int, default=1, metavar='N', help='pages in each file, default 1'
+    )
 
     rotate = commands.add_parser('rotate', help='rotate pages')
     rotate.add_argument('input')
@@ -43,7 +44,7 @@ def run(args):
         tools.rotate(args.input, args.output, args.angle, args.pages)
     elif args.command == 'remove':
         tools.remove(args.input, args.output, args.pages)
-    print('saved to {}'.format(args.output))
+    print(f'saved to {args.output}')
 
 
 def main():
@@ -51,9 +52,9 @@ def main():
     try:
         run(args)
     except ValueError as e:
-        sys.exit('paperkit: {}'.format(e))
+        sys.exit(f'paperkit: {e}')
     except FileNotFoundError as e:
-        sys.exit('paperkit: no file {}'.format(e.filename))
+        sys.exit(f'paperkit: no file {e.filename}')
 
 
 if __name__ == '__main__':

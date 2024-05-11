@@ -1,5 +1,4 @@
 import os
-from typing import List, Optional
 
 import cv2
 import numpy as np
@@ -18,7 +17,7 @@ def is_blank(image: np.ndarray) -> bool:
     if min(image.shape) < SMALLEST:
         return False
     edge = min(image.shape) // 25
-    image = image[edge:image.shape[0] - edge, edge:image.shape[1] - edge]
+    image = image[edge : image.shape[0] - edge, edge : image.shape[1] - edge]
     # single dots are dust on the scanner
     image = cv2.medianBlur(image, 3)
     paper = np.median(image)
@@ -26,7 +25,7 @@ def is_blank(image: np.ndarray) -> bool:
     return ink <= MOST_INK * image.size
 
 
-def drop_blank_pages(name: str, output: str, progress: Optional[Progress] = None) -> List[int]:
+def drop_blank_pages(name: str, output: str, progress: Progress | None = None) -> list[int]:
     """Returns the numbers of the pages that are gone."""
     check_output([name], output)
     reader = open_pdf(name)

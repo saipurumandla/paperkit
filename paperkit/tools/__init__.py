@@ -24,8 +24,8 @@ from paperkit.tools.rotate import rotate
 from paperkit.tools.sign import sign
 from paperkit.tools.split import split
 from paperkit.tools.straighten import straighten
-from paperkit.tools.unlock import unlock
 from paperkit.tools.tables import Table, find_tables, save_tables
+from paperkit.tools.unlock import unlock
 from paperkit.tools.watermark import watermark
 from paperkit.tools.web_page import web_page_to_pdf
 from paperkit.tools.word import pdf_to_word

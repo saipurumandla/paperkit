@@ -1,7 +1,7 @@
 import pytest
+from helpers import make_pdf
 from pypdf import PdfReader, PdfWriter
 
-from helpers import make_pdf
 from paperkit import tools
 from paperkit.tools import common
 
@@ -29,7 +29,7 @@ def test_half_a_pdf(tmpdir):
     half = tmpdir.join('half.pdf')
     with open(good, 'rb') as f:
         data = f.read()
-    half.write_binary(data[:len(data) // 2])
+    half.write_binary(data[: len(data) // 2])
     with pytest.raises(ValueError) as e:
         tools.open_pdf(str(half))
     assert 'damaged' in str(e.value)

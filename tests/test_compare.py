@@ -1,27 +1,29 @@
 from io import BytesIO
 
 import pytest
+from helpers import make_pdf
 from pypdf import PdfReader
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.pdfgen.canvas import Canvas
 from reportlab.platypus import Paragraph, SimpleDocTemplate
-
-from helpers import make_pdf
-from paperkit import tools
 from test_jobs import work
 from test_ocr import make_scan
 
-LEASE = ('The rent is 700 euro per month. It is paid on the first day. Pets are allowed '
-         'in the house when the other tenants agree. The landlord repairs the heating '
-         'in one week. ')
+from paperkit import tools
+
+LEASE = (
+    'The rent is 700 euro per month. It is paid on the first day. Pets are allowed '
+    'in the house when the other tenants agree. The landlord repairs the heating '
+    'in one week. '
+)
 
 
 def make_text(path, text, size=A4):
     SimpleDocTemplate(str(path), pagesize=size).build(
-        [Paragraph(text, getSampleStyleSheet()['Normal'])])
+        [Paragraph(text, getSampleStyleSheet()['Normal'])]
+    )
     return str(path)
-
 
 
 def make_drawing(path, *pages, size=A4):
@@ -36,13 +38,21 @@ def make_drawing(path, *pages, size=A4):
 
 def test_changed_words(tmpdir):
     old = make_text(tmpdir.join('old.pdf'), LEASE)
-    new = make_text(tmpdir.join('new.pdf'), LEASE.replace('700', '750').replace(
-        'in one week', 'in one week or later'))
+    new = make_text(
+        tmpdir.join('new.pdf'),
+        LEASE.replace('700', '750').replace('in one week', 'in one week or later'),
+    )
     first, second = tools.compare_text(old, new)
-    assert first.parts == [('same', 'The rent is'), ('old', '700'), ('new', '750'),
-                           ('same', 'euro per month. It is paid on the')]
+    assert first.parts == [
+        ('same', 'The rent is'),
+        ('old', '700'),
+        ('new', '750'),
+        ('same', 'euro per month. It is paid on the'),
+    ]
     assert [part for part in second.parts if part[0] != 'same'] == [
-        ('old', 'week.'), ('new', 'week or later.')]
+        ('old', 'week.'),
+        ('new', 'week or later.'),
+    ]
 
 
 def test_other_line_breaks_are_no_change(tmpdir):
@@ -55,8 +65,14 @@ def test_changes_near_each_other_are_one(tmpdir):
     old = make_text(tmpdir.join('old.pdf'), 'one two three four five')
     new = make_text(tmpdir.join('new.pdf'), 'one 2 three four 5')
     (change,) = tools.compare_text(old, new)
-    assert change.parts == [('same', 'one'), ('old', 'two'), ('new', '2'),
-                            ('same', 'three four'), ('old', 'five'), ('new', '5')]
+    assert change.parts == [
+        ('same', 'one'),
+        ('old', 'two'),
+        ('new', '2'),
+        ('same', 'three four'),
+        ('old', 'five'),
+        ('new', '5'),
+    ]
 
 
 def test_page_numbers(tmpdir):
@@ -73,9 +89,15 @@ def test_only_added_or_removed(tmpdir):
     short = make_text(tmpdir.join('a.pdf'), 'one two')
     long = make_text(tmpdir.join('b.pdf'), 'zero one two three')
     assert [part for part in tools.compare_text(short, long)[0].parts] == [
-        ('new', 'zero'), ('same', 'one two'), ('new', 'three')]
+        ('new', 'zero'),
+        ('same', 'one two'),
+        ('new', 'three'),
+    ]
     assert [part for part in tools.compare_text(long, short)[0].parts] == [
-        ('old', 'zero'), ('same', 'one two'), ('old', 'three')]
+        ('old', 'zero'),
+        ('same', 'one two'),
+        ('old', 'three'),
+    ]
 
 
 def test_scan(tmpdir):
@@ -97,7 +119,6 @@ def test_order_of_the_form_not_of_the_names(client, queue, tmpdir):
     assert b'[-700-] {+<b>+}' in client.get(f'{url}/file').content
     r = client.post('/compare', files=files + files[:1])
     assert (r.status_code, 'choose only 2 files' in r.text) == (400, True)
-
 
 
 def test_pages_that_look_different(tmpdir):
@@ -126,8 +147,11 @@ def test_other_page_size_is_different(tmpdir):
 def test_look_at_pages(client, queue, tmpdir):
     names = [make_drawing(tmpdir.join(f'{i}.pdf'), [(100 * i, 100)]) for i in (1, 2)]
     with open(names[0], 'rb') as a, open(names[1], 'rb') as b:
-        url = client.post('/compare', data={'look_at': 'pages'},
-                          files=[('files', ('a.pdf', a)), ('files', ('b.pdf', b))]).url
+        url = client.post(
+            '/compare',
+            data={'look_at': 'pages'},
+            files=[('files', ('a.pdf', a)), ('files', ('b.pdf', b))],
+        ).url
     work()
     page = client.get(url).text
     assert '1 page changed' in page and page.count('<i style') == 4

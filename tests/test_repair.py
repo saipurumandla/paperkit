@@ -1,7 +1,7 @@
 import pytest
+from helpers import make_pdf, widths
 from pypdf import PdfReader, PdfWriter
 
-from helpers import make_pdf, widths
 from paperkit import tools
 
 
@@ -23,17 +23,17 @@ def test_wrong_object_table(tmpdir, data):
 
 
 def test_no_trailer(tmpdir, data):
-    assert repair(tmpdir, data[:data.index(b'\nxref')]) == [101, 102, 103]
+    assert repair(tmpdir, data[: data.index(b'\nxref')]) == [101, 102, 103]
 
 
 def test_file_cut_in_last_page(tmpdir, data):
-    assert repair(tmpdir, data[:data.rindex(b'endstream') - 10]) == [101, 102, 103]
+    assert repair(tmpdir, data[: data.rindex(b'endstream') - 10]) == [101, 102, 103]
 
 
 def test_no_page_list(tmpdir, data):
     for word in (b'/Catalog', b'/Pages'):
         data = data.replace(b'/Type ' + word, b'/Type /Xxxx')
-    cut = data[:data.index(b'\nxref')]
+    cut = data[: data.index(b'\nxref')]
     assert repair(tmpdir, cut) == [101, 102, 103]
 
 

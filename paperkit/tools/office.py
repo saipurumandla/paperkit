@@ -29,11 +29,15 @@ OPTIONS = [
 def write_profile(folder: str) -> None:
     os.makedirs(os.path.join(folder, 'user'))
     with open(os.path.join(folder, 'user', 'registrymodifications.xcu'), 'w') as f:
-        f.write('<?xml version="1.0" encoding="UTF-8"?>\n'
-                '<oor:items xmlns:oor="http://openoffice.org/2001/registry">\n')
+        f.write(
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<oor:items xmlns:oor="http://openoffice.org/2001/registry">\n'
+        )
         for path, name, value in OPTIONS:
-            f.write(f'<item oor:path="/org.openoffice.{path}"><prop oor:name="{name}" '
-                    f'oor:op="fuse"><value>{value}</value></prop></item>\n')
+            f.write(
+                f'<item oor:path="/org.openoffice.{path}"><prop oor:name="{name}" '
+                f'oor:op="fuse"><value>{value}</value></prop></item>\n'
+            )
         f.write('</oor:items>\n')
 
 
@@ -64,8 +68,15 @@ def check_links(name: str) -> None:
                 if info.filename.lower().endswith('.rels'):
                     check_relations(data)
                 check_svg(data)
-    except (zipfile.BadZipFile, ElementTree.ParseError, RuntimeError,
-            NotImplementedError, EOFError, OSError, zlib.error):
+    except (
+        zipfile.BadZipFile,
+        ElementTree.ParseError,
+        RuntimeError,
+        NotImplementedError,
+        EOFError,
+        OSError,
+        zlib.error,
+    ):
         raise damaged(name)
 
 
@@ -75,9 +86,21 @@ def office_to_pdf(name: str, outdir: str) -> str:
             check_links(name)
     profile = os.path.join(os.path.abspath(outdir), 'profile')
     write_profile(profile)
-    run_program(['soffice', f'-env:UserInstallation=file://{profile}', '--headless',
-                 '--norestore', '--convert-to', 'pdf', '--outdir', outdir, name], name,
-                seconds=settings.OFFICE_SECONDS)
+    run_program(
+        [
+            'soffice',
+            f'-env:UserInstallation=file://{profile}',
+            '--headless',
+            '--norestore',
+            '--convert-to',
+            'pdf',
+            '--outdir',
+            outdir,
+            name,
+        ],
+        name,
+        seconds=settings.OFFICE_SECONDS,
+    )
     output = os.path.join(outdir, os.path.splitext(os.path.basename(name))[0] + '.pdf')
     # soffice says ok also when it could not read the file
     if not os.path.exists(output):

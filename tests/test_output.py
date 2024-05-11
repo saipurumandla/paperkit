@@ -1,8 +1,8 @@
 import os
 
 import pytest
-
 from helpers import make_pdf, widths
+
 from paperkit import tools
 
 
@@ -11,11 +11,14 @@ def two(tmpdir):
     return make_pdf(tmpdir.join('two.pdf'), [101, 102])
 
 
-@pytest.mark.parametrize('run', [
-    lambda name, out: tools.merge([name, name], out),
-    lambda name, out: tools.rotate(name, out, 90),
-    lambda name, out: tools.remove(name, out, '1'),
-])
+@pytest.mark.parametrize(
+    'run',
+    [
+        lambda name, out: tools.merge([name, name], out),
+        lambda name, out: tools.rotate(name, out, 90),
+        lambda name, out: tools.remove(name, out, '1'),
+    ],
+)
 def test_input_stays_untouched(two, run):
     with pytest.raises(ValueError):
         run(two, two)

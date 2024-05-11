@@ -15,4 +15,5 @@ def watermark(name: str, output: str, text: str, place: str = 'across', opacity:
         if place == 'across':
             return '0.2 g ' + draw_across(text, width, height)
         return '0.2 g ' + draw_at(text, place, SIZE, width, height)
+
     stamp(name, output, draw, opacity / 100)

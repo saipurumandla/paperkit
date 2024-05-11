@@ -1,7 +1,7 @@
 import pikepdf
 import pytest
-
 from helpers import make_pdf, secret_pages, widths
+
 from paperkit import tools
 
 
@@ -29,9 +29,18 @@ def linked_pages(path):
     for number, page in enumerate(pdf.pages, 1):
         page.Contents = pikepdf.Stream(pdf, f'% secret {number}'.encode())
     for start, target in ((0, 2), (3, 1)):
-        pdf.pages[start].Annots = pikepdf.Array([pdf.make_indirect(pikepdf.Dictionary(
-            Type=pikepdf.Name.Annot, Subtype=pikepdf.Name.Link, Rect=[0, 0, 9, 9],
-            Dest=[pdf.pages[target].obj, pikepdf.Name.Fit]))])
+        pdf.pages[start].Annots = pikepdf.Array(
+            [
+                pdf.make_indirect(
+                    pikepdf.Dictionary(
+                        Type=pikepdf.Name.Annot,
+                        Subtype=pikepdf.Name.Link,
+                        Rect=[0, 0, 9, 9],
+                        Dest=[pdf.pages[target].obj, pikepdf.Name.Fit],
+                    )
+                )
+            ]
+        )
     pdf.save(str(path) + '-linked')
     return str(path) + '-linked'
 

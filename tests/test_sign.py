@@ -5,15 +5,15 @@ from io import BytesIO
 
 import pikepdf
 import pytest
-from PIL import Image
 from cryptography import x509
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.hazmat.primitives.serialization import pkcs12
+from helpers import make_pdf
+from PIL import Image
 from pyhanko.pdf_utils.reader import PdfFileReader
 from pyhanko.sign.validation import validate_pdf_signature
 
-from helpers import make_pdf
 from paperkit import tools
 
 
@@ -22,13 +22,22 @@ def make_key(name='Anna Smith', password=b'blue7'):
     who = x509.Name([x509.NameAttribute(x509.NameOID.COMMON_NAME, name)])
     now = datetime.datetime.utcnow()
     usage = x509.KeyUsage(True, True, False, False, False, False, False, False, False)
-    certificate = (x509.CertificateBuilder().subject_name(who).issuer_name(who)
-                   .public_key(key.public_key()).serial_number(x509.random_serial_number())
-                   .not_valid_before(now - datetime.timedelta(days=1))
-                   .not_valid_after(now + datetime.timedelta(days=30))
-                   .add_extension(usage, critical=True).sign(key, hashes.SHA256()))
-    lock = (serialization.BestAvailableEncryption(password) if password
-            else serialization.NoEncryption())
+    certificate = (
+        x509.CertificateBuilder()
+        .subject_name(who)
+        .issuer_name(who)
+        .public_key(key.public_key())
+        .serial_number(x509.random_serial_number())
+        .not_valid_before(now - datetime.timedelta(days=1))
+        .not_valid_after(now + datetime.timedelta(days=30))
+        .add_extension(usage, critical=True)
+        .sign(key, hashes.SHA256())
+    )
+    lock = (
+        serialization.BestAvailableEncryption(password)
+        if password
+        else serialization.NoEncryption()
+    )
     return pkcs12.serialize_key_and_certificates(b'me', key, certificate, None, lock)
 
 
@@ -48,8 +57,13 @@ def signatures(path):
         found = []
         for signature in PdfFileReader(f).embedded_signatures:
             status = validate_pdf_signature(signature)
-            found.append((status.signing_cert.subject.native['common_name'],
-                          signature.sig_object.get('/Reason'), status.intact and status.valid))
+            found.append(
+                (
+                    status.signing_cert.subject.native['common_name'],
+                    signature.sig_object.get('/Reason'),
+                    status.intact and status.valid,
+                )
+            )
         return found
 
 
@@ -77,10 +91,15 @@ def test_second_signature_keeps_the_first(tmpdir, letter, key):
     assert signatures(second) == [('Anna Smith', None, True), ('Ben Ode', None, True)]
 
 
-@pytest.mark.parametrize('data,password,error', [
-    (None, 'red', 'wrong password'), (None, '', 'wrong password'), (b'hello', '', 'not a .p12'),
-    (b'', '', 'choose your key'),
-])
+@pytest.mark.parametrize(
+    'data,password,error',
+    [
+        (None, 'red', 'wrong password'),
+        (None, '', 'wrong password'),
+        (b'hello', '', 'not a .p12'),
+        (b'', '', 'choose your key'),
+    ],
+)
 def test_bad_key(tmpdir, letter, key, data, password, error):
     with pytest.raises(ValueError, match=error):
         tools.sign(letter, str(tmpdir.join('out.pdf')), key if data is None else data, password)
@@ -90,6 +109,7 @@ def test_sign_page_does_not_keep_the_key(client, folder, tmpdir, letter, key):
     def send(**fields):
         with open(letter, 'rb') as f:
             return client.post('/sign', data=fields, files=[('files', ('a.pdf', f)), ('key', key)])
+
     r = send(password='blue7')
     assert r.status_code == 200
     tmpdir.join('out.pdf').write_binary(r.content)
@@ -126,11 +146,14 @@ def signature_picture(size=(120, 40)):
 
 
 def colors_at(path, *points):
-    png = subprocess.run(['pdftoppm', '-png', '-r', '72', '-singlefile', path],
-                         stdout=subprocess.PIPE).stdout
+    png = subprocess.run(
+        ['pdftoppm', '-png', '-r', '72', '-singlefile', path], stdout=subprocess.PIPE
+    ).stdout
     picture = Image.open(BytesIO(png)).convert('RGB')
-    return [''.join(name for name, value in zip('rgb', picture.getpixel(point)) if value > 150)
-            for point in points]
+    return [
+        ''.join(name for name, value in zip('rgb', picture.getpixel(point)) if value > 150)
+        for point in points
+    ]
 
 
 @pytest.mark.parametrize('with_key', [True, False])
@@ -142,8 +165,9 @@ def test_picture_on_the_page(tmpdir, letter, key, turn, with_key):
     out = str(tmpdir.join('out.pdf'))
     # 30 to 150 and 50 to 90 in points
     place = ','.join(['1'] + [f'{value * 25.4 / 72:.3f}' for value in (30, 50, 120, 40)])
-    tools.sign(letter, out, key if with_key else b'', 'blue7', picture=signature_picture(),
-               place=place)
+    tools.sign(
+        letter, out, key if with_key else b'', 'blue7', picture=signature_picture(), place=place
+    )
     assert colors_at(out, (40, 70), (140, 70), (40, 95), (155, 70)) == ['b', 'r', 'rgb', 'rgb']
     assert [found[2] for found in signatures(out)] == ([True] if with_key else [])
 
@@ -164,11 +188,16 @@ def test_picture_breaks_no_signature(tmpdir, letter, key):
     assert [found[2] for found in signatures(out)] == [True, True]
 
 
-@pytest.mark.parametrize('picture,place,error', [
-    (b'', '', 'draw your signature'), (b'GIF89a', '1,1,1,9,9', 'cant read the picture'),
-    (signature_picture(), '', 'where'), (signature_picture(), '1,1,1,9,9;2,1,1,9,9', 'one place'),
-    (signature_picture(), '5,1,1,9,9', 'no page'),
-])
+@pytest.mark.parametrize(
+    'picture,place,error',
+    [
+        (b'', '', 'draw your signature'),
+        (b'GIF89a', '1,1,1,9,9', 'cant read the picture'),
+        (signature_picture(), '', 'where'),
+        (signature_picture(), '1,1,1,9,9;2,1,1,9,9', 'one place'),
+        (signature_picture(), '5,1,1,9,9', 'no page'),
+    ],
+)
 def test_bad_picture(tmpdir, letter, picture, place, error):
     with pytest.raises(ValueError, match=error):
         tools.sign(letter, str(tmpdir.join('out.pdf')), picture=picture, place=place)

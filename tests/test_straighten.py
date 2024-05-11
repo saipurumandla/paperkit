@@ -8,8 +8,9 @@ from paperkit import tools
 from paperkit.tools.look import page_image
 from paperkit.tools.straighten import find_angle
 
-needs_pdftoppm = pytest.mark.skipif(not shutil.which('pdftoppm'),
-                                    reason='pdftoppm is not installed')
+needs_pdftoppm = pytest.mark.skipif(
+    not shutil.which('pdftoppm'), reason='pdftoppm is not installed'
+)
 
 
 def make_crooked(path, angles):
@@ -27,8 +28,10 @@ def make_crooked(path, angles):
 
 def angles(path, tmpdir):
     reader = PdfReader(path)
-    return [find_angle(page_image(reader, path, number, str(tmpdir)))
-            for number in range(1, len(reader.pages) + 1)]
+    return [
+        find_angle(page_image(reader, path, number, str(tmpdir)))
+        for number in range(1, len(reader.pages) + 1)
+    ]
 
 
 @needs_pdftoppm
@@ -44,7 +47,7 @@ def test_crooked_pages(tmpdir):
 
 @needs_pdftoppm
 def test_page_that_is_turned_too(tmpdir):
-    pdf, turned, out = [str(tmpdir.join(name)) for name in 'abc']
+    pdf, turned, out = (str(tmpdir.join(name)) for name in 'abc')
     tools.rotate(make_crooked(pdf, [4]), turned, 180)
     tools.straighten(turned, out)
     assert angles(out, tmpdir) == [0]

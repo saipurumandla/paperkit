@@ -9,23 +9,43 @@ def found(text, kind, words=''):
     return [text[start:end] for start, end in find_in(text, kind, words)]
 
 
-@pytest.mark.parametrize('kind,text,expected', [
-    ('email', 'write to anna.b+x@mail.example.org, or <j@x.de>.', ['anna.b+x@mail.example.org', 'j@x.de']),
-    ('email', 'a @ b, me@home, @name', []),
-    ('phone', 'call +49 30 1234567 or (030) 123-4567 or 0171/1234567.',
-     ['+49 30 1234567', '(030) 123-4567', '0171/1234567']),
-    ('phone', 'on 03.04.2022 we paid 0.50 for 1234567 items', []),
-    ('iban', 'IBAN: DE89 3704 0044 0532 0130 00 BIC COBADEFF', ['DE89 3704 0044 0532 0130 00']),
-    ('iban', 'gb29nwbk60161331926819 and DE89 3704 0044 0532 0130 01', ['gb29nwbk60161331926819']),
-    ('card', 'card 4111 1111 1111 1111, 4111-1111-1111-1112 and 0000000000000000',
-     ['4111 1111 1111 1111']),
-])
+@pytest.mark.parametrize(
+    'kind,text,expected',
+    [
+        (
+            'email',
+            'write to anna.b+x@mail.example.org, or <j@x.de>.',
+            ['anna.b+x@mail.example.org', 'j@x.de'],
+        ),
+        ('email', 'a @ b, me@home, @name', []),
+        (
+            'phone',
+            'call +49 30 1234567 or (030) 123-4567 or 0171/1234567.',
+            ['+49 30 1234567', '(030) 123-4567', '0171/1234567'],
+        ),
+        ('phone', 'on 03.04.2022 we paid 0.50 for 1234567 items', []),
+        ('iban', 'IBAN: DE89 3704 0044 0532 0130 00 BIC COBADEFF', ['DE89 3704 0044 0532 0130 00']),
+        (
+            'iban',
+            'gb29nwbk60161331926819 and DE89 3704 0044 0532 0130 01',
+            ['gb29nwbk60161331926819'],
+        ),
+        (
+            'card',
+            'card 4111 1111 1111 1111, 4111-1111-1111-1112 and 0000000000000000',
+            ['4111 1111 1111 1111'],
+        ),
+    ],
+)
 def test_patterns(kind, text, expected):
     assert found(text, kind) == expected
 
 
 def test_words_over_two_lines():
-    assert found('Dear Anna\nSmith, ANNA  SMITH', 'text', 'anna smith') == ['Anna\nSmith', 'ANNA  SMITH']
+    assert found('Dear Anna\nSmith, ANNA  SMITH', 'text', 'anna smith') == [
+        'Anna\nSmith',
+        'ANNA  SMITH',
+    ]
     assert found('1.50 and 1x50', 'text', '1.50') == ['1.50']
 
 
@@ -78,6 +98,7 @@ def test_find_page(client, letter):
     def ask(**fields):
         with open(letter, 'rb') as f:
             return client.post('/redact/find', data=fields, files={'files': ('a.pdf', f)})
+
     assert len(ask(kind='email').json()['found']) == 1
     assert ask(kind='iban').json() == {'found': []}
     r = ask(kind='text', text='x')
@@ -86,8 +107,11 @@ def test_find_page(client, letter):
 
 def test_find_and_redact_in_api(client, letter, tmpdir):
     with open(letter, 'rb') as f:
-        r = client.post('/api/tools/redact', data={'find': 'email,text', 'text': 'smith'},
-                        files={'files': ('a.pdf', f)})
+        r = client.post(
+            '/api/tools/redact',
+            data={'find': 'email,text', 'text': 'smith'},
+            files={'files': ('a.pdf', f)},
+        )
     assert r.status_code == 200
     tmpdir.join('out.pdf').write_binary(r.content)
     assert tools.find_text(str(tmpdir.join('out.pdf')), 'email') == []

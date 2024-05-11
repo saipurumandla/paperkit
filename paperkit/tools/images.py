@@ -1,6 +1,5 @@
 import os
 from io import BytesIO
-from typing import List, Optional
 
 from PIL import Image
 from pypdf import PageObject, PdfReader, PdfWriter, Transformation
@@ -13,7 +12,7 @@ MAX_PIXELS = 60 * 1000 * 1000
 TURNS = {3: Image.ROTATE_180, 6: Image.ROTATE_270, 8: Image.ROTATE_90}
 
 
-def exif_turn(image: Image.Image) -> Optional[int]:
+def exif_turn(image: Image.Image) -> int | None:
     # phones save the photo lying and only write orientation in exif
     try:
         return TURNS.get(image._getexif()[274])
@@ -51,12 +50,16 @@ def put_on_paper(image_page: PageObject, paper: str) -> PageObject:
         width, height = height, width
     scale = min((width - 2 * MARGIN) / image_width, (height - 2 * MARGIN) / image_height)
     page = PageObject.create_blank_page(None, width, height)
-    page.merge_transformed_page(image_page, Transformation().scale(scale).translate(
-        (width - image_width * scale) / 2, (height - image_height * scale) / 2))
+    page.merge_transformed_page(
+        image_page,
+        Transformation()
+        .scale(scale)
+        .translate((width - image_width * scale) / 2, (height - image_height * scale) / 2),
+    )
     return page
 
 
-def images_to_pdf(inputs: List[str], output: str, paper: Optional[str] = None) -> None:
+def images_to_pdf(inputs: list[str], output: str, paper: str | None = None) -> None:
     if paper and paper not in PAPERS:
         raise ValueError('paper must be a4 or letter')
     check_output(inputs, output)

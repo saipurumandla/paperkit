@@ -1,20 +1,21 @@
 import shutil
 
 import pytest
+from helpers import make_pdf
 from PIL import Image
 
-from helpers import make_pdf
 from paperkit import settings, tools
 from paperkit.tools import common
 
-needs_pdfimages = pytest.mark.skipif(not shutil.which('pdfimages'),
-                                     reason='pdfimages is not installed')
+needs_pdfimages = pytest.mark.skipif(
+    not shutil.which('pdfimages'), reason='pdfimages is not installed'
+)
 
 
 @needs_pdfimages
 def test_images_keep_their_size(tmpdir):
     for number, size in enumerate([(30, 40), (50, 20)]):
-        Image.new('RGB', size, 'red').save(str(tmpdir.join('{}.jpg'.format(number))))
+        Image.new('RGB', size, 'red').save(str(tmpdir.join(f'{number}.jpg')))
     pdf = str(tmpdir.join('in.pdf'))
     tools.images_to_pdf([str(tmpdir.join('0.jpg')), str(tmpdir.join('1.jpg'))], pdf, 'a4')
     files = tools.extract_images(pdf, str(tmpdir.join('out')))

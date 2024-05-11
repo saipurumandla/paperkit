@@ -3,8 +3,8 @@ import signal
 import subprocess
 import tempfile
 import time
+from collections.abc import Callable, Container, Iterator
 from contextlib import contextmanager
-from typing import Callable, Container, Dict, Iterator, List, Optional, Set
 
 from pypdf import PdfReader, PdfWriter
 
@@ -14,9 +14,9 @@ from paperkit import settings
 Progress = Callable[[int, int], None]
 
 
-def parse_pages(text: str, total: int) -> Set[int]:
+def parse_pages(text: str, total: int) -> set[int]:
     """Turn '1,4-6' into {1, 4, 5, 6}."""
-    pages: Set[int] = set()
+    pages: set[int] = set()
     for part in text.split(','):
         start, dash, end = part.partition('-')
         try:
@@ -56,7 +56,7 @@ def open_pdf(name: str) -> PdfReader:
     return reader
 
 
-def check_output(inputs: List[str], output: str) -> None:
+def check_output(inputs: list[str], output: str) -> None:
     if os.path.exists(output) and any(os.path.samefile(name, output) for name in inputs):
         raise ValueError(f'{output} is an input file, pick another name')
 
@@ -96,16 +96,26 @@ def is_finished(process: subprocess.Popen) -> bool:
     return True
 
 
-def run_program(args: List[str], name: str, watch: Optional[Callable[[str], None]] = None,
-                seconds: Optional[float] = None, errors: Optional[Dict[int, str]] = None) -> None:
+def run_program(
+    args: list[str],
+    name: str,
+    watch: Callable[[str], None] | None = None,
+    seconds: float | None = None,
+    errors: dict[int, str] | None = None,
+) -> None:
     """Run an external program on an uploaded file, watch gets its output so far."""
     # a killed program leaves its temp files, this way they go with the job
     env = dict(os.environ, TMPDIR=os.path.dirname(os.path.abspath(name)))
     with tempfile.TemporaryFile() as log:
         try:
-            process = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=log,
-                                       stderr=subprocess.DEVNULL, env=env,
-                                       start_new_session=True)
+            process = subprocess.Popen(
+                args,
+                stdin=subprocess.DEVNULL,
+                stdout=log,
+                stderr=subprocess.DEVNULL,
+                env=env,
+                start_new_session=True,
+            )
         except FileNotFoundError:
             raise ValueError(f'{args[0]} is not installed on this server')
         try:
@@ -117,8 +127,7 @@ def run_program(args: List[str], name: str, watch: Optional[Callable[[str], None
                     log.seek(0)
                     watch(log.read().decode('utf-8', 'replace'))
                 if not finished and time.monotonic() > end:
-                    raise ValueError(f'{os.path.basename(name)} takes too long, '
-                                     'try a smaller file')
+                    raise ValueError(f'{os.path.basename(name)} takes too long, try a smaller file')
         finally:
             if process.poll() is None:
                 # soffice is a shell script, the real program is its child

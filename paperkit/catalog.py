@@ -2,15 +2,16 @@ from collections import namedtuple
 
 from paperkit import options
 
-
 # here means the browser does the work and the file is not sent
 # extra are names of other files a tool needs
 # words are for the search, when people call it something else
 # gives is what comes out, only a pdf can go into the next tool
 # ordered means the files stay in the order of the form and there are exactly that many
-class Tool(namedtuple('Tool', 'name title text icon options kind least many here extra words gives '
-                              'ordered',
-                      defaults=(options.Options, 'pdf', 1, False, False, (), '', 'pdf', False))):
+FIELDS = 'name title text icon options kind least many here extra words gives ordered'
+DEFAULTS = (options.Options, 'pdf', 1, False, False, (), '', 'pdf', False)
+
+
+class Tool(namedtuple('Tool', FIELDS, defaults=DEFAULTS)):
     @property
     def url(self):
         return '/' + self.name.replace('_', '-')
@@ -21,6 +22,7 @@ class Tool(namedtuple('Tool', 'name title text icon options kind least many here
         return not self.extra and not self.ordered and not options.has_secret(self.options)
 
 
+# fmt: off
 GROUPS = [
     ('Pages', [
         Tool('merge', 'Merge', 'many files into one', 'layers',
@@ -115,5 +117,6 @@ GROUPS = [
              words='broken damaged fix corrupt recover'),
     ]),
 ]
+# fmt: on
 WORKFLOW = Tool('workflow', 'Workflow', 'tools one after another', 'chevrons-right')
 TOOLS = {tool.name: tool for group, tools in GROUPS for tool in tools}

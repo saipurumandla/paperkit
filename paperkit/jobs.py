@@ -78,6 +78,7 @@ def stop_when_canceled(job_id):
             if is_canceled(job_id):
                 os.kill(os.getpid(), signal.SIGUSR1)
                 return
+
     signal.signal(signal.SIGUSR1, raise_canceled)
     watcher = threading.Thread(target=watch, daemon=True)
     watcher.start()
@@ -154,8 +155,17 @@ def is_batch(files, workflow):
 def start(tool, files, folder, options):
     name = ', '.join(files.values()) or getattr(options, 'url', '')
     job_id = str(uuid.uuid4())
-    update(job_id, id=job_id, tool=tool, name=name, state='queued', progress='',
-           folder=folder, error='', result='')
+    update(
+        job_id,
+        id=job_id,
+        tool=tool,
+        name=name,
+        state='queued',
+        progress='',
+        folder=folder,
+        error='',
+        result='',
+    )
     seconds = settings.JOB_SECONDS
     if tool == 'workflow' and is_batch(files, options):
         update(job_id, unit='file')
@@ -164,6 +174,12 @@ def start(tool, files, folder, options):
     log.info('job %s queued, %s, %.1f MB', job_id, tool, size / 1024 / 1024)
     queue = Queue('paperkit', connection=connection)
     # without description rq writes file names and addresses to the log
-    queue.enqueue_call(run, (job_id, tool, files, folder, options), job_id=job_id,
-                       description=tool, timeout=seconds, result_ttl=0)
+    queue.enqueue_call(
+        run,
+        (job_id, tool, files, folder, options),
+        job_id=job_id,
+        description=tool,
+        timeout=seconds,
+        result_ttl=0,
+    )
     return job_id

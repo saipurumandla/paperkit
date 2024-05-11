@@ -5,15 +5,15 @@ import zipfile
 from io import BytesIO
 
 import pytest
-from pypdf import PdfReader
-
 from helpers import make_pdf, widths
+from pypdf import PdfReader
+from test_images import make_image
+from test_jobs import work
+
 from paperkit import jobs, settings
 from paperkit.catalog import TOOLS
 from paperkit.options import Compress
 from paperkit.quick import QUICK_TOOLS
-from test_images import make_image
-from test_jobs import work
 
 
 @pytest.fixture
@@ -47,15 +47,18 @@ def test_every_tool_has_code():
     assert not set(QUICK_TOOLS) & set(jobs.SLOW_TOOLS)
 
 
-@pytest.mark.parametrize('tool,options,expected', [
-    ('rotate', {'angle': '90', 'pages': '2'}, [101, 102, 103]),
-    ('remove', {'pages': '2'}, [101, 103]),
-    ('reorder', {'order': '3,1,2'}, [103, 101, 102]),
-    ('crop', {'top': '10'}, [101, 102, 103]),
-    ('watermark', {'text': 'Draft'}, [101, 102, 103]),
-    ('page-numbers', {}, [101, 102, 103]),
-    ('hidden-data', {}, [101, 102, 103]),
-])
+@pytest.mark.parametrize(
+    'tool,options,expected',
+    [
+        ('rotate', {'angle': '90', 'pages': '2'}, [101, 102, 103]),
+        ('remove', {'pages': '2'}, [101, 103]),
+        ('reorder', {'order': '3,1,2'}, [103, 101, 102]),
+        ('crop', {'top': '10'}, [101, 102, 103]),
+        ('watermark', {'text': 'Draft'}, [101, 102, 103]),
+        ('page-numbers', {}, [101, 102, 103]),
+        ('hidden-data', {}, [101, 102, 103]),
+    ],
+)
 def test_quick_tools(client, three, tool, options, expected):
     r = post(client, tool, [('a.pdf', three)], **options)
     assert r.status_code == 200
@@ -90,15 +93,18 @@ def test_password_and_unlock(client, three):
     assert widths(BytesIO(r.content)) == [101, 102, 103]
 
 
-@pytest.mark.parametrize('tool,names,options,message', [
-    ('rotate', ['a.pdf'], {'angle': '45'}, 'angle must be 90, 180 or 270'),
-    ('rotate', ['a.pdf'], {'angel': '90'}, 'angel is not an option of this tool'),
-    ('rotate', ['a.pdf', 'b.pdf'], {}, 'choose only one file'),
-    ('rotate', [], {}, 'choose a file first'),
-    ('merge', ['a.pdf'], {}, 'choose at least 2 files'),
-    ('ocr', [], {}, 'choose a file first'),
-    ('images-to-pdf', ['a.pdf'], {}, 'a.pdf is not a jpg or png image'),
-])
+@pytest.mark.parametrize(
+    'tool,names,options,message',
+    [
+        ('rotate', ['a.pdf'], {'angle': '45'}, 'angle must be 90, 180 or 270'),
+        ('rotate', ['a.pdf'], {'angel': '90'}, 'angel is not an option of this tool'),
+        ('rotate', ['a.pdf', 'b.pdf'], {}, 'choose only one file'),
+        ('rotate', [], {}, 'choose a file first'),
+        ('merge', ['a.pdf'], {}, 'choose at least 2 files'),
+        ('ocr', [], {}, 'choose a file first'),
+        ('images-to-pdf', ['a.pdf'], {}, 'a.pdf is not a jpg or png image'),
+    ],
+)
 def test_wrong_request(client, three, tool, names, options, message):
     r = post(client, tool, [(name, three) for name in names], **options)
     assert r.status_code == 400
@@ -111,14 +117,17 @@ def test_error_has_no_path(client):
     assert answer(r)['error'].startswith('cant read bill.pdf')
 
 
-@pytest.mark.parametrize('method,url,status', [
-    ('GET', '/api/tools/rotate', 405),
-    ('POST', '/api/tools/nothing', 404),
-    ('GET', '/api/nothing', 404),
-    ('GET', '/api/jobs/nothing', 404),
-    ('GET', '/api/jobs/nothing/file', 404),
-    ('DELETE', '/api/jobs/nothing', 404),
-])
+@pytest.mark.parametrize(
+    'method,url,status',
+    [
+        ('GET', '/api/tools/rotate', 405),
+        ('POST', '/api/tools/nothing', 404),
+        ('GET', '/api/nothing', 404),
+        ('GET', '/api/jobs/nothing', 404),
+        ('GET', '/api/jobs/nothing/file', 404),
+        ('DELETE', '/api/jobs/nothing', 404),
+    ],
+)
 def test_errors_are_json(client, queue, method, url, status):
     r = client.request(method, url)
     assert r.status_code == status
@@ -163,16 +172,25 @@ def test_endless_tool_is_stopped(client, three, monkeypatch):
 def test_too_big_without_length(client, three, monkeypatch):
     monkeypatch.setattr(settings, 'MAX_MB', 0.001)
     start = b'--x\r\nContent-Disposition: form-data; name="a"\r\n\r\n'
-    r = client.post('/api/tools/rotate', content=(part for part in [start] + [b'x' * 900] * 5),
-                        headers={'Content-Type': 'multipart/form-data; boundary=x'})
+    r = client.post(
+        '/api/tools/rotate',
+        content=(part for part in [start] + [b'x' * 900] * 5),
+        headers={'Content-Type': 'multipart/form-data; boundary=x'},
+    )
     assert r.status_code == 413
 
 
-@pytest.mark.parametrize('kind,body', [
-    ('multipart/form-data', b'x'),
-    ('multipart/form-data; boundary=x', b'hello'),
-    ('multipart/form-data; boundary=x', b'--x\r\nContent-Disposition: form-data\r\n\r\na\r\n--x--\r\n'),
-])
+@pytest.mark.parametrize(
+    'kind,body',
+    [
+        ('multipart/form-data', b'x'),
+        ('multipart/form-data; boundary=x', b'hello'),
+        (
+            'multipart/form-data; boundary=x',
+            b'--x\r\nContent-Disposition: form-data\r\n\r\na\r\n--x--\r\n',
+        ),
+    ],
+)
 def test_broken_upload(client, kind, body):
     r = client.post('/api/tools/rotate', content=body, headers={'Content-Type': kind})
     assert r.status_code == 400
@@ -184,6 +202,7 @@ def test_slow_tool(client, queue, three, monkeypatch):
         assert options == Compress(level='normal')
         progress(3, 3)
         return list(files)[0]
+
     monkeypatch.setitem(jobs.SLOW_TOOLS, 'compress', fake)
     r = post(client, 'compress', [('a.pdf', three)])
     assert r.status_code == 202

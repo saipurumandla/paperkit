@@ -1,6 +1,5 @@
 import math
 import os
-from typing import Optional
 
 import cv2
 import numpy as np
@@ -52,11 +51,16 @@ def turn_page(pdf: pikepdf.Pdf, page: pikepdf.Object, angle: float) -> None:
     a, b, c, d, e, f = matrix
     x, y = a * width / 2 + c * height / 2 + e, b * width / 2 + d * height / 2 + f
     cos, sin = math.cos(math.radians(angle)), math.sin(math.radians(angle))
-    put_around(pdf, page, f'q {cos:.5f} {sin:.5f} {-sin:.5f} {cos:.5f} '
-                          f'{x - x * cos + y * sin:.4f} {y - x * sin - y * cos:.4f} cm\n', '\nQ\n')
+    put_around(
+        pdf,
+        page,
+        f'q {cos:.5f} {sin:.5f} {-sin:.5f} {cos:.5f} '
+        f'{x - x * cos + y * sin:.4f} {y - x * sin - y * cos:.4f} cm\n',
+        '\nQ\n',
+    )
 
 
-def straighten(name: str, output: str, progress: Optional[Progress] = None) -> None:
+def straighten(name: str, output: str, progress: Progress | None = None) -> None:
     """Turns every page so the text is level, pictures and text stay as they are."""
     check_output([name], output)
     reader = open_pdf(name)

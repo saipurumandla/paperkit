@@ -35,6 +35,7 @@ def test_api_description(client):
 def test_broken_page(client, monkeypatch):
     def broken(*args, **values):
         raise KeyError('oops')
+
     monkeypatch.setattr(pages, 'page', broken)
     r = client.get('/')
     assert r.status_code == 500

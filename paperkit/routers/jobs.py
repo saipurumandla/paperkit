@@ -1,6 +1,6 @@
 import os
 from io import BytesIO
-from typing import Annotated, List
+from typing import Annotated
 
 from fastapi import APIRouter, HTTPException, Path, Query
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
@@ -43,14 +43,24 @@ def show_job(job_id: str):
         raise HTTPException(404)
     size = os.path.getsize(find_result(job)) if job['state'] == 'done' else 0
     if size and job['tool'] == 'tables':
-        return page('view_tables.html', job=job, tool=TOOLS['tables'], tables=load_tables(job),
-                    most_rows=MOST_ROWS)
+        return page(
+            'view_tables.html',
+            job=job,
+            tool=TOOLS['tables'],
+            tables=load_tables(job),
+            most_rows=MOST_ROWS,
+        )
     if size and job['tool'] == 'compare':
         view = load_view(job['folder'])
         template = 'view_compare.html' if 'changes' in view else 'view_compare_pages.html'
         return page(template, job=job, tool=TOOLS['compare'], **view)
-    return page('job.html', job=job, tool=TOOLS.get(job['tool'], WORKFLOW), size=size,
-                filename=os.path.basename(job['result']))
+    return page(
+        'job.html',
+        job=job,
+        tool=TOOLS.get(job['tool'], WORKFLOW),
+        size=size,
+        filename=os.path.basename(job['result']),
+    )
 
 
 @router.api_route('/state', methods=OPEN)
@@ -79,7 +89,7 @@ def step_file(job_id: str, number: int):
 
 
 @router.api_route('/tables', methods=OPEN)
-def chosen_tables(job_id: str, table: Annotated[List[int], Query()] = []):
+def chosen_tables(job_id: str, table: Annotated[list[int], Query()] = []):
     job = jobs.find(job_id)
     find_result(job)
     if job['tool'] != 'tables':
@@ -91,8 +101,11 @@ def chosen_tables(job_id: str, table: Annotated[List[int], Query()] = []):
         raise HTTPException(404)
     book = BytesIO()
     save_tables(chosen, book)
-    return Response(book.getvalue(), media_type=EXCEL,
-                    headers={'Content-Disposition': 'attachment; filename="tables.xlsx"'})
+    return Response(
+        book.getvalue(),
+        media_type=EXCEL,
+        headers={'Content-Disposition': 'attachment; filename="tables.xlsx"'},
+    )
 
 
 @router.api_route('/picture/{name}', methods=OPEN)

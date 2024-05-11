@@ -36,8 +36,12 @@ def find_text_to_redact(form=Depends(read_form)):
         files = {}
         try:
             files = save_uploads(form.uploads, folder, TOOLS['redact'])
-            found = child.run(tools.find_text, list(files)[0], form.fields.get('kind', ''),
-                              form.fields.get('text', ''))
+            found = child.run(
+                tools.find_text,
+                list(files)[0],
+                form.fields.get('kind', ''),
+                form.fields.get('text', ''),
+            )
             return {'found': found}
         except ValueError as e:
             return JSONResponse({'error': user_message(e, files)}, 400)
@@ -51,7 +55,9 @@ def add_tool(tool):
 
     def run(form=Depends(read_form)):
         try:
-            if tool.name == 'password' and form.fields.pop('repeat', None) != form.fields.get('password'):
+            if tool.name == 'password' and form.fields.pop('repeat', None) != form.fields.get(
+                'password'
+            ):
                 raise ValueError('the two passwords are not the same')
             if tool.name in QUICK_TOOLS:
                 return send_file(run_quick_tool(tool, form))

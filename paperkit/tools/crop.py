@@ -1,4 +1,4 @@
-from typing import List, Optional, Sequence
+from collections.abc import Sequence
 
 from pypdf import PageObject, PdfWriter
 from pypdf.generic import RectangleObject
@@ -9,10 +9,10 @@ MM = 72 / 25.4
 SMALLEST = 10
 
 
-def crop_page(page: PageObject, margins: List[float], number: int) -> None:
+def crop_page(page: PageObject, margins: list[float], number: int) -> None:
     turn = (page.get('/Rotate') or 0) // 90 % 4
     # top, right, bottom, left as you see it, but the box is not turned
-    top, right, bottom, left = (margins[turn:] + margins[:turn])
+    top, right, bottom, left = margins[turn:] + margins[:turn]
     x1, x2 = sorted(float(x) for x in (page.cropbox[0], page.cropbox[2]))
     y1, y2 = sorted(float(y) for y in (page.cropbox[1], page.cropbox[3]))
     x1, y1, x2, y2 = x1 + left * MM, y1 + bottom * MM, x2 - right * MM, y2 - top * MM
@@ -21,7 +21,7 @@ def crop_page(page: PageObject, margins: List[float], number: int) -> None:
     page.cropbox = RectangleObject([x1, y1, x2, y2])
 
 
-def crop(name: str, output: str, margins: Sequence[float], pages: Optional[str] = None) -> None:
+def crop(name: str, output: str, margins: Sequence[float], pages: str | None = None) -> None:
     """Margins are top, right, bottom and left, in mm."""
     cuts = list(margins)
     if not all(0 <= margin < 5000 for margin in cuts):

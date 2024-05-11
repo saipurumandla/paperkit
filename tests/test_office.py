@@ -9,23 +9,26 @@ from PIL import Image
 from paperkit import settings, tools
 from paperkit.tools import common, office
 
-needs_office = pytest.mark.skipif(not shutil.which('soffice'),
-                                  reason='libreoffice is not installed')
+needs_office = pytest.mark.skipif(
+    not shutil.which('soffice'), reason='libreoffice is not installed'
+)
 
-CONTENT = '''<?xml version="1.0" encoding="UTF-8"?>
+CONTENT = """<?xml version="1.0" encoding="UTF-8"?>
 <office:document-content xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
  xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0"
  xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"
  xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"
  xmlns:xlink="http://www.w3.org/1999/xlink" office:version="1.2">
 <office:body><office:text><text:p>hello {}</text:p></office:text></office:body>
-</office:document-content>'''
-MANIFEST = '''<?xml version="1.0" encoding="UTF-8"?>
+</office:document-content>"""
+MANIFEST = """<?xml version="1.0" encoding="UTF-8"?>
 <manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0">
-{}</manifest:manifest>'''
+{}</manifest:manifest>"""
 ENTRY = '<manifest:file-entry manifest:full-path="{}" manifest:media-type="{}"/>\n'
-PICTURE = ('<draw:frame svg:width="5cm" svg:height="5cm" text:anchor-type="as-char">'
-           '<draw:image xlink:href="{}" xlink:type="simple"/></draw:frame>')
+PICTURE = (
+    '<draw:frame svg:width="5cm" svg:height="5cm" text:anchor-type="as-char">'
+    '<draw:image xlink:href="{}" xlink:type="simple"/></draw:frame>'
+)
 
 
 def make_odt(path, body='', pictures=()):
@@ -74,18 +77,23 @@ def test_zip_that_is_no_document(tmpdir):
         tools.office_to_pdf(str(tmpdir.join('a.zip')), str(tmpdir.join('out')))
 
 
-RELATION = ('<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
-            '<Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/'
-            'relationships/{}" Target="file:///etc/a.png" TargetMode="External"/></Relationships>')
+RELATION = (
+    '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    '<Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/'
+    'relationships/{}" Target="file:///etc/a.png" TargetMode="External"/></Relationships>'
+)
 SVG = '<svg xmlns="http://www.w3.org/2000/svg"><image href="/etc/a.png"/></svg>'
 
 
-@pytest.mark.parametrize('name,data', [
-    ('word/_rels/document.xml.rels', RELATION.format('image')),
-    ('word/_rels/document.xml.rels', '<!DOCTYPE a []>' + RELATION.format('hyperlink')),
-    ('Pictures/a.png', SVG),
-    ('Pictures/a.png', SVG.encode('utf-16')),
-])
+@pytest.mark.parametrize(
+    'name,data',
+    [
+        ('word/_rels/document.xml.rels', RELATION.format('image')),
+        ('word/_rels/document.xml.rels', '<!DOCTYPE a []>' + RELATION.format('hyperlink')),
+        ('Pictures/a.png', SVG),
+        ('Pictures/a.png', SVG.encode('utf-16')),
+    ],
+)
 def test_refuse_links_to_other_files(tmpdir, name, data):
     with zipfile.ZipFile(str(tmpdir.join('a.docx')), 'w') as z:
         z.writestr(name, data)

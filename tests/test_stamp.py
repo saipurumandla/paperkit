@@ -3,15 +3,15 @@ import shutil
 import subprocess
 
 import pytest
+from helpers import make_pdf
 from PIL import Image, ImageChops
 from pypdf import PdfReader
 
-from helpers import make_pdf
 from paperkit import tools
 
-needs_pdftoppm = pytest.mark.skipif(not shutil.which('pdftoppm'),
-                                   reason='pdftoppm is not installed')
-
+needs_pdftoppm = pytest.mark.skipif(
+    not shutil.which('pdftoppm'), reason='pdftoppm is not installed'
+)
 
 
 def picture(path):
@@ -24,13 +24,19 @@ def changed_area(before, after):
     first, second = picture(before), picture(after)
     assert first.size == second.size
     box = ImageChops.difference(first, second).getbbox()
-    return [box[0] / first.width, box[1] / first.height,
-            box[2] / first.width, box[3] / first.height]
+    return [
+        box[0] / first.width,
+        box[1] / first.height,
+        box[2] / first.width,
+        box[3] / first.height,
+    ]
 
 
 def stamp_text(page, name='/Stamp1'):
     form = page['/Resources']['/XObject'][name].get_object()
-    return bytes.fromhex(re.search(r'<(\w+)> Tj', form.get_data().decode()).group(1)).decode('cp1252')
+    return bytes.fromhex(re.search(r'<(\w+)> Tj', form.get_data().decode()).group(1)).decode(
+        'cp1252'
+    )
 
 
 def test_watermark_on_every_page(tmpdir):
@@ -44,7 +50,7 @@ def test_watermark_on_every_page(tmpdir):
 @needs_pdftoppm
 @pytest.mark.parametrize('angle', [90, 180, 270])
 def test_turned_and_cropped_page(tmpdir, angle):
-    pdf, turned, cropped, out = [str(tmpdir.join(name)) for name in 'abcd']
+    pdf, turned, cropped, out = (str(tmpdir.join(name)) for name in 'abcd')
     make_pdf(pdf, [300])
     tools.rotate(pdf, turned, angle)
     tools.crop(turned, cropped, [20, 0, 0, 40])
@@ -55,7 +61,7 @@ def test_turned_and_cropped_page(tmpdir, angle):
 
 
 def test_two_times(tmpdir):
-    pdf, once, twice = [str(tmpdir.join(name)) for name in 'abc']
+    pdf, once, twice = (str(tmpdir.join(name)) for name in 'abc')
     tools.watermark(make_pdf(pdf, [300]), once, 'first')
     tools.watermark(once, twice, 'second')
     page = PdfReader(twice).pages[0]
@@ -64,10 +70,18 @@ def test_two_times(tmpdir):
 
 @needs_pdftoppm
 @pytest.mark.parametrize('angle', [0, 90])
-@pytest.mark.parametrize('place,column,row', [
-    ('top left', 0, 0), ('top', 1, 0), ('top right', 2, 0), ('center', 1, 1),
-    ('bottom left', 0, 2), ('bottom', 1, 2), ('bottom right', 2, 2),
-])
+@pytest.mark.parametrize(
+    'place,column,row',
+    [
+        ('top left', 0, 0),
+        ('top', 1, 0),
+        ('top right', 2, 0),
+        ('center', 1, 1),
+        ('bottom left', 0, 2),
+        ('bottom', 1, 2),
+        ('bottom right', 2, 2),
+    ],
+)
 def test_place(tmpdir, angle, place, column, row):
     pdf, out = make_pdf(tmpdir.join('a.pdf'), [600]), str(tmpdir.join('out.pdf'))
     if angle:
@@ -93,31 +107,49 @@ def test_opacity(tmpdir):
 @pytest.mark.parametrize('place,opacity', [('moon', 30), ('top', 0), ('top', 101)])
 def test_wrong_place_or_opacity(tmpdir, place, opacity):
     with pytest.raises(ValueError):
-        tools.watermark(make_pdf(tmpdir.join('a.pdf'), [300]), str(tmpdir.join('out.pdf')),
-                        'x', place, opacity)
+        tools.watermark(
+            make_pdf(tmpdir.join('a.pdf'), [300]), str(tmpdir.join('out.pdf')), 'x', place, opacity
+        )
 
 
-@pytest.mark.parametrize('style,first,from_page,expected', [
-    ('number', 1, 1, ['1', '2', '3']),
-    ('total', 1, 2, [None, '1 / 2', '2 / 2']),
-    ('page total', 9, 1, ['Page 9 of 11', 'Page 10 of 11', 'Page 11 of 11']),
-])
+@pytest.mark.parametrize(
+    'style,first,from_page,expected',
+    [
+        ('number', 1, 1, ['1', '2', '3']),
+        ('total', 1, 2, [None, '1 / 2', '2 / 2']),
+        ('page total', 9, 1, ['Page 9 of 11', 'Page 10 of 11', 'Page 11 of 11']),
+    ],
+)
 def test_page_numbers(tmpdir, style, first, from_page, expected):
     pdf, out = make_pdf(tmpdir.join('a.pdf'), [300, 300, 300]), str(tmpdir.join('out.pdf'))
     tools.add_page_numbers(pdf, out, 'bottom', style, first, from_page)
-    texts = [stamp_text(page) if '/XObject' in page['/Resources'] else None
-             for page in PdfReader(out).pages]
+    texts = [
+        stamp_text(page) if '/XObject' in page['/Resources'] else None
+        for page in PdfReader(out).pages
+    ]
     assert texts == expected
 
 
-@pytest.mark.parametrize('place,style,first,from_page', [
-    ('moon', 'number', 1, 1), ('top', 'x', 1, 1), ('top', 'number', -1, 1),
-    ('top', 'number', 1, 0), ('top', 'number', 1, 2),
-])
+@pytest.mark.parametrize(
+    'place,style,first,from_page',
+    [
+        ('moon', 'number', 1, 1),
+        ('top', 'x', 1, 1),
+        ('top', 'number', -1, 1),
+        ('top', 'number', 1, 0),
+        ('top', 'number', 1, 2),
+    ],
+)
 def test_wrong_page_numbers(tmpdir, place, style, first, from_page):
     with pytest.raises(ValueError):
-        tools.add_page_numbers(make_pdf(tmpdir.join('a.pdf'), [300]),
-                               str(tmpdir.join('out.pdf')), place, style, first, from_page)
+        tools.add_page_numbers(
+            make_pdf(tmpdir.join('a.pdf'), [300]),
+            str(tmpdir.join('out.pdf')),
+            place,
+            style,
+            first,
+            from_page,
+        )
 
 
 def test_bates_numbers_go_on_in_next_file(tmpdir):
@@ -127,14 +159,26 @@ def test_bates_numbers_go_on_in_next_file(tmpdir):
     assert texts == ['AB-0099', 'AB-0100', 'AB-0101']
 
 
-@pytest.mark.parametrize('prefix,first,digits,place', [
-    ('', 9, 1, 'top'), ('', -1, 4, 'top'), ('', 1, 0, 'top'), ('', 1, 4, 'moon'),
-    ('я', 1, 4, 'top'),
-])
+@pytest.mark.parametrize(
+    'prefix,first,digits,place',
+    [
+        ('', 9, 1, 'top'),
+        ('', -1, 4, 'top'),
+        ('', 1, 0, 'top'),
+        ('', 1, 4, 'moon'),
+        ('я', 1, 4, 'top'),
+    ],
+)
 def test_wrong_bates_numbers(tmpdir, prefix, first, digits, place):
     with pytest.raises(ValueError):
-        tools.add_bates_numbers([make_pdf(tmpdir.join('a.pdf'), [300, 300])],
-                                str(tmpdir.join('out')), prefix, first, digits, place)
+        tools.add_bates_numbers(
+            [make_pdf(tmpdir.join('a.pdf'), [300, 300])],
+            str(tmpdir.join('out')),
+            prefix,
+            first,
+            digits,
+            place,
+        )
 
 
 @pytest.mark.parametrize('text', ['', ' \n', 'x' * 81, 'копия'])

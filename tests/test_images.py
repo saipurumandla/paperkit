@@ -12,8 +12,10 @@ def make_image(path, size, mode='RGB', color=None, **options):
 
 
 def sizes(path):
-    return [(round(float(p.mediabox.width)), round(float(p.mediabox.height)))
-            for p in PdfReader(path).pages]
+    return [
+        (round(float(p.mediabox.width)), round(float(p.mediabox.height)))
+        for p in PdfReader(path).pages
+    ]
 
 
 def test_every_image_gets_a_page(tmpdir):
@@ -46,8 +48,10 @@ def test_transparent_is_white(tmpdir):
 
 def test_phone_photo_is_turned(tmpdir):
     # orientation 6, the smallest exif block that works
-    exif = (b'Exif\x00\x00MM\x00*\x00\x00\x00\x08\x00\x01'
-            b'\x01\x12\x00\x03\x00\x00\x00\x01\x00\x06\x00\x00\x00\x00\x00\x00')
+    exif = (
+        b'Exif\x00\x00MM\x00*\x00\x00\x00\x08\x00\x01'
+        b'\x01\x12\x00\x03\x00\x00\x00\x01\x00\x06\x00\x00\x00\x00\x00\x00'
+    )
     name = make_image(tmpdir.join('a.jpg'), (40, 20), exif=exif)
     assert images.open_image(name).size == (20, 40)
 

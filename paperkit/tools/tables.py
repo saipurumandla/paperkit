@@ -1,5 +1,6 @@
 import re
-from typing import BinaryIO, Iterator, List, NamedTuple, Optional, Union
+from collections.abc import Iterator
+from typing import BinaryIO, NamedTuple
 
 import pdfplumber
 from openpyxl import Workbook
@@ -26,20 +27,23 @@ LINE_GAP = 3.0
 
 class Table(NamedTuple):
     page: int
-    rows: List[List[str]]
+    rows: list[list[str]]
 
-    def number_columns(self) -> List[bool]:
+    def number_columns(self) -> list[bool]:
         """Columns that are easier to read when they end at the same place."""
         answer = []
         for texts in zip(*self.rows[1:]):
             used = [text for text in texts if text]
-            numbers = [text for text in used if re.search(r'\d', text)
-                       and not re.search(r'[^\W\d_]{2}', text)]
+            numbers = [
+                text
+                for text in used
+                if re.search(r'\d', text) and not re.search(r'[^\W\d_]{2}', text)
+            ]
             answer.append(len(numbers) * 2 > len(used))
         return answer
 
 
-def to_number(text: str) -> Union[str, int, float]:
+def to_number(text: str) -> str | int | float:
     if UNCLEAR.fullmatch(text):
         return text
     if ENGLISH.fullmatch(text):
@@ -54,18 +58,20 @@ def to_number(text: str) -> Union[str, int, float]:
     return float(plain) if '.' in plain else int(plain)
 
 
-def clean(rows: List[List[Optional[str]]]) -> List[List[str]]:
-    texts = [[' '.join(ILLEGAL_CHARACTERS_RE.sub('', cell or '').split()) for cell in row]
-             for row in rows]
+def clean(rows: list[list[str | None]]) -> list[list[str]]:
+    texts = [
+        [' '.join(ILLEGAL_CHARACTERS_RE.sub('', cell or '').split()) for cell in row]
+        for row in rows
+    ]
     texts = [row for row in texts if any(row)]
     used = [any(column) for column in zip(*texts)]
     return [[cell for cell, keep in zip(row, used) if keep] for row in texts]
 
 
-def read_parts(page: Page) -> Iterator[List[dict]]:
+def read_parts(page: Page) -> Iterator[list[dict]]:
     """Every line of the page, cut where the space is wide. Words are never cut."""
     for words in cluster_objects(page.extract_words(), 'top', 3):
-        line: List[dict] = []
+        line: list[dict] = []
         for word in sorted(words, key=lambda word: word['x0']):
             height = word['bottom'] - word['top']
             if line and word['x0'] - line[-1]['x1'] < COLUMN_GAP * height:
@@ -75,22 +81,28 @@ def read_parts(page: Page) -> Iterator[List[dict]]:
         yield line
 
 
-def put_in_columns(lines: List[List[dict]]) -> List[List[str]]:
-    columns: List[List[float]] = []
+def put_in_columns(lines: list[list[dict]]) -> list[list[str]]:
+    columns: list[list[float]] = []
     for part in sorted((part for line in lines for part in line), key=lambda part: part['x0']):
         if columns and part['x0'] < columns[-1][1]:
             columns[-1][1] = max(columns[-1][1], part['x1'])
         else:
             columns.append([part['x0'], part['x1']])
-    return [[' '.join(part['text'] for part in line if left <= part['x0'] < right)
-             for left, right in columns] for line in lines]
+    return [
+        [
+            ' '.join(part['text'] for part in line if left <= part['x0'] < right)
+            for left, right in columns
+        ]
+        for line in lines
+    ]
 
 
-def tables_by_gaps(page: Page) -> Iterator[List[List[str]]]:
-    found: List[List[dict]] = []
+def tables_by_gaps(page: Page) -> Iterator[list[list[str]]]:
+    found: list[list[dict]] = []
     for line in read_parts(page):
         far = found and line[0]['top'] - found[-1][0]['bottom'] > LINE_GAP * (
-            line[0]['bottom'] - line[0]['top'])
+            line[0]['bottom'] - line[0]['top']
+        )
         if len(line) < 2 or far:
             yield put_in_columns(found)
             found = []
@@ -99,8 +111,9 @@ def tables_by_gaps(page: Page) -> Iterator[List[List[str]]]:
     yield put_in_columns(found)
 
 
-def find_tables(name: str, borders: str = 'lines', pages: Optional[str] = None,
-                progress: Optional[Progress] = None) -> List[Table]:
+def find_tables(
+    name: str, borders: str = 'lines', pages: str | None = None, progress: Progress | None = None
+) -> list[Table]:
     total = len(open_pdf(name).pages)
     wanted = sorted(parse_pages(pages, total)) if pages else range(1, total + 1)
     tables = []
@@ -124,12 +137,13 @@ def find_tables(name: str, borders: str = 'lines', pages: Optional[str] = None,
     except Exception:
         raise damaged(name)
     if not tables:
-        raise ValueError('found no table' + (
-            ' with lines, try it without lines' if borders == 'lines' else ''))
+        raise ValueError(
+            'found no table' + (' with lines, try it without lines' if borders == 'lines' else '')
+        )
     return tables
 
 
-def save_tables(tables: List[Table], output: Union[str, BinaryIO]) -> None:
+def save_tables(tables: list[Table], output: str | BinaryIO) -> None:
     book = Workbook()
     book.remove(book.active)
     for number, table in enumerate(tables, 1):

@@ -1,5 +1,5 @@
 import math
-from typing import Callable, Optional, Tuple
+from collections.abc import Callable
 
 import pikepdf
 from reportlab.pdfbase.pdfmetrics import stringWidth
@@ -10,13 +10,17 @@ FONT = 'Helvetica-Bold'
 MARGIN = 28
 # place -> column and row, from 0 to 1
 PLACES = {
-    'top left': (0, 1), 'top': (0.5, 1), 'top right': (1, 1),
+    'top left': (0, 1),
+    'top': (0.5, 1),
+    'top right': (1, 1),
     'center': (0.5, 0.5),
-    'bottom left': (0, 0), 'bottom': (0.5, 0), 'bottom right': (1, 0),
+    'bottom left': (0, 0),
+    'bottom': (0.5, 0),
+    'bottom right': (1, 0),
 }
-Matrix = Tuple[float, float, float, float, float, float]
+Matrix = tuple[float, float, float, float, float, float]
 # x1, y1, x2, y2
-Box = Tuple[float, float, float, float]
+Box = tuple[float, float, float, float]
 # page number, number of pages, width, height -> pdf drawing
 Draw = Callable[[int, int, float, float], str]
 
@@ -34,13 +38,13 @@ def check_text(text: str) -> str:
     return text
 
 
-def inherited(page: pikepdf.Object, name: str) -> Optional[pikepdf.Object]:
+def inherited(page: pikepdf.Object, name: str) -> pikepdf.Object | None:
     while name not in page and '/Parent' in page:
         page = page['/Parent']
     return page[name] if name in page else None
 
 
-def visible_area(page: pikepdf.Object) -> Tuple[float, float, Matrix]:
+def visible_area(page: pikepdf.Object) -> tuple[float, float, Matrix]:
     """Size as you see it, and the matrix from there to the real page."""
     box = inherited(page, '/MediaBox')
     x1, x2 = sorted((float(box[0]), float(box[2])))
@@ -65,16 +69,21 @@ def visible_area(page: pikepdf.Object) -> Tuple[float, float, Matrix]:
 def on_page(page: pikepdf.Object, box: Box) -> Box:
     """From the page as you see it, with top left as start, to the real page."""
     _, height, (a, b, c, d, e, f) = visible_area(page)
-    corners = [(a * x + c * y + e, b * x + d * y + f)
-               for x in (box[0], box[2]) for y in (height - box[1], height - box[3])]
+    corners = [
+        (a * x + c * y + e, b * x + d * y + f)
+        for x in (box[0], box[2])
+        for y in (height - box[1], height - box[3])
+    ]
     xs, ys = zip(*corners)
     return min(xs), min(ys), max(xs), max(ys)
 
 
 def draw_text(text: str, size: float, x: float, y: float, angle: float = 0) -> str:
     cos, sin = math.cos(angle), math.sin(angle)
-    return (f'BT /F1 {size:.2f} Tf {cos:.4f} {sin:.4f} {-sin:.4f} {cos:.4f} {x:.2f} {y:.2f} Tm '
-            f'<{text.encode("cp1252").hex()}> Tj ET')
+    return (
+        f'BT /F1 {size:.2f} Tf {cos:.4f} {sin:.4f} {-sin:.4f} {cos:.4f} {x:.2f} {y:.2f} Tm '
+        f'<{text.encode("cp1252").hex()}> Tj ET'
+    )
 
 
 def draw_across(text: str, width: float, height: float) -> str:
@@ -83,9 +92,13 @@ def draw_across(text: str, width: float, height: float) -> str:
     size = min(size, 0.2 * min(width, height))
     # middle of the text on the middle of the page
     back, down = stringWidth(text, FONT, size) / 2, size * 0.36
-    return draw_text(text, size,
-                     width / 2 - back * math.cos(angle) + down * math.sin(angle),
-                     height / 2 - back * math.sin(angle) - down * math.cos(angle), angle)
+    return draw_text(
+        text,
+        size,
+        width / 2 - back * math.cos(angle) + down * math.sin(angle),
+        height / 2 - back * math.sin(angle) - down * math.cos(angle),
+        angle,
+    )
 
 
 def draw_at(text: str, place: str, size: float, width: float, height: float) -> str:
@@ -99,13 +112,15 @@ def draw_at(text: str, place: str, size: float, width: float, height: float) -> 
 def put_around(pdf: pikepdf.Pdf, page: pikepdf.Object, before: str, after: str) -> None:
     old = page.Contents if '/Contents' in page else pikepdf.Array()
     page.Contents = pikepdf.Array(
-        [pikepdf.Stream(pdf, before.encode())] +
-        (list(old) if isinstance(old, pikepdf.Array) else [old]) +
-        [pikepdf.Stream(pdf, after.encode())])
+        [pikepdf.Stream(pdf, before.encode())]
+        + (list(old) if isinstance(old, pikepdf.Array) else [old])
+        + [pikepdf.Stream(pdf, after.encode())]
+    )
 
 
-def place_object(pdf: pikepdf.Pdf, page: pikepdf.Object, thing: pikepdf.Object,
-                 matrix: Matrix) -> None:
+def place_object(
+    pdf: pikepdf.Pdf, page: pikepdf.Object, thing: pikepdf.Object, matrix: Matrix
+) -> None:
     if '/Resources' not in page:
         page.Resources = inherited(page, '/Resources') or pikepdf.Dictionary()
     if '/XObject' not in page.Resources:
@@ -118,18 +133,35 @@ def place_object(pdf: pikepdf.Pdf, page: pikepdf.Object, thing: pikepdf.Object,
     put_around(pdf, page, 'q\n', f'\nQ q {place} cm /Stamp{number} Do Q\n')
 
 
-def add_to_page(pdf: pikepdf.Pdf, page: pikepdf.Object, drawing: str, matrix: Matrix,
-                size: Tuple[float, float], opacity: float) -> None:
+def add_to_page(
+    pdf: pikepdf.Pdf,
+    page: pikepdf.Object,
+    drawing: str,
+    matrix: Matrix,
+    size: tuple[float, float],
+    opacity: float,
+) -> None:
     form = pikepdf.Stream(pdf, f'/G1 gs {drawing}'.encode())
     form.Type = pikepdf.Name.XObject
     form.Subtype = pikepdf.Name.Form
     form.BBox = pikepdf.Array([0, 0, size[0], size[1]])
-    form.Resources = pikepdf.Dictionary({
-        '/Font': pikepdf.Dictionary({'/F1': pikepdf.Dictionary({
-            '/Type': pikepdf.Name.Font, '/Subtype': pikepdf.Name.Type1,
-            '/BaseFont': pikepdf.Name('/' + FONT), '/Encoding': pikepdf.Name.WinAnsiEncoding})}),
-        '/ExtGState': pikepdf.Dictionary({'/G1': pikepdf.Dictionary({'/ca': opacity})}),
-    })
+    form.Resources = pikepdf.Dictionary(
+        {
+            '/Font': pikepdf.Dictionary(
+                {
+                    '/F1': pikepdf.Dictionary(
+                        {
+                            '/Type': pikepdf.Name.Font,
+                            '/Subtype': pikepdf.Name.Type1,
+                            '/BaseFont': pikepdf.Name('/' + FONT),
+                            '/Encoding': pikepdf.Name.WinAnsiEncoding,
+                        }
+                    )
+                }
+            ),
+            '/ExtGState': pikepdf.Dictionary({'/G1': pikepdf.Dictionary({'/ca': opacity})}),
+        }
+    )
     place_object(pdf, page, form, matrix)
 
 

@@ -2,13 +2,12 @@ import logging
 import os
 import zlib
 from io import BytesIO
-from typing import Optional, Tuple
 
 import pikepdf
-from PIL import Image
 from asn1crypto import keys, x509
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.serialization import pkcs12
+from PIL import Image
 from pyhanko.pdf_utils.images import PdfImage
 from pyhanko.pdf_utils.incremental_writer import IncrementalPdfFileWriter
 from pyhanko.pdf_utils.layout import AxisAlignment, SimpleBoxLayoutRule
@@ -42,9 +41,13 @@ def load_key(data: bytes, password: str) -> signers.SimpleSigner:
     try:
         return signers.SimpleSigner(
             signing_cert=x509.Certificate.load(certificate.public_bytes(der)),
-            signing_key=keys.PrivateKeyInfo.load(key.private_bytes(
-                der, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())),
-            cert_registry=store)
+            signing_key=keys.PrivateKeyInfo.load(
+                key.private_bytes(
+                    der, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()
+                )
+            ),
+            cert_registry=store,
+        )
     except (ValueError, SigningError):
         raise ValueError('this kind of key is not supported, use rsa')
 
@@ -52,8 +55,9 @@ def load_key(data: bytes, password: str) -> signers.SimpleSigner:
 def prepare(name: str, output: str) -> int:
     """Counts the signatures. A file without one is written new, so old mistakes are gone."""
     with pikepdf.open(name) as pdf:
-        signed = sum('/ByteRange' in thing for thing in pdf.objects
-                     if isinstance(thing, pikepdf.Dictionary))
+        signed = sum(
+            '/ByteRange' in thing for thing in pdf.objects if isinstance(thing, pikepdf.Dictionary)
+        )
         if not signed:
             pdf.save(output, fix_metadata_version=False)
     if signed:
@@ -75,7 +79,7 @@ def open_picture(data: bytes, turn: int) -> Image.Image:
         raise ValueError('cant read the picture of the signature, use a small png or jpg')
 
 
-def find_place(pdf: pikepdf.Pdf, text: str) -> Tuple[int, Box, int]:
+def find_place(pdf: pikepdf.Pdf, text: str) -> tuple[int, Box, int]:
     """Returns page number, box on the real page and how far the page is turned."""
     boxes = parse_boxes(text, len(pdf.pages))
     if sum(len(found) for found in boxes.values()) != 1:
@@ -93,6 +97,7 @@ def picture_object(pdf: pikepdf.Pdf, image: Image.Image) -> pikepdf.Object:
         stream.Width, stream.Height, stream.BitsPerComponent = part.width, part.height, 8
         stream.ColorSpace, stream.Filter = colors, pikepdf.Name.FlateDecode
         return stream
+
     picture = pack(image.convert('RGB'), pikepdf.Name.DeviceRGB)
     picture.SMask = pdf.make_indirect(pack(image.split()[3], pikepdf.Name.DeviceGray))
     return picture
@@ -104,30 +109,53 @@ def draw_picture(name: str, output: str, picture: bytes, place: str) -> None:
         image = open_picture(picture, turn)
         scale = min((x2 - x1) / image.width, (y2 - y1) / image.height)
         width, height = image.width * scale, image.height * scale
-        place_object(pdf, pdf.pages[number - 1], picture_object(pdf, image),
-                     (width, 0, 0, height, (x1 + x2 - width) / 2, (y1 + y2 - height) / 2))
+        place_object(
+            pdf,
+            pdf.pages[number - 1],
+            picture_object(pdf, image),
+            (width, 0, 0, height, (x1 + x2 - width) / 2, (y1 + y2 - height) / 2),
+        )
         pdf.save(output, fix_metadata_version=False)
 
 
-def sign_with_key(source: str, output: str, signer: signers.SimpleSigner, field: str, reason: str,
-                  picture: bytes, place: str) -> None:
-    spec: Optional[SigFieldSpec] = None
+def sign_with_key(
+    source: str,
+    output: str,
+    signer: signers.SimpleSigner,
+    field: str,
+    reason: str,
+    picture: bytes,
+    place: str,
+) -> None:
+    spec: SigFieldSpec | None = None
     style = None
     if picture:
         with pikepdf.open(source) as pdf:
             number, box, turn = find_place(pdf, place)
         spec = SigFieldSpec(field, on_page=number - 1, box=tuple(round(x) for x in box))
-        style = StaticStampStyle(border_width=0, background=PdfImage(open_picture(picture, turn)),
-                                 background_layout=SimpleBoxLayoutRule(MIDDLE, MIDDLE))
+        style = StaticStampStyle(
+            border_width=0,
+            background=PdfImage(open_picture(picture, turn)),
+            background_layout=SimpleBoxLayoutRule(MIDDLE, MIDDLE),
+        )
     settings = signers.PdfSignatureMetadata(
-        field_name=field, md_algorithm='sha256', reason=' '.join(reason.split())[:200] or None)
+        field_name=field, md_algorithm='sha256', reason=' '.join(reason.split())[:200] or None
+    )
     with open(source, 'rb') as f, open(output, 'wb') as target:
         signers.PdfSigner(settings, signer=signer, stamp_style=style, new_field_spec=spec).sign_pdf(
-            IncrementalPdfFileWriter(f), output=target)
+            IncrementalPdfFileWriter(f), output=target
+        )
 
 
-def sign(name: str, output: str, key: bytes = b'', password: str = '', reason: str = '',
-         picture: bytes = b'', place: str = '') -> None:
+def sign(
+    name: str,
+    output: str,
+    key: bytes = b'',
+    password: str = '',
+    reason: str = '',
+    picture: bytes = b'',
+    place: str = '',
+) -> None:
     """With a key file it is a real signature, without one only a picture on the page."""
     check_output([name], output)
     open_pdf(name)

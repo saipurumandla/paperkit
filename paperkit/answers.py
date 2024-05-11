@@ -32,5 +32,4 @@ class FileAnswer(FileResponse):
 
 
 def send_file(path):
-    return FileAnswer(path, filename=os.path.basename(path),
-                      headers={'Cache-Control': 'no-store'})
+    return FileAnswer(path, filename=os.path.basename(path), headers={'Cache-Control': 'no-store'})

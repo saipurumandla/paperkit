@@ -13,12 +13,15 @@ def test_same_name_two_times(tmpdir):
     assert zipfile.ZipFile(output).namelist() == ['a.pdf', 'A-2.pdf', 'a-3.pdf', 'file.pdf']
 
 
-@pytest.mark.parametrize('name,expected', [
-    ('../../etc/pass wd.pdf', 'etc_pass_wd.pdf'),
-    ('Rechnung März.pdf', 'Rechnung_Marz.pdf'),
-    ('..', ''),
-    ('a\x00\n"b.pdf', 'a_b.pdf'),
-    ('C:\\bills\\a.pdf', 'Cbillsa.pdf'),
-])
+@pytest.mark.parametrize(
+    'name,expected',
+    [
+        ('../../etc/pass wd.pdf', 'etc_pass_wd.pdf'),
+        ('Rechnung März.pdf', 'Rechnung_Marz.pdf'),
+        ('..', ''),
+        ('a\x00\n"b.pdf', 'a_b.pdf'),
+        ('C:\\bills\\a.pdf', 'Cbillsa.pdf'),
+    ],
+)
 def test_safe_name(name, expected):
     assert safe_name(name) == expected

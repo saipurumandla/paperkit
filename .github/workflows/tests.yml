@@ -9,6 +9,15 @@ permissions:
   contents: read
 
 jobs:
+  lint:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install $(grep ruff requirements-dev.txt)
+      - run: ruff check .
+      - run: ruff format --check .
+
   tests:
     runs-on: ubuntu-22.04
     timeout-minutes: 20

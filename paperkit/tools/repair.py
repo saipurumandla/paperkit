@@ -2,7 +2,6 @@ import os
 import re
 from collections import OrderedDict
 from io import BytesIO
-from typing import List, Optional
 
 import pikepdf
 
@@ -14,35 +13,40 @@ MAX_OBJECT = 10000
 END = b'\nendstream\nendobj\n'
 
 
-def find_objects(data: bytes, kind: bytes) -> List[str]:
+def find_objects(data: bytes, kind: bytes) -> list[str]:
     """Numbers of all objects with this /Type, like '12 0'."""
     pattern = re.compile(rb'/Type\s{0,9}/' + kind + rb'(?![A-Za-z])')
     found = []
     for match in OBJECT.finditer(data):
-        text = data[match.end():match.end() + MAX_OBJECT]
+        text = data[match.end() : match.end() + MAX_OBJECT]
         text = re.split(rb'endobj|stream|\d obj\b', text, 1)[0]
         if pattern.search(text):
             found.append(f'{int(match.group(1))} {int(match.group(2))}')
     return list(OrderedDict.fromkeys(found))
 
 
-def with_trailer(data: bytes) -> Optional[bytes]:
+def with_trailer(data: bytes) -> bytes | None:
     catalogs = find_objects(data, rb'Catalog')
     if not catalogs:
         return None
     return data + END + f'trailer\n<< /Root {catalogs[-1]} R >>\n'.encode()
 
 
-def with_new_page_list(data: bytes) -> Optional[bytes]:
+def with_new_page_list(data: bytes) -> bytes | None:
     pages = find_objects(data, rb'Page')
     if not pages:
         return None
     number = max(int(match.group(1)) for match in OBJECT.finditer(data)) + 1
     kids = ' '.join(f'{page} R' for page in pages)
-    return data + END + (
-        f'{number} 0 obj\n<< /Type /Pages /Count {len(pages)} /Kids [ {kids} ] >>\nendobj\n'
-        f'{number + 1} 0 obj\n<< /Type /Catalog /Pages {number} 0 R >>\nendobj\n'
-        f'trailer\n<< /Root {number + 1} 0 R >>\n').encode()
+    return (
+        data
+        + END
+        + (
+            f'{number} 0 obj\n<< /Type /Pages /Count {len(pages)} /Kids [ {kids} ] >>\nendobj\n'
+            f'{number + 1} 0 obj\n<< /Type /Catalog /Pages {number} 0 R >>\nendobj\n'
+            f'trailer\n<< /Root {number + 1} 0 R >>\n'
+        ).encode()
+    )
 
 
 def save_pages(data: bytes, output: str) -> int:

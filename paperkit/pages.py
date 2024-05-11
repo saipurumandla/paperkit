@@ -6,8 +6,9 @@ from jinja2 import Environment, FileSystemLoader
 from paperkit import settings, tools
 from paperkit.catalog import GROUPS
 
-templates = Environment(loader=FileSystemLoader(os.path.join(os.path.dirname(__file__), 'templates')),
-                        autoescape=True)
+templates = Environment(
+    loader=FileSystemLoader(os.path.join(os.path.dirname(__file__), 'templates')), autoescape=True
+)
 # without this the options of a tool are sorted by name
 templates.policies['json.dumps_kwargs'] = {'sort_keys': False}
 templates.globals['groups'] = GROUPS

@@ -1,6 +1,6 @@
 import os
 from itertools import zip_longest
-from typing import List, NamedTuple, Optional, Tuple
+from typing import NamedTuple
 
 import cv2
 import fitz
@@ -19,17 +19,17 @@ NEAR = 12
 MARK = (0.65, 0.07, 0.05)
 
 # left, top, width and height, as a part of the page
-Box = Tuple[float, float, float, float]
+Box = tuple[float, float, float, float]
 
 
 class PagePair(NamedTuple):
     number: int
     old: str
     new: str
-    boxes: List[Box]
+    boxes: list[Box]
 
 
-def draw(page: Optional[fitz.Page]) -> Optional[np.ndarray]:
+def draw(page: fitz.Page | None) -> np.ndarray | None:
     if page is None:
         return None
     zoom = min(WIDTH / page.rect.width, MOST_HEIGHT / page.rect.height)
@@ -39,25 +39,40 @@ def draw(page: Optional[fitz.Page]) -> Optional[np.ndarray]:
 
 
 def make_equal(picture: np.ndarray, height: int, width: int) -> np.ndarray:
-    return cv2.copyMakeBorder(picture, 0, height - picture.shape[0], 0, width - picture.shape[1],
-                              cv2.BORDER_CONSTANT, value=(255, 255, 255))
+    return cv2.copyMakeBorder(
+        picture,
+        0,
+        height - picture.shape[0],
+        0,
+        width - picture.shape[1],
+        cv2.BORDER_CONSTANT,
+        value=(255, 255, 255),
+    )
 
 
-def find_boxes(old: np.ndarray, new: np.ndarray) -> List[Box]:
+def find_boxes(old: np.ndarray, new: np.ndarray) -> list[Box]:
     """Both pictures have the same size here."""
-    gray = [cv2.GaussianBlur(cv2.cvtColor(one, cv2.COLOR_BGR2GRAY), (3, 3), 0)
-            for one in (old, new)]
+    gray = [
+        cv2.GaussianBlur(cv2.cvtColor(one, cv2.COLOR_BGR2GRAY), (3, 3), 0) for one in (old, new)
+    ]
     changed = (cv2.absdiff(*gray) > LEAST_DIFFERENCE).astype(np.uint8)
     grown = cv2.dilate(changed, np.ones((NEAR, NEAR * 2), np.uint8))
     count, _, stats, _ = cv2.connectedComponentsWithStats(grown)
     height, width = changed.shape
-    return [(round(left / width, 4), round(top / height, 4),
-             round(wide / width, 4), round(high / height, 4))
-            for left, top, wide, high, _ in stats[1:count].tolist()]
+    return [
+        (
+            round(left / width, 4),
+            round(top / height, 4),
+            round(wide / width, 4),
+            round(high / height, 4),
+        )
+        for left, top, wide, high, _ in stats[1:count].tolist()
+    ]
 
 
-def compare_pages(old_name: str, new_name: str, folder: str,
-                  progress: Optional[Progress] = None) -> Tuple[List[PagePair], int]:
+def compare_pages(
+    old_name: str, new_name: str, folder: str, progress: Progress | None = None
+) -> tuple[list[PagePair], int]:
     """Returns the pages that look different, and how many pages there are."""
     open_pdf(old_name), open_pdf(new_name)
     os.mkdir(folder)
@@ -78,8 +93,11 @@ def compare_pages(old_name: str, new_name: str, folder: str,
                     for label, picture in zip(('old', 'new'), pictures):
                         names.append('' if picture is None else f'{label}-{number}.jpg')
                         if picture is not None:
-                            cv2.imwrite(os.path.join(folder, names[-1]), picture,
-                                        [cv2.IMWRITE_JPEG_QUALITY, QUALITY])
+                            cv2.imwrite(
+                                os.path.join(folder, names[-1]),
+                                picture,
+                                [cv2.IMWRITE_JPEG_QUALITY, QUALITY],
+                            )
                     pairs.append(PagePair(number, *names, boxes))
                 if progress:
                     progress(number, total)
@@ -88,7 +106,7 @@ def compare_pages(old_name: str, new_name: str, folder: str,
     return pairs, total
 
 
-def save_pairs(pairs: List[PagePair], folder: str, output: str) -> None:
+def save_pairs(pairs: list[PagePair], folder: str, output: str) -> None:
     """One wide page for every pair, old at the left and new at the right."""
     doc = fitz.open()
     for pair in pairs:
@@ -103,14 +121,23 @@ def save_pairs(pairs: List[PagePair], folder: str, output: str) -> None:
             zoom = min(place.width / picture.width, place.height / picture.height)
             width, height = picture.width * zoom, picture.height * zoom
             page.insert_image(fitz.Rect(left, 36, left + width, 36 + height), filename=path)
-            page.draw_rect(fitz.Rect(left, 36, left + width, 36 + height), color=(0.6, 0.6, 0.6),
-                           width=0.5)
+            page.draw_rect(
+                fitz.Rect(left, 36, left + width, 36 + height), color=(0.6, 0.6, 0.6), width=0.5
+            )
             for x, y, wide, high in pair.boxes:
-                page.draw_rect(fitz.Rect(left + x * width, 36 + y * height,
-                                         left + (x + wide) * width, 36 + (y + high) * height),
-                               color=MARK, width=1)
+                page.draw_rect(
+                    fitz.Rect(
+                        left + x * width,
+                        36 + y * height,
+                        left + (x + wide) * width,
+                        36 + (y + high) * height,
+                    ),
+                    color=MARK,
+                    width=1,
+                )
     if not pairs:
         doc.new_page(width=842, height=595).insert_text(
-            (20, 26), 'Every page looks the same.', fontsize=10)
+            (20, 26), 'Every page looks the same.', fontsize=10
+        )
     doc.save(output, deflate=True)
     doc.close()

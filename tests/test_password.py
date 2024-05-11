@@ -1,7 +1,7 @@
 import pytest
+from helpers import make_pdf
 from pypdf import PdfReader
 
-from helpers import make_pdf
 from paperkit import tools
 
 

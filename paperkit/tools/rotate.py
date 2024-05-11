@@ -1,11 +1,9 @@
-from typing import Optional
-
 from pypdf import PdfWriter
 
 from paperkit.tools.common import check_output, open_pdf, parse_pages, save
 
 
-def rotate(name: str, output: str, angle: int, pages: Optional[str] = None) -> None:
+def rotate(name: str, output: str, angle: int, pages: str | None = None) -> None:
     if angle not in (90, 180, 270):
         raise ValueError('angle must be 90, 180 or 270')
     check_output([name], output)

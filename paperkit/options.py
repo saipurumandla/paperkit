@@ -1,4 +1,4 @@
-from typing import Annotated, Any, Dict, Literal, Type, TypeVar
+from typing import Annotated, Any, Literal, TypeVar
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, SecretStr, ValidationError
 from pydantic.json_schema import SkipJsonSchema
@@ -6,6 +6,7 @@ from pydantic.json_schema import SkipJsonSchema
 
 class Options(BaseModel):
     """What the user can choose. Form, api and worker all read the same one."""
+
     model_config = ConfigDict(extra='forbid')
 
 
@@ -18,7 +19,9 @@ def read_length(value: Any) -> Any:
     return (value.strip() or '0').replace(',', '.') if isinstance(value, str) else value
 
 
-Pages = Annotated[str, Field(title='Only these pages', description='like 1,4-6, empty is all pages')]
+Pages = Annotated[
+    str, Field(title='Only these pages', description='like 1,4-6, empty is all pages')
+]
 Mm = Annotated[float, BeforeValidator(read_length), Field(ge=0, description='in mm')]
 Place = Literal['top left', 'top', 'top right', 'center', 'bottom left', 'bottom', 'bottom right']
 
@@ -29,7 +32,8 @@ class Split(Options):
 
 class Rotate(Options):
     angle: Annotated[Literal[90, 180, 270], BeforeValidator(read_choice)] = Field(
-        90, title='Turn', description='degrees, clockwise')
+        90, title='Turn', description='degrees, clockwise'
+    )
     pages: Pages = ''
 
 
@@ -80,8 +84,9 @@ class Compress(Options):
 
 
 class Ocr(Options):
-    language: str = Field('eng', title='Language of the text',
-                          description='code of tesseract, like eng or deu')
+    language: str = Field(
+        'eng', title='Language of the text', description='code of tesseract, like eng or deu'
+    )
 
 
 class Fill(Options):
@@ -118,7 +123,9 @@ class Unlock(Options):
 
 class Redact(Options):
     boxes: str = Field('', description='page,left,top,width,height in mm, with ; between boxes')
-    find: str = Field('', title='Look for', description='email, phone, iban, card or text, with , between')
+    find: str = Field(
+        '', title='Look for', description='email, phone, iban, card or text, with , between'
+    )
     text: str = Field('', title='This text', description='what to look for with find=text')
 
 
@@ -143,7 +150,7 @@ MESSAGES = {
 Model = TypeVar('Model', bound=Options)
 
 
-def read_options(model: Type[Model], values: Dict[str, Any]) -> Model:
+def read_options(model: type[Model], values: dict[str, Any]) -> Model:
     try:
         return model.model_validate(values)
     except ValidationError as e:
@@ -154,11 +161,11 @@ def read_options(model: Type[Model], values: Dict[str, Any]) -> Model:
         raise ValueError(text.format(name=name, **first.get('ctx', {}))) from None
 
 
-def has_secret(model: Type[Options]) -> bool:
+def has_secret(model: type[Options]) -> bool:
     return any(field.annotation is SecretStr for field in model.model_fields.values())
 
 
-def defaults(model: Type[Options]) -> Dict[str, str]:
+def defaults(model: type[Options]) -> dict[str, str]:
     values = {}
     for name in model.model_json_schema()['properties']:
         field = model.model_fields[name]

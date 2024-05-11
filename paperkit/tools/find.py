@@ -1,5 +1,5 @@
 import re
-from typing import Iterator, List, Tuple
+from collections.abc import Iterator
 
 import fitz
 
@@ -10,7 +10,7 @@ MM = 25.4 / 72
 EDGE = 0.7
 MOST = 2000
 # page, left, top, width, height in mm
-Place = Tuple[int, float, float, float, float]
+Place = tuple[int, float, float, float, float]
 
 
 def is_card(text: str) -> bool:
@@ -32,24 +32,29 @@ def is_phone(text: str) -> bool:
 PATTERNS = {
     'email': (re.compile(r'[\w.+-]{1,64}@(?:[\w-]{1,63}\.){1,8}[^\W\d_]{2,24}'), None),
     # a date like 03.04.2022 starts with 0 too
-    'phone': (re.compile(r'(?<![\w.,-])(?!\d\d?([./-])\d\d?\1\d{2,4}\b)'
-                         r'(?:\+|\(?0)\d?(?:[ ()/.-]{0,3}\d){5,14}(?![\w-])'), is_phone),
+    'phone': (
+        re.compile(
+            r'(?<![\w.,-])(?!\d\d?([./-])\d\d?\1\d{2,4}\b)'
+            r'(?:\+|\(?0)\d?(?:[ ()/.-]{0,3}\d){5,14}(?![\w-])'
+        ),
+        is_phone,
+    ),
     'iban': (re.compile(r'\b[A-Za-z]{2}\d{2}(?: ?[A-Za-z0-9]){11,30}\b'), is_iban),
     'card': (re.compile(r'(?<![\w-])\d(?:[ -]?\d){12,18}(?![\w-])'), is_card),
 }
 
 
-def find_iban(text: str) -> Iterator[Tuple[int, int]]:
+def find_iban(text: str) -> Iterator[tuple[int, int]]:
     # words after the number look like a part of it, so try shorter ones too
     for match in PATTERNS['iban'][0].finditer(text):
         for end in range(match.end(), match.start() + 14, -1):
-            whole = text[end - 1].isalnum() and not text[end:end + 1].isalnum()
-            if whole and is_iban(text[match.start():end]):
+            whole = text[end - 1].isalnum() and not text[end : end + 1].isalnum()
+            if whole and is_iban(text[match.start() : end]):
                 yield match.start(), end
                 break
 
 
-def find_in(text: str, kind: str, words: str) -> Iterator[Tuple[int, int]]:
+def find_in(text: str, kind: str, words: str) -> Iterator[tuple[int, int]]:
     if kind == 'iban':
         yield from find_iban(text)
         return
@@ -63,7 +68,7 @@ def find_in(text: str, kind: str, words: str) -> Iterator[Tuple[int, int]]:
             yield match.span()
 
 
-def read_letters(page: fitz.Page) -> Tuple[str, list]:
+def read_letters(page: fitz.Page) -> tuple[str, list]:
     """Text of the page with the place of every letter, None where a line ends."""
     letters, places = [], []
     for block in page.get_text('rawdict', flags=fitz.TEXT_PRESERVE_WHITESPACE)['blocks']:
@@ -77,7 +82,7 @@ def read_letters(page: fitz.Page) -> Tuple[str, list]:
     return ''.join(letters), places
 
 
-def boxes_around(places: list, turn: fitz.Matrix) -> Iterator[Tuple[float, float, float, float]]:
+def boxes_around(places: list, turn: fitz.Matrix) -> Iterator[tuple[float, float, float, float]]:
     area = None
     for place in places + [None]:
         if place is not None:
@@ -88,14 +93,14 @@ def boxes_around(places: list, turn: fitz.Matrix) -> Iterator[Tuple[float, float
             area = None
 
 
-def find_text(name: str, kind: str, words: str = '') -> List[Place]:
+def find_text(name: str, kind: str, words: str = '') -> list[Place]:
     """Places of email, phone, iban or card numbers, or of the given words."""
     if kind not in PATTERNS and kind != 'text':
         raise ValueError('can look for email, phone, iban, card or text')
     if kind == 'text' and len(''.join(words.split())) < 2:
         raise ValueError('type at least 2 letters to look for')
     open_pdf(name)
-    found: List[Place] = []
+    found: list[Place] = []
     has_text = False
     try:
         with fitz.open(name) as doc:

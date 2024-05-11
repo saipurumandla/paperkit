@@ -2,10 +2,10 @@ import logging
 import os
 import time
 
+from helpers import make_pdf
 from PIL import Image
 from rq import Queue, SimpleWorker
 
-from helpers import make_pdf
 from paperkit import jobs, settings, tools
 from paperkit.tools import common
 
@@ -55,6 +55,7 @@ def test_states(client, queue, tmpdir, monkeypatch):
         progress(2, 5)
         seen.append(get_json(client, f'/job/{job_id}/state'))
         raise KeyError('oops')
+
     monkeypatch.setitem(jobs.SLOW_TOOLS, 'compress', fake)
     job_id = jobs.start('compress', {}, str(tmpdir), {})
     assert jobs.find(job_id)['state'] == 'queued'
@@ -82,6 +83,7 @@ def test_cancel_running_job(client, queue, tmpdir, monkeypatch):
     def slow(files, folder, options, progress):
         client.post(f'/job/{job_id}/cancel')
         common.run_program(['sleep', '20'], 'a.pdf')
+
     monkeypatch.setitem(jobs.SLOW_TOOLS, 'compress', slow)
     folder = tmpdir.mkdir('job')
     job_id = jobs.start('compress', {}, str(folder), {})
@@ -127,15 +129,15 @@ def test_log_has_job_id_but_no_names(client, queue, tmpdir):
     logging.getLogger().addHandler(handler)
     try:
         r = post(client, '/extract-images', make_pdf(tmpdir.join('a.pdf'), [101]))
-        page = client.post('/web-page', data={'url': 'http://127.0.0.1:1/secret'},
-                           follow_redirects=False)
+        page = client.post(
+            '/web-page', data={'url': 'http://127.0.0.1:1/secret'}, follow_redirects=False
+        )
         work()
     finally:
         logging.getLogger().removeHandler(handler)
     for response in (r, page):
         job_id = response.headers['Location'].split('/')[-1]
-        steps = [line.split()[2].rstrip(',') for line in lines
-                 if line.startswith(f'job {job_id}')]
+        steps = [line.split()[2].rstrip(',') for line in lines if line.startswith(f'job {job_id}')]
         assert steps == ['queued', 'started', 'refused']
     assert 'bills' not in ''.join(lines)
     assert 'secret' not in ''.join(lines)

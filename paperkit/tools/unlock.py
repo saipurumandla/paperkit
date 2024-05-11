@@ -13,8 +13,9 @@ def unlock(name: str, output: str, password: str = '') -> None:
             raise ValueError('this file has no password')
         pdf.save(output, fix_metadata_version=False)
     except pikepdf.PasswordError:
-        raise ValueError('this password is wrong' if password
-                         else 'this file opens only with its password')
+        raise ValueError(
+            'this password is wrong' if password else 'this file opens only with its password'
+        )
     except pikepdf.PdfError:
         raise damaged(name)
     open_pdf(output)

@@ -5,7 +5,6 @@ import subprocess
 import sys
 from collections import OrderedDict
 from functools import lru_cache
-from typing import Dict, Optional
 
 from paperkit.tools.common import Progress, check_output, open_pdf, run_program
 
@@ -38,17 +37,21 @@ LANGUAGES = {
 ERRORS = {3: 'ocr is not installed correctly on this server'}
 
 
-@lru_cache()
-def ocr_languages() -> Dict[str, str]:
+@lru_cache
+def ocr_languages() -> dict[str, str]:
     """Code -> name of every language that tesseract can read here."""
     try:
         # old tesseract prints the list to stderr
-        text = subprocess.check_output(['tesseract', '--list-langs'],
-                                       stderr=subprocess.STDOUT, timeout=10)
+        text = subprocess.check_output(
+            ['tesseract', '--list-langs'], stderr=subprocess.STDOUT, timeout=10
+        )
     except (OSError, subprocess.SubprocessError):
         return {}
-    codes = [line for line in text.decode('utf-8', 'replace').splitlines()
-             if re.match(r'[a-z]{3}(_\w+)?$', line) and line not in ('osd', 'equ')]
+    codes = [
+        line
+        for line in text.decode('utf-8', 'replace').splitlines()
+        if re.match(r'[a-z]{3}(_\w+)?$', line) and line not in ('osd', 'equ')
+    ]
     languages = {code: LANGUAGES.get(code, code) for code in codes}
     return OrderedDict(sorted(languages.items(), key=lambda item: item[1]))
 
@@ -58,7 +61,7 @@ def count_skipped(text: str) -> int:
     return sum(int(last or first) - int(first) + 1 for first, last in found)
 
 
-def ocr(name: str, output: str, language: str = 'eng', progress: Optional[Progress] = None) -> None:
+def ocr(name: str, output: str, language: str = 'eng', progress: Progress | None = None) -> None:
     """Put invisible text behind the scanned pages."""
     check_output([name], output)
     if not ocr_languages():
@@ -74,9 +77,29 @@ def ocr(name: str, output: str, language: str = 'eng', progress: Optional[Progre
         ready = glob.glob(os.path.join(glob.escape(folder), '*', '0*_ocr_tess.txt'))
         if progress:
             progress(min(len(ready), pages), pages)
-    run_program([sys.executable, '-m', 'ocrmypdf', '--output-type', 'pdf', '--quiet',
-                 '--skip-big', '100', '--skip-text', '--sidecar', text_file,
-                 '-l', language, name, output], name, watch, errors=ERRORS)
+
+    run_program(
+        [
+            sys.executable,
+            '-m',
+            'ocrmypdf',
+            '--output-type',
+            'pdf',
+            '--quiet',
+            '--skip-big',
+            '100',
+            '--skip-text',
+            '--sidecar',
+            text_file,
+            '-l',
+            language,
+            name,
+            output,
+        ],
+        name,
+        watch,
+        errors=ERRORS,
+    )
     with open(text_file, encoding='utf-8') as f:
         skipped = count_skipped(f.read())
     os.remove(text_file)

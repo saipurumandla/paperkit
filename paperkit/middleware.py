@@ -1,5 +1,4 @@
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import JSONResponse
 
 from paperkit import settings
 from paperkit.limits import client_address, seconds_to_wait
@@ -46,4 +45,5 @@ class LimitBody:
             if read > most or length.isdigit() and int(length) > most:
                 raise TooBig()
             return message
+
         await self.app(scope, limited, send)

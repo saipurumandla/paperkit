@@ -15,14 +15,22 @@ def describe(tool):
     schema = tool.options.model_json_schema()
     if tool.name == 'ocr':
         schema['properties']['language']['enum'] = list(tools.ocr_languages())
-    return {'name': tool.name, 'title': tool.title, 'kind': tool.kind, 'many': tool.many,
-            'least': tool.least, 'gives': tool.gives, 'fields': schema['properties'],
-            'required': schema.get('required', [])}
+    return {
+        'name': tool.name,
+        'title': tool.title,
+        'kind': tool.kind,
+        'many': tool.many,
+        'least': tool.least,
+        'gives': tool.gives,
+        'fields': schema['properties'],
+        'required': schema.get('required', []),
+    }
 
 
 def show(status=200, **values):
-    groups = [(name, [describe(tool) for tool in group if tool.in_workflows])
-              for name, group in GROUPS]
+    groups = [
+        (name, [describe(tool) for tool in group if tool.in_workflows]) for name, group in GROUPS
+    ]
     return page('workflow.html', status, tool=WORKFLOW, step_groups=groups, **values)
 
 

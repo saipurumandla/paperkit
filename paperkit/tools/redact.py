@@ -1,7 +1,7 @@
 import os
 import tempfile
+from collections.abc import Container
 from io import BytesIO
-from typing import Container, Dict, List, Set, Tuple
 
 import fitz
 import pikepdf
@@ -17,7 +17,7 @@ MAX_PIXELS = 40 * 1000 * 1000
 MAX_BOXES = 2000
 THIN = 3
 BLACK = (0, 0, 0)
-Boxes = Dict[int, List[Box]]
+Boxes = dict[int, list[Box]]
 # more places where the text of a page is written
 COPIES = ('/Outlines', '/StructTreeRoot', '/MarkInfo', '/Threads')
 VALUES = ('/V', '/DV', '/RV', '/AP', '/Opt', '/TU', '/MK')
@@ -35,7 +35,7 @@ def parse_boxes(text: str, total: int) -> Boxes:
         try:
             page, left, top, width, height = part.split(',')
             number = int(page)
-            x, y, w, h = [float(value) * MM for value in (left, top, width, height)]
+            x, y, w, h = (float(value) * MM for value in (left, top, width, height))
         except ValueError:
             raise ValueError(f'cant read the box "{part}", use page,left,top,width,height')
         if not 1 <= number <= total:
@@ -60,7 +60,7 @@ def is_plain(item: tuple, box: fitz.Rect) -> bool:
     return False
 
 
-def needs_picture(page: fitz.Page, boxes: List[fitz.Rect]) -> bool:
+def needs_picture(page: fitz.Page, boxes: list[fitz.Rect]) -> bool:
     """Drawings and see-through images can not be cut, so the page must become a picture."""
     masked = {image[0] for image in page.get_images(full=True) if image[1]}
     for image in page.get_image_info(xrefs=True):
@@ -76,7 +76,7 @@ def needs_picture(page: fitz.Page, boxes: List[fitz.Rect]) -> bool:
     return False
 
 
-def take_picture(page: fitz.Page, boxes: List[fitz.Rect]) -> Tuple[int, int, bytes]:
+def take_picture(page: fitz.Page, boxes: list[fitz.Rect]) -> tuple[int, int, bytes]:
     size = page.rect.width * page.rect.height
     zoom = min(DPI / 72, (MAX_PIXELS / max(1, size)) ** 0.5)
     picture = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
@@ -84,12 +84,14 @@ def take_picture(page: fitz.Page, boxes: List[fitz.Rect]) -> Tuple[int, int, byt
         picture.set_rect((box * page.rotation_matrix * fitz.Matrix(zoom, zoom)).irect, BLACK)
     data = BytesIO()
     Image.frombytes('RGB', (picture.width, picture.height), picture.samples).save(
-        data, 'JPEG', quality=90)
+        data, 'JPEG', quality=90
+    )
     return picture.width, picture.height, data.getvalue()
 
 
-def cut_text(source: str, output: str, boxes: Boxes,
-             unsafe: Container[int]) -> Dict[int, Tuple[int, int, bytes]]:
+def cut_text(
+    source: str, output: str, boxes: Boxes, unsafe: Container[int]
+) -> dict[int, tuple[int, int, bytes]]:
     """Returns pictures of the pages that need one, the other pages are done."""
     pictures = {}
     with fitz.open(source) as doc:
@@ -106,7 +108,7 @@ def cut_text(source: str, output: str, boxes: Boxes,
     return pictures
 
 
-def put_picture(pdf: pikepdf.Pdf, page: pikepdf.Object, picture: Tuple[int, int, bytes]) -> None:
+def put_picture(pdf: pikepdf.Pdf, page: pikepdf.Object, picture: tuple[int, int, bytes]) -> None:
     page_width, page_height, _ = visible_area(page)
     width, height, data = picture
     image = pikepdf.Stream(pdf, data)
@@ -120,7 +122,8 @@ def put_picture(pdf: pikepdf.Pdf, page: pikepdf.Object, picture: Tuple[int, int,
     page.Rotate = 0
     page.Resources = pikepdf.Dictionary(XObject=pikepdf.Dictionary(Page=pdf.make_indirect(image)))
     page.Contents = pikepdf.Stream(
-        pdf, f'q {page_width:.3f} 0 0 {page_height:.3f} 0 0 cm /Page Do Q'.encode())
+        pdf, f'q {page_width:.3f} 0 0 {page_height:.3f} 0 0 cm /Page Do Q'.encode()
+    )
 
 
 def forget_note(note: pikepdf.Object) -> None:
@@ -133,7 +136,7 @@ def forget_note(note: pikepdf.Object) -> None:
         del note[key]
 
 
-def forget_notes(page: pikepdf.Object, boxes: List[Box], every: bool) -> None:
+def forget_notes(page: pikepdf.Object, boxes: list[Box], every: bool) -> None:
     if '/Annots' not in page:
         return
     gone, kept = [], []
@@ -144,8 +147,10 @@ def forget_notes(page: pikepdf.Object, boxes: List[Box], every: bool) -> None:
         (gone if hit else kept).append(note)
     for note in list(kept):
         # an answer to a comment, or its window
-        if any('/IRT' in note and note.IRT == other or '/Popup' in other and other.Popup == note
-               for other in gone):
+        if any(
+            '/IRT' in note and note.IRT == other or '/Popup' in other and other.Popup == note
+            for other in gone
+        ):
             gone.append(note)
             kept.remove(note)
     page.Annots = pikepdf.Array(kept)
@@ -193,7 +198,7 @@ def write_clean(source: str, output: str, boxes: Boxes, unsafe: Container[int]) 
         pdf.save(output, fix_metadata_version=False)
 
 
-def find_text(name: str, boxes: Boxes) -> Set[int]:
+def find_text(name: str, boxes: Boxes) -> set[int]:
     """Pages that still have a letter with its middle under a box."""
     found = set()
     with fitz.open(name) as doc:
@@ -201,8 +206,13 @@ def find_text(name: str, boxes: Boxes) -> Set[int]:
             page = doc[number - 1]
             areas = [fitz.Rect(box) * page.transformation_matrix for box in places]
             for block in page.get_text('rawdict', flags=fitz.TEXT_PRESERVE_WHITESPACE)['blocks']:
-                for letter in [c for line in block['lines'] for span in line['spans']
-                               for c in span['chars'] if c['c'].strip()]:
+                for letter in [
+                    c
+                    for line in block['lines']
+                    for span in line['spans']
+                    for c in span['chars']
+                    if c['c'].strip()
+                ]:
                     x1, y1, x2, y2 = letter['bbox']
                     middle = fitz.Point((x1 + x2) / 2, (y1 + y2) / 2)
                     if any(middle in area for area in areas):
@@ -217,8 +227,10 @@ def redact(name: str, output: str, boxes: str) -> None:
         result = os.path.join(folder, 'result.pdf')
         try:
             with pikepdf.open(name) as pdf:
-                real = {number: [on_page(pdf.pages[number - 1], box) for box in found]
-                        for number, found in places.items()}
+                real = {
+                    number: [on_page(pdf.pages[number - 1], box) for box in found]
+                    for number, found in places.items()
+                }
             write_clean(name, result, real, ())
             unsafe = find_text(result, real)
             if unsafe:

@@ -1,6 +1,6 @@
 import logging
 import os
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import JSONResponse
@@ -24,36 +24,36 @@ class ToolInfo(BaseModel):
     name: str
     title: str
     text: str
-    files: Optional[str]
+    files: str | None
     many_files: bool
-    options: Dict[str, str]
-    options_schema: Dict[str, Any]
-    extra_files: List[str]
+    options: dict[str, str]
+    options_schema: dict[str, Any]
+    extra_files: list[str]
     slow: bool
 
 
 class ToolList(BaseModel):
-    tools: List[ToolInfo]
+    tools: list[ToolInfo]
 
 
 class StepInfo(BaseModel):
     title: str
     state: str
     progress: str
-    seconds: Optional[float] = None
-    pages: Optional[int] = None
-    size: Optional[int] = None
-    file: Optional[str] = None
+    seconds: float | None = None
+    pages: int | None = None
+    size: int | None = None
+    file: str | None = None
 
 
 class JobInfo(BaseModel):
     id: str
     state: str
     progress: str
-    error: Optional[str] = None
-    file: Optional[str] = None
-    steps: Optional[List[StepInfo]] = None
-    files: Optional[List[StepInfo]] = None
+    error: str | None = None
+    file: str | None = None
+    steps: list[StepInfo] | None = None
+    files: list[StepInfo] | None = None
 
 
 def error(status, text, headers=None):
@@ -86,19 +86,29 @@ def job_info(job_id):
 
 
 def started(job_id):
-    return JSONResponse(job_info(job_id).model_dump(exclude_none=True), 202,
-                        {'Location': f'/api/jobs/{job_id}'})
+    return JSONResponse(
+        job_info(job_id).model_dump(exclude_none=True), 202, {'Location': f'/api/jobs/{job_id}'}
+    )
 
 
 @api.get('/tools', response_model=ToolList)
 def list_tools():
-    return ToolList(tools=[
-        ToolInfo(name=tool.name.replace('_', '-'), title=tool.title, text=tool.text,
-                 files=tool.kind, many_files=tool.many, options=defaults(tool.options),
-                 options_schema=tool.options.model_json_schema(),
-                 extra_files=tool.extra,
-                 slow=tool.name not in QUICK_TOOLS)
-        for tool in TOOLS.values()])
+    return ToolList(
+        tools=[
+            ToolInfo(
+                name=tool.name.replace('_', '-'),
+                title=tool.title,
+                text=tool.text,
+                files=tool.kind,
+                many_files=tool.many,
+                options=defaults(tool.options),
+                options_schema=tool.options.model_json_schema(),
+                extra_files=tool.extra,
+                slow=tool.name not in QUICK_TOOLS,
+            )
+            for tool in TOOLS.values()
+        ]
+    )
 
 
 @api.post('/tools/{name}')
@@ -149,8 +159,10 @@ def step_file(job_id: str, number: int):
 
 @api.exception_handler(AnyHTTPException)
 def http_error(request, e):
-    texts = {'Not Found': 'nothing here',
-             'Method Not Allowed': f'{request.method} does not work here'}
+    texts = {
+        'Not Found': 'nothing here',
+        'Method Not Allowed': f'{request.method} does not work here',
+    }
     return error(e.status_code, texts.get(e.detail, e.detail), getattr(e, 'headers', None))
 
 

@@ -1,8 +1,8 @@
 import base64
 import re
 import zlib
+from collections.abc import Iterable, Iterator
 from io import BytesIO
-from typing import Iterable, Iterator, List, Optional, Tuple
 
 import pikepdf
 from PIL import Image
@@ -14,15 +14,19 @@ PRIVATE_KEYS = ('/Metadata', '/PieceInfo', '/LastModified', '/Thumb', '/AF')
 SCRIPT_KEYS = ('/AA', '/JS')
 COMMENT_KEYS = ('/T', '/M', '/CreationDate', '/NM')
 # exif and xmp, photoshop, comment
-JPEG_PARTS = (0xe1, 0xed, 0xfe)
+JPEG_PARTS = (0xE1, 0xED, 0xFE)
 GPS = 0x8825
 INFO_NAMES = {
-    '/Author': 'Author', '/Title': 'Title', '/Subject': 'Subject', '/Keywords': 'Keywords',
-    '/Creator': 'Written with', '/Producer': 'Pdf made with',
-    '/CreationDate': 'Made on', '/ModDate': 'Changed on',
+    '/Author': 'Author',
+    '/Title': 'Title',
+    '/Subject': 'Subject',
+    '/Keywords': 'Keywords',
+    '/Creator': 'Written with',
+    '/Producer': 'Pdf made with',
+    '/CreationDate': 'Made on',
+    '/ModDate': 'Changed on',
 }
-BROKEN = (pikepdf.PdfError, TypeError, AttributeError, KeyError, ValueError, IndexError,
-          zlib.error)
+BROKEN = (pikepdf.PdfError, TypeError, AttributeError, KeyError, ValueError, IndexError, zlib.error)
 DECODERS = {
     '/ASCII85Decode': lambda data: base64.a85decode(data.strip().rsplit(b'~>', 1)[0]),
     '/FlateDecode': zlib.decompress,
@@ -49,11 +53,10 @@ def all_objects(pdf: pikepdf.Pdf) -> Iterator[pikepdf.Object]:
 
 
 def is_comment(thing: pikepdf.Object) -> bool:
-    return ('/Subtype' in thing and '/Rect' in thing
-            and thing.Subtype not in ('/Widget', '/Link'))
+    return '/Subtype' in thing and '/Rect' in thing and thing.Subtype not in ('/Widget', '/Link')
 
 
-def jpeg_bytes(thing: pikepdf.Object) -> Optional[bytes]:
+def jpeg_bytes(thing: pikepdf.Object) -> bytes | None:
     """The jpeg file inside of an image, None for other things."""
     if not isinstance(thing, pikepdf.Stream) or '/Filter' not in thing:
         return None
@@ -67,16 +70,16 @@ def jpeg_bytes(thing: pikepdf.Object) -> Optional[bytes]:
     return data
 
 
-def split_jpeg(data: bytes) -> Tuple[List[Tuple[int, bytes]], bytes]:
+def split_jpeg(data: bytes) -> tuple[list[tuple[int, bytes]], bytes]:
     """Returns the parts before the picture as (marker, bytes), and the picture."""
-    parts: List[Tuple[int, bytes]] = []
+    parts: list[tuple[int, bytes]] = []
     place = 2
     if data[:2] != b'\xff\xd8':
         return parts, data
-    while place + 3 < len(data) and data[place] == 0xff:
+    while place + 3 < len(data) and data[place] == 0xFF:
         marker = data[place + 1]
-        end = place + 2 + int.from_bytes(data[place + 2:place + 4], 'big')
-        if marker == 0xda or end <= place + 2 or end > len(data):
+        end = place + 2 + int.from_bytes(data[place + 2 : place + 4], 'big')
+        if marker == 0xDA or end <= place + 2 or end > len(data):
             break
         parts.append((marker, data[place:end]))
         place = end
@@ -89,8 +92,11 @@ def clean_jpeg(stream: pikepdf.Object) -> None:
         return
     parts, picture = split_jpeg(data)
     if any(marker in JPEG_PARTS for marker, part in parts):
-        data = b'\xff\xd8' + b''.join(part for marker, part in parts
-                                      if marker not in JPEG_PARTS) + picture
+        data = (
+            b'\xff\xd8'
+            + b''.join(part for marker, part in parts if marker not in JPEG_PARTS)
+            + picture
+        )
         options = stream.get('/DecodeParms')
         if isinstance(options, pikepdf.Array):
             options = options[-1]
@@ -112,9 +118,13 @@ def clean(pdf: pikepdf.Pdf) -> None:
         if is_comment(thing):
             remove_keys(thing, COMMENT_KEYS)
         if '/Annots' in thing:
-            thing.Annots = pikepdf.Array([
-                note for note in thing.Annots
-                if not ('/Subtype' in note and note.Subtype == '/FileAttachment')])
+            thing.Annots = pikepdf.Array(
+                [
+                    note
+                    for note in thing.Annots
+                    if not ('/Subtype' in note and note.Subtype == '/FileAttachment')
+                ]
+            )
         clean_jpeg(thing)
     if '/Names' in pdf.Root:
         remove_keys(pdf.Root.Names, ['/EmbeddedFiles', '/JavaScript'])
@@ -124,7 +134,7 @@ def clean(pdf: pikepdf.Pdf) -> None:
 
 def readable(value: pikepdf.Object) -> str:
     text = ''.join(c if c.isprintable() else ' ' for c in str(value)).strip()
-    date = re.match(r"D:(\d{4})(\d\d)(\d\d)(\d\d)?(\d\d)?", text)
+    date = re.match(r'D:(\d{4})(\d\d)(\d\d)(\d\d)?(\d\d)?', text)
     if date:
         year, month, day, hour, minute = date.groups()
         text = f'{year}-{month}-{day}' + (f' {hour}:{minute}' if minute else '')
@@ -139,7 +149,7 @@ def has_place(photo: bytes) -> bool:
         return False
 
 
-def look(pdf: pikepdf.Pdf) -> List[Tuple[str, str]]:
+def look(pdf: pikepdf.Pdf) -> list[tuple[str, str]]:
     found = []
     info = pdf.trailer.get('/Info') if '/Info' in pdf.trailer else {}
     order = list(INFO_NAMES)
@@ -164,13 +174,14 @@ def look(pdf: pikepdf.Pdf) -> List[Tuple[str, str]]:
             photos += 1
             places += has_place(photo)
     for name, value in [
-            ('Names in comments', ', '.join(sorted(people))),
-            ('Attached files', ', '.join(sorted(attached))),
-            ('Scripts', scripts),
-            ('Photos with camera data', photos),
-            ('Photos with the place where they were taken', places),
-            ('Data of a drawing program', programs and 'yes'),
-            ('A second copy of title, author and dates', xmp and 'yes')]:
+        ('Names in comments', ', '.join(sorted(people))),
+        ('Attached files', ', '.join(sorted(attached))),
+        ('Scripts', scripts),
+        ('Photos with camera data', photos),
+        ('Photos with the place where they were taken', places),
+        ('Data of a drawing program', programs and 'yes'),
+        ('A second copy of title, author and dates', xmp and 'yes'),
+    ]:
         if value:
             found.append((name, str(value)))
     return found
@@ -184,7 +195,7 @@ def count_old_versions(name: str) -> int:
     return max(0, versions - 1)
 
 
-def find_hidden_data(name: str) -> List[Tuple[str, str]]:
+def find_hidden_data(name: str) -> list[tuple[str, str]]:
     """Returns a list of (what it is, value)."""
     open_pdf(name)
     try:

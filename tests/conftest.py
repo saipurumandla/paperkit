@@ -32,8 +32,10 @@ def redis_server():
     with socket.socket() as s:
         s.bind(('127.0.0.1', 0))
         port = s.getsockname()[1]
-    server = subprocess.Popen(['redis-server', '--port', str(port), '--save', '',
-                               '--bind', '127.0.0.1'], stdout=subprocess.DEVNULL)
+    server = subprocess.Popen(
+        ['redis-server', '--port', str(port), '--save', '', '--bind', '127.0.0.1'],
+        stdout=subprocess.DEVNULL,
+    )
     connection = redis.Redis(port=port)
     for _ in range(50):
         try:

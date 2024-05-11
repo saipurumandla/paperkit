@@ -3,9 +3,9 @@ import subprocess
 import sys
 
 import pytest
+from helpers import make_pdf, widths
 from pypdf import PdfReader, PdfWriter
 
-from helpers import make_pdf, widths
 from paperkit import tools
 
 
@@ -22,11 +22,14 @@ def lock(plain, path, user, owner):
         writer.write(f)
 
 
-@pytest.mark.parametrize('user,owner,password', [
-    ('blue7', 'red9', 'blue7'),
-    ('blue7', 'red9', 'red9'),
-    ('', 'red9', ''),
-])
+@pytest.mark.parametrize(
+    'user,owner,password',
+    [
+        ('blue7', 'red9', 'blue7'),
+        ('blue7', 'red9', 'red9'),
+        ('', 'red9', ''),
+    ],
+)
 def test_unlock(tmpdir, plain, user, owner, password):
     locked, out = str(tmpdir.join('locked.pdf')), str(tmpdir.join('out.pdf'))
     lock(plain, locked, user, owner)
@@ -35,10 +38,13 @@ def test_unlock(tmpdir, plain, user, owner, password):
     assert widths(out) == [101, 102]
 
 
-@pytest.mark.parametrize('password,message', [
-    ('blue8', 'password is wrong'),
-    ('', 'opens only with its password'),
-])
+@pytest.mark.parametrize(
+    'password,message',
+    [
+        ('blue8', 'password is wrong'),
+        ('', 'opens only with its password'),
+    ],
+)
 def test_wrong_password(tmpdir, plain, password, message):
     locked, out = str(tmpdir.join('locked.pdf')), tmpdir.join('out.pdf')
     lock(plain, locked, 'blue7', 'red9')
@@ -74,9 +80,11 @@ def test_unlock_in_a_thread(tmpdir, plain):
     # the web app answers in threads
     locked, out = str(tmpdir.join('locked.pdf')), str(tmpdir.join('out.pdf'))
     lock(plain, locked, 'blue7', 'red9')
-    code = ('import sys, threading\n'
-            'from paperkit import tools\n'
-            'thread = threading.Thread(target=tools.unlock, args=sys.argv[1:])\n'
-            'thread.start()\n')
+    code = (
+        'import sys, threading\n'
+        'from paperkit import tools\n'
+        'thread = threading.Thread(target=tools.unlock, args=sys.argv[1:])\n'
+        'thread.start()\n'
+    )
     subprocess.check_call([sys.executable, '-c', code, locked, out, 'blue7'], timeout=20)
     assert widths(out) == [101, 102]

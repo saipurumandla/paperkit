@@ -56,8 +56,9 @@ def office(files, folder, options, progress):
 
 def pdf_to_jpg(files, folder, options, progress):
     path, name = list(files.items())[0]
-    pages = tools.pdf_to_jpg(path, os.path.join(folder, 'pages'), options.dpi,
-                             options.pages, progress)
+    pages = tools.pdf_to_jpg(
+        path, os.path.join(folder, 'pages'), options.dpi, options.pages, progress
+    )
     if len(pages) == 1:
         return pages[0]
     output = os.path.join(folder, 'pages.zip')

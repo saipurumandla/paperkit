@@ -57,9 +57,14 @@ class HTTPSHandler(urllib.request.HTTPSHandler):
 
 # no build_opener here, it adds file, ftp and proxy
 opener = urllib.request.OpenerDirector()
-for handler in (HTTPHandler, HTTPSHandler, urllib.request.HTTPRedirectHandler,
-                urllib.request.HTTPErrorProcessor, urllib.request.HTTPDefaultErrorHandler,
-                urllib.request.UnknownHandler):
+for handler in (
+    HTTPHandler,
+    HTTPSHandler,
+    urllib.request.HTTPRedirectHandler,
+    urllib.request.HTTPErrorProcessor,
+    urllib.request.HTTPDefaultErrorHandler,
+    urllib.request.UnknownHandler,
+):
     opener.add_handler(handler())
 opener.addheaders = [('User-Agent', 'paperkit')]
 
@@ -73,7 +78,7 @@ def fetch(url):
     with opener.open(url, timeout=TIMEOUT) as response:
         content = response.read(MAX_BYTES + 1)
         if len(content) > MAX_BYTES:
-            raise ValueError('{} is too big'.format(url))
+            raise ValueError(f'{url} is too big')
         return {
             'string': content,
             'mime_type': response.headers.get_content_type(),

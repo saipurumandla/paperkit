@@ -6,24 +6,31 @@ import sys
 import time
 
 import pytest
-from rq import Queue, Worker
-
 from helpers import make_pdf
-from paperkit import jobs, settings
+from rq import Queue, Worker
 from test_blank import make_pages
 from test_ocr import make_scan
-from test_straighten import make_crooked
 from test_office import make_odt
+from test_straighten import make_crooked
+
+from paperkit import jobs, settings
 
 
 @pytest.fixture
 def worker(client, queue):
     """The same process as on the server."""
     port = jobs.connection.connection_pool.connection_kwargs['port']
-    env = dict(os.environ, PAPERKIT_REDIS_URL=f'redis://127.0.0.1:{port}/0',
-               PAPERKIT_FOLDER=settings.FOLDER)
-    process = subprocess.Popen([sys.executable, '-m', 'paperkit.worker'], env=env,
-                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    env = dict(
+        os.environ,
+        PAPERKIT_REDIS_URL=f'redis://127.0.0.1:{port}/0',
+        PAPERKIT_FOLDER=settings.FOLDER,
+    )
+    process = subprocess.Popen(
+        [sys.executable, '-m', 'paperkit.worker'],
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
     yield process
     process.terminate()
     process.wait()
@@ -52,18 +59,21 @@ def send(client, url, path, **fields):
     return r.headers['Location'].split('/')[-1]
 
 
-@pytest.mark.parametrize('url,program,fields,start', [
-    ('/compress', 'gs', {'level': 'strong'}, b'%PDF-'),
-    ('/extract-images', 'pdfimages', {}, b'PK'),
-    ('/repair', 'python3', {}, b'%PDF-'),
-    ('/pdf-to-jpg', 'pdftoppm', {'dpi': '75', 'pages': ''}, b'PK'),
-    ('/pdf-to-word', 'python3', {}, b'PK'),
-    ('/pdf-to-jpg', 'pdftoppm', {'dpi': '75', 'pages': '2'}, b'\xff\xd8'),
-    ('/ocr', 'tesseract', {'language': 'eng'}, b'%PDF-'),
-    ('/straighten', 'pdftoppm', {}, b'%PDF-'),
-    ('/blank', 'pdftoppm', {}, b'%PDF-'),
-    ('/office', 'soffice', {}, b'%PDF-'),
-])
+@pytest.mark.parametrize(
+    'url,program,fields,start',
+    [
+        ('/compress', 'gs', {'level': 'strong'}, b'%PDF-'),
+        ('/extract-images', 'pdfimages', {}, b'PK'),
+        ('/repair', 'python3', {}, b'%PDF-'),
+        ('/pdf-to-jpg', 'pdftoppm', {'dpi': '75', 'pages': ''}, b'PK'),
+        ('/pdf-to-word', 'python3', {}, b'PK'),
+        ('/pdf-to-jpg', 'pdftoppm', {'dpi': '75', 'pages': '2'}, b'\xff\xd8'),
+        ('/ocr', 'tesseract', {'language': 'eng'}, b'%PDF-'),
+        ('/straighten', 'pdftoppm', {}, b'%PDF-'),
+        ('/blank', 'pdftoppm', {}, b'%PDF-'),
+        ('/office', 'soffice', {}, b'%PDF-'),
+    ],
+)
 def test_every_slow_tool(client, worker, tmpdir, url, program, fields, start):
     if not shutil.which(program):
         pytest.skip(f'{program} is not installed')
@@ -84,8 +94,7 @@ def test_every_slow_tool(client, worker, tmpdir, url, program, fields, start):
 
 
 def test_web_page_job_refuses_local_address(client, worker):
-    r = client.post('/web-page', data={'url': 'http://127.0.0.1:1/'},
-                    follow_redirects=False)
+    r = client.post('/web-page', data={'url': 'http://127.0.0.1:1/'}, follow_redirects=False)
     job = wait_for(r.headers['Location'].split('/')[-1], ['done', 'failed'])
     assert job['state'] == 'failed'
     assert job['error'] != jobs.BROKEN
@@ -104,6 +113,7 @@ def test_job_takes_too_long(queue, tmpdir, monkeypatch):
 def test_killed_child_and_next_job(queue, tmpdir, monkeypatch):
     def killed(*args):
         os.kill(os.getpid(), signal.SIGKILL)
+
     monkeypatch.setitem(jobs.SLOW_TOOLS, 'compress', killed)
     monkeypatch.setitem(jobs.SLOW_TOOLS, 'ocr', lambda *args: 'a.pdf')
     first = jobs.start('compress', {}, str(tmpdir), {})
@@ -116,9 +126,11 @@ def test_killed_child_and_next_job(queue, tmpdir, monkeypatch):
 
 def test_jobs_run_in_order(queue, tmpdir, monkeypatch):
     log = tmpdir.join('log')
-    monkeypatch.setitem(jobs.SLOW_TOOLS, 'compress',
-                        lambda files, folder, options, progress:
-                        log.write(options['name'], mode='a') or 'a.pdf')
+    monkeypatch.setitem(
+        jobs.SLOW_TOOLS,
+        'compress',
+        lambda files, folder, options, progress: log.write(options['name'], mode='a') or 'a.pdf',
+    )
     for name in 'abc':
         jobs.start('compress', {}, str(tmpdir), {'name': name})
     work()

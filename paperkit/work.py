@@ -44,8 +44,10 @@ KINDS = {
 
 def by_name(upload):
     # so 2.pdf comes before 10.pdf
-    return [int(part) if part.isdigit() else part
-            for part in re.split(r'(\d+)', upload.filename.lower())]
+    return [
+        int(part) if part.isdigit() else part
+        for part in re.split(r'(\d+)', upload.filename.lower())
+    ]
 
 
 def save_uploads(uploads, folder, tool):
@@ -53,8 +55,9 @@ def save_uploads(uploads, folder, tool):
     files = {}
     uploads = [u for u in uploads if u.filename]
     if len(uploads) < tool.least:
-        raise ValueError(f'choose at least {tool.least} files' if tool.least > 1
-                         else 'choose a file first')
+        raise ValueError(
+            f'choose at least {tool.least} files' if tool.least > 1 else 'choose a file first'
+        )
     if len(uploads) > 1 and not tool.many:
         raise ValueError('choose only one file')
     if tool.ordered and len(uploads) > tool.least:

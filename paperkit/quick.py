@@ -51,22 +51,27 @@ def images_to_pdf(files, folder, options):
 
 def watermark(files, folder, options):
     output = os.path.join(folder, 'watermark.pdf')
-    tools.watermark(list(files)[0], output, options.text, options.place,
-                    options.opacity)
+    tools.watermark(list(files)[0], output, options.text, options.place, options.opacity)
     return output
 
 
 def page_numbers(files, folder, options):
     output = os.path.join(folder, 'numbered.pdf')
-    tools.add_page_numbers(list(files)[0], output, options.place, options.style,
-                           options.first, options.from_page)
+    tools.add_page_numbers(
+        list(files)[0], output, options.place, options.style, options.first, options.from_page
+    )
     return output
 
 
 def bates(files, folder, options):
     numbered = tools.add_bates_numbers(
-        list(files), os.path.join(folder, 'numbered'), options.prefix,
-        options.first, options.digits, options.place)
+        list(files),
+        os.path.join(folder, 'numbered'),
+        options.prefix,
+        options.first,
+        options.digits,
+        options.place,
+    )
     output = os.path.join(folder, 'bates.zip')
     zip_with_names(numbered, output, files.values())
     return output
@@ -110,8 +115,15 @@ def fill(files, folder, options):
 
 def sign(files, folder, options):
     output = os.path.join(folder, 'signed.pdf')
-    tools.sign(list(files)[0], output, options.key, options.password.get_secret_value(),
-               options.reason, options.picture, options.place)
+    tools.sign(
+        list(files)[0],
+        output,
+        options.key,
+        options.password.get_secret_value(),
+        options.reason,
+        options.picture,
+        options.place,
+    )
     return output
 
 

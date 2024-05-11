@@ -22,8 +22,9 @@ def too_fast(scope, seconds):
     headers = {'Retry-After': str(seconds)}
     if scope['path'].startswith('/api/'):
         return error(429, f'too many requests, wait {seconds} seconds', headers)
-    return problem('Too many files at once', f'Wait {seconds} seconds and send it again.',
-                   429, headers)
+    return problem(
+        'Too many files at once', f'Wait {seconds} seconds and send it again.', 429, headers
+    )
 
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -57,8 +58,9 @@ def redis_down(request, e):
 @app.exception_handler(HTTPException)
 def http_error(request, e):
     if e.status_code == 404:
-        return problem('Nothing here', 'Maybe the file is already deleted. You can make it again.',
-                       404)
+        return problem(
+            'Nothing here', 'Maybe the file is already deleted. You can make it again.', 404
+        )
     return problem('This did not work', str(e.detail), e.status_code)
 
 

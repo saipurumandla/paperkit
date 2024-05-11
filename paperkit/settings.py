@@ -7,9 +7,9 @@ def number(name, default, least=1):
     try:
         value = int(value)
     except ValueError:
-        raise SystemExit('{} must be a number, not "{}"'.format(name, value))
+        raise SystemExit(f'{name} must be a number, not "{value}"')
     if value < least:
-        raise SystemExit('{} must be {} or more'.format(name, least))
+        raise SystemExit(f'{name} must be {least} or more')
     return value
 
 

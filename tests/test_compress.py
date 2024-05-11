@@ -2,9 +2,9 @@ import os
 import shutil
 
 import pytest
+from helpers import make_pdf, widths
 from PIL import Image
 
-from helpers import make_pdf, widths
 from paperkit import tools
 
 needs_gs = pytest.mark.skipif(not shutil.which('gs'), reason='ghostscript is not installed')
@@ -40,8 +40,9 @@ def test_stronger_level_is_smaller(tmpdir, scan):
 @needs_gs
 def test_progress_counts_pages(tmpdir, scan):
     calls = []
-    tools.compress(scan, str(tmpdir.join('out.pdf')),
-                   progress=lambda done, total: calls.append((done, total)))
+    tools.compress(
+        scan, str(tmpdir.join('out.pdf')), progress=lambda done, total: calls.append((done, total))
+    )
     assert calls
     assert all(0 <= done <= total == 2 for done, total in calls)
 

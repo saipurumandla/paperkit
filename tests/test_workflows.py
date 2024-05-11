@@ -3,14 +3,14 @@ import zipfile
 from io import BytesIO
 
 import pytest
-from pypdf import PdfReader
-
 from helpers import make_pdf, widths
+from pypdf import PdfReader
+from test_images import make_image
+from test_jobs import work
+
 from paperkit import jobs
 from paperkit.slow import SLOW_TOOLS
 from paperkit.workflows.model import read_workflow
-from test_images import make_image
-from test_jobs import work
 
 
 def text(*steps):
@@ -38,8 +38,13 @@ def four(tmpdir):
 
 
 def test_output_goes_into_next_tool(client, queue, four):
-    job = run(client, text(('remove', {'pages': '1'}), ('reorder', {'order': '3,1,2'}),
-                           ('rotate', {'pages': '1'})), four)
+    job = run(
+        client,
+        text(
+            ('remove', {'pages': '1'}), ('reorder', {'order': '3,1,2'}), ('rotate', {'pages': '1'})
+        ),
+        four,
+    )
     result = BytesIO(client.get(job['file']).content)
     assert (job['state'], job['progress']) == ('done', '3/3')
     assert widths(result) == [104, 102, 103]
@@ -47,10 +52,14 @@ def test_output_goes_into_next_tool(client, queue, four):
 
 
 def test_every_step_has_a_result(client, queue, four):
-    job = run(client, text(('remove', {'pages': '1'}), ('remove', {'pages': '1'}), ('split', {})),
-              four)
+    job = run(
+        client, text(('remove', {'pages': '1'}), ('remove', {'pages': '1'}), ('split', {})), four
+    )
     assert [(step['title'], step['state'], step['pages']) for step in job['steps']] == [
-        ('Remove pages', 'done', 3), ('Remove pages', 'done', 2), ('Split', 'done', 0)]
+        ('Remove pages', 'done', 3),
+        ('Remove pages', 'done', 2),
+        ('Split', 'done', 0),
+    ]
     assert widths(BytesIO(client.get(job['steps'][0]['file']).content)) == [102, 103, 104]
     page = client.get(f'/job/{job["id"]}').text
     assert f'<a href="/job/{job["id"]}/step/1">3 pages</a>' in page
@@ -61,8 +70,9 @@ def test_every_step_has_a_result(client, queue, four):
 
 
 def test_stops_at_first_failed_step(client, queue, four):
-    job = run(client, text(('remove', {'pages': '1'}), ('remove', {'pages': '4'}), ('rotate', {})),
-              four)
+    job = run(
+        client, text(('remove', {'pages': '1'}), ('remove', {'pages': '4'}), ('rotate', {})), four
+    )
     assert job['error'] == 'step 2, Remove pages: no page 4, the file has 3'
     assert [step['state'] for step in job['steps']] == ['done', 'failed', 'waiting']
     assert (job['state'], 'file' in job) == ('failed', False)
@@ -84,7 +94,10 @@ def test_many_files(client, queue, tmpdir, four):
     job = run(client, text(('remove', {'pages': '1'}), ('remove', {'pages': '2'})), four, two, four)
     assert (job['state'], job['progress']) == ('done', '3/3')
     assert [(file['title'], file['state']) for file in job['files']] == [
-        ('bill1.pdf', 'done'), ('bill2.pdf', 'failed'), ('bill3.pdf', 'done')]
+        ('bill1.pdf', 'done'),
+        ('bill2.pdf', 'failed'),
+        ('bill3.pdf', 'done'),
+    ]
     z = zipfile.ZipFile(BytesIO(client.get(job['file']).content))
     assert z.namelist() == ['bill1.pdf', 'bill3.pdf']
     assert widths(BytesIO(z.read('bill1.pdf'))) == [102, 104]
@@ -130,20 +143,25 @@ def test_begin_with_images(client, queue, tmpdir):
     assert job['state'] == 'done'
 
 
-@pytest.mark.parametrize('steps,message', [
-    ([('split', {}), ('rotate', {})], 'Split makes no pdf, so it can only be the last step'),
-    ([('rotate', {}), ('merge', {})], 'Merge can only be the first step'),
-    ([('rotate', {}), ('office', {})], 'Office to pdf can only be the first step'),
-    ([('rotate', {}), ('shell', {})], 'step 2: there is no tool with the name "shell"'),
-    ([('../../etc', {})], 'step 1: there is no tool with the name "../../etc"'),
-    ([('workflow', {})], 'step 1: there is no tool with the name "workflow"'),
-    ([('rotate', {'angle': 45})], 'step 1: angle must be 90, 180 or 270'),
-    ([('rotate', {'output': '/etc/passwd'})], 'step 1: output is not an option of this tool'),
-    ([('password', {'password': 'blue7'})],
-     'step 1: Add a password needs a password or a key and does not work in a workflow'),
-    ([('sign', {})], 'step 1: Sign needs a password or a key and does not work in a workflow'),
-    ([('rotate', {})] * 13, 'a workflow can have 12 steps'),
-])
+@pytest.mark.parametrize(
+    'steps,message',
+    [
+        ([('split', {}), ('rotate', {})], 'Split makes no pdf, so it can only be the last step'),
+        ([('rotate', {}), ('merge', {})], 'Merge can only be the first step'),
+        ([('rotate', {}), ('office', {})], 'Office to pdf can only be the first step'),
+        ([('rotate', {}), ('shell', {})], 'step 2: there is no tool with the name "shell"'),
+        ([('../../etc', {})], 'step 1: there is no tool with the name "../../etc"'),
+        ([('workflow', {})], 'step 1: there is no tool with the name "workflow"'),
+        ([('rotate', {'angle': 45})], 'step 1: angle must be 90, 180 or 270'),
+        ([('rotate', {'output': '/etc/passwd'})], 'step 1: output is not an option of this tool'),
+        (
+            [('password', {'password': 'blue7'})],
+            'step 1: Add a password needs a password or a key and does not work in a workflow',
+        ),
+        ([('sign', {})], 'step 1: Sign needs a password or a key and does not work in a workflow'),
+        ([('rotate', {})] * 13, 'a workflow can have 12 steps'),
+    ],
+)
 def test_wrong_workflow(steps, message):
     with pytest.raises(ValueError) as e:
         read_workflow(text(*steps))
@@ -155,9 +173,19 @@ def test_workflow_file_from_the_page():
     assert read_workflow(body).steps[0].find_tool().name == 'images_to_pdf'
 
 
-@pytest.mark.parametrize('body', ['', 'x', '[]', '{}', '{"steps": []}', '{"steps": ["rotate"]}',
-                                  '{"steps": [{"tool": "rotate", "run": "ls"}]}',
-                                  '{"steps": [{"tool": "rotate"}], "folder": "/"}'])
+@pytest.mark.parametrize(
+    'body',
+    [
+        '',
+        'x',
+        '[]',
+        '{}',
+        '{"steps": []}',
+        '{"steps": ["rotate"]}',
+        '{"steps": [{"tool": "rotate", "run": "ls"}]}',
+        '{"steps": [{"tool": "rotate"}], "folder": "/"}',
+    ],
+)
 def test_not_a_workflow(client, four, body):
     r = send(client, body, four)
     assert r.status_code == 400
