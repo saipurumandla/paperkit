@@ -113,7 +113,7 @@ Needs Python 3.11 and some system packages. On Debian or Ubuntu:
         libreoffice-writer libreoffice-calc libreoffice-impress \
         tesseract-ocr tesseract-ocr-deu qpdf unpaper
     python3 -m venv env
-    env/bin/pip install -r requirements.txt
+    env/bin/pip install .
 
 Ocr needs one `tesseract-ocr-...` package for every language, english is always there.
 Restart the web app after you add one.
@@ -220,7 +220,8 @@ PyMuPDF and Ghostscript are under the AGPL, think of it if you build something o
 
 ## Command line
 
-    pip3 install --user .
+After the install above there is also a command:
+
     paperkit merge january.pdf february.pdf -o bills.pdf
     paperkit split bills.pdf -d pages -n 2
     paperkit rotate scan.pdf 180 -p 1,4-6 -o fixed.pdf
@@ -230,5 +231,6 @@ The input file is never changed.
 
 ## Tests
 
-    pip3 install -r requirements.txt -r requirements-dev.txt
-    python3 -m pytest tests
+    env/bin/pip install -e .[dev]
+    env/bin/python -m pytest
+    env/bin/ruff check . && env/bin/ruff format --check .

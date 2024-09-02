@@ -1,0 +1,70 @@
+[build-system]
+requires = ["setuptools>=74"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "paperkit"
+version = "6.0.0"
+description = "Small tools for pdf files"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "aiofiles==23.2.1",
+    "asn1crypto==1.5.1",
+    "cryptography==41.0.3",
+    "fastapi==0.103.1",
+    "gunicorn==21.2.0",
+    "Jinja2==3.1.2",
+    "numpy==1.25.2",
+    "ocrmypdf==14.4.0",
+    "opencv-python-headless==4.8.0.76",
+    "openpyxl==3.1.2",
+    "pdf2docx==0.5.8",
+    "pdfplumber==0.10.3",
+    "pikepdf==8.4.0",
+    "Pillow==10.0.0",
+    "pydantic==2.3.0",
+    "pyHanko==0.20.0",
+    # 1.23 puts text of cropped pages at the wrong place
+    "PyMuPDF==1.22.5",
+    "pypdf==3.15.4",
+    "python-multipart==0.0.6",
+    "redis==5.0.0",
+    "reportlab==4.0.4",
+    "rq==1.15.1",
+    "uvicorn==0.23.2",
+    "weasyprint==62.3",
+]
+
+[project.optional-dependencies]
+dev = [
+    "httpx==0.24.1",
+    "pytest==7.4.2",
+    "ruff==0.4.4",
+]
+
+[project.scripts]
+paperkit = "paperkit.__main__:main"
+
+[tool.setuptools.packages.find]
+include = ["paperkit*"]
+
+[tool.setuptools.package-data]
+paperkit = ["templates/*.html", "static/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP"]
+ignore = ["UP038"]
+
+[tool.ruff.lint.per-file-ignores]
+"paperkit/tools/__init__.py" = ["F401"]
+
+[tool.ruff.format]
+quote-style = "single"

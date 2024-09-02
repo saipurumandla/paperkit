@@ -1,5 +1,6 @@
 *
 !deploy
 !paperkit
-!requirements.txt
+!pyproject.toml
+!README.md
 **/__pycache__
