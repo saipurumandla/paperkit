@@ -82,6 +82,18 @@ def test_stops_at_first_failed_step(client, queue, four):
     assert page.count('not done') == 1 and 'take their files' in page
 
 
+def test_step_with_nothing_to_do(client, queue, four):
+    job = run(client, text(('ocr', {}), ('remove', {'pages': '1'}), ('blank', {})), four)
+    assert [(step['state'], step['pages']) for step in job['steps']] == [
+        ('done', 4),
+        ('done', 3),
+        ('done', 3),
+    ]
+    assert client.get(f'/job/{job["id"]}').text.count('<span>nothing to do</span>') == 2
+    assert job['state'] == 'done'
+    assert widths(BytesIO(client.get(job['file']).content)) == [102, 103, 104]
+
+
 def test_broken_step(client, queue, four, monkeypatch):
     monkeypatch.setitem(SLOW_TOOLS, 'compress', lambda *args: 1 / 0)
     job = run(client, text(('rotate', {}), ('compress', {}), ('rotate', {})), four)

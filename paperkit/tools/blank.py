@@ -3,7 +3,7 @@ import os
 import cv2
 import numpy as np
 
-from paperkit.tools.common import Progress, check_output, open_pdf
+from paperkit.tools.common import NothingToDo, Progress, check_output, open_pdf
 from paperkit.tools.look import page_image
 from paperkit.tools.remove import remove
 
@@ -38,7 +38,7 @@ def drop_blank_pages(name: str, output: str, progress: Progress | None = None) -
         if progress:
             progress(number, total)
     if not blank:
-        raise ValueError('no blank page found in this file')
+        raise NothingToDo('no blank page found in this file')
     if len(blank) == total:
         raise ValueError('every page in this file is blank')
     remove(name, output, ','.join(str(number) for number in blank))

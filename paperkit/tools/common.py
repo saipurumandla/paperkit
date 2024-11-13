@@ -32,6 +32,10 @@ def parse_pages(text: str, total: int) -> set[int]:
     return pages
 
 
+class NothingToDo(ValueError):
+    """The file is fine, there is only no work for this tool."""
+
+
 def damaged(name: str) -> ValueError:
     return ValueError(f'cant read {os.path.basename(name)}, the file is damaged')
 

@@ -6,7 +6,7 @@ import sys
 from collections import OrderedDict
 from functools import lru_cache
 
-from paperkit.tools.common import Progress, check_output, open_pdf, run_program
+from paperkit.tools.common import NothingToDo, Progress, check_output, open_pdf, run_program
 
 LANGUAGES = {
     'ara': 'Arabic',
@@ -105,4 +105,4 @@ def ocr(name: str, output: str, language: str = 'eng', progress: Progress | None
     os.remove(text_file)
     if skipped == pages:
         os.remove(output)
-        raise ValueError('found no scanned page without text in this file')
+        raise NothingToDo('found no scanned page without text in this file')

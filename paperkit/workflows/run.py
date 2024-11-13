@@ -1,4 +1,5 @@
 import os
+import shutil
 import time
 from collections.abc import Callable
 from typing import Any
@@ -7,7 +8,7 @@ from paperkit.files import user_message, zip_with_names
 from paperkit.quick import QUICK_TOOLS
 from paperkit.slow import SLOW_TOOLS
 from paperkit.tools import open_pdf
-from paperkit.tools.common import Progress
+from paperkit.tools.common import NothingToDo, Progress
 from paperkit.workflows.model import Step, Workflow
 
 # path -> name for the user
@@ -21,6 +22,8 @@ def run_step(step: Step, files: Files, folder: str, progress: Progress) -> str:
         if name in QUICK_TOOLS:
             return QUICK_TOOLS[name](files, folder, options)
         return SLOW_TOOLS[name](files, folder, options, progress)
+    except NothingToDo:
+        raise
     except ValueError as e:
         raise ValueError(user_message(e, files))
 
@@ -58,8 +61,14 @@ def run_workflow(
         place = os.path.join(folder, f'step-{number}')
         os.mkdir(place)
         try:
-            files = {run_step(step, files, place, progress): upload}
-            report.update(describe(list(files)[0]), seconds=round(time.monotonic() - start, 1))
+            try:
+                output = run_step(step, files, place, progress)
+            except NothingToDo:
+                # a scan that is straight already must not stop the other steps
+                output = shutil.copy(list(files)[0], os.path.join(place, 'document.pdf'))
+                report['chosen'] = 'nothing to do'
+            files = {output: upload}
+            report.update(describe(output), seconds=round(time.monotonic() - start, 1))
         except Exception as e:
             report['state'] = 'failed'
             show(reports)

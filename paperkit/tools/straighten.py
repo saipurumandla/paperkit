@@ -5,7 +5,7 @@ import cv2
 import numpy as np
 import pikepdf
 
-from paperkit.tools.common import Progress, check_output, damaged, open_pdf
+from paperkit.tools.common import NothingToDo, Progress, check_output, damaged, open_pdf
 from paperkit.tools.look import page_image
 from paperkit.tools.stamp import put_around, visible_area
 
@@ -77,7 +77,7 @@ def straighten(name: str, output: str, progress: Progress | None = None) -> None
             if progress:
                 progress(number, total)
         if not changed:
-            raise ValueError('no crooked page found in this file')
+            raise NothingToDo('no crooked page found in this file')
         pdf.save(output, fix_metadata_version=False)
     except (pikepdf.PdfError, TypeError, AttributeError, KeyError):
         raise damaged(name)
