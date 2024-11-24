@@ -83,7 +83,7 @@ def test_stops_at_first_failed_step(client, queue, four):
 
 
 def test_step_with_nothing_to_do(client, queue, four):
-    job = run(client, text(('ocr', {}), ('remove', {'pages': '1'}), ('blank', {})), four)
+    job = run(client, text(('ocr', {}), ('remove', {'pages': '1'}), ('compress', {})), four)
     assert [(step['state'], step['pages']) for step in job['steps']] == [
         ('done', 4),
         ('done', 3),

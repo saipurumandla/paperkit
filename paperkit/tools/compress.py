@@ -1,6 +1,13 @@
 import os
 
-from paperkit.tools.common import Progress, check_output, damaged, open_pdf, run_program
+from paperkit.tools.common import (
+    NothingToDo,
+    Progress,
+    check_output,
+    damaged,
+    open_pdf,
+    run_program,
+)
 
 LEVELS = {'light': '/printer', 'normal': '/ebook', 'strong': '/screen'}
 
@@ -38,4 +45,4 @@ def compress(
     if len(open_pdf(output).pages) != pages:
         raise damaged(name)
     if os.path.getsize(output) >= os.path.getsize(name):
-        raise ValueError(f'{os.path.basename(name)} does not get smaller with this')
+        raise NothingToDo(f'{os.path.basename(name)} does not get smaller with this')
