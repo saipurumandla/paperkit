@@ -1,7 +1,7 @@
 # paperkit
 
 Pdf tools for home, on your own server. A web page for everybody in the house, a json api
-for scripts and a command line for the simple things. No accounts, no cloud, files are
+for scripts and a command line for the simple things. Tools can be put together to a workflow. No accounts, no cloud, files are
 deleted after an hour or two.
 
     git clone <this repo> && cd paperkit
@@ -26,6 +26,9 @@ Then open http://localhost:8000.
 | Office to pdf | doc, docx, odt, xls, xlsx, ods, ppt, pptx, odp |
 | Pdf to jpg | all pages or only some, in 75, 150 or 300 dpi |
 | Extract images | all images of a pdf, as zip |
+| Pdf to word | a .docx with text, tables and pictures, lines can break at other places |
+| Pdf to excel | finds the tables and shows them before the download, every table is a sheet |
+| Compare | two versions of a file, every word that changed or how the pages look |
 | Compress | three levels, for scans |
 | Fill a form | types into the fields of a pdf form, they stay open |
 | Watermark | a gray text on every page, you choose place and opacity |
@@ -40,6 +43,37 @@ Then open http://localhost:8000.
 | Web page to pdf | public pages only, no javascript |
 
 Page numbers start with 1.
+
+## Workflows
+
+A workflow is a list of tools, every tool gets the file of the one before. For example for
+the bills of a month: straighten, ocr, drop blank pages, compress. If a step fails it stops
+there and says which one it was, the files of the steps before can still be downloaded. A
+tool that finds nothing to do gives the file on as it is.
+
+With many files every file goes alone through the steps, and you get one zip. A bad file does
+not stop the others.
+
+Workflows are saved in your browser, not on the server. Share one as a link or as a file. It
+has only the names of the tools and the options, but also the text you typed, so look at it
+before you send it. Who opens a link sees the steps first and nothing runs alone. Tools with a
+password or a key (add and remove a password, sign) can not be in a workflow.
+
+A workflow file looks like this:
+
+    {"name": "Bills", "steps": [
+        {"tool": "ocr", "options": {"language": "deu"}},
+        {"tool": "compress"}]}
+
+## Tables and compare
+
+Pdf to excel looks for tables with lines. For a table without lines choose it on the page, then
+the columns are a guess from the space between the words. Numbers become real numbers only when
+it is clear what they are: 1.234 can be a thousand or a bit more than one, so it stays text.
+
+Compare with "every word" does not care about line breaks, fonts or where the text is on the
+page. "How the pages look" draws both files and marks the places that are different, page 1 with
+page 1 and so on. Both do not know if a change is important.
 
 ## What stays on the device
 
@@ -123,8 +157,8 @@ Try it on your own computer:
     env/bin/uvicorn --reload --no-proxy-headers paperkit.app:app
     env/bin/python -m paperkit.worker
 
-The worker does the slow tools (compress, ocr, office, pdf to jpg, extract images, repair,
-straighten, drop blank pages, web page). It gets its work over Redis and must see the same
+The worker does the workflows and the slow tools (compress, ocr, office, pdf to jpg, pdf to
+word, pdf to excel, compare, extract images, repair, straighten, drop blank pages, web page). It gets its work over Redis and must see the same
 folder as the web app. Run it as its own user that can not read your other files, because
 documents from other people are opened there.
 
@@ -178,7 +212,15 @@ Slow tools answer with 202 and a job:
     curl -OJ http://localhost:8000/api/jobs/0f6c.../file
 
 The state is queued, running, done, failed or canceled. `DELETE /api/jobs/<id>` cancels
-a job. Errors are json with an `error` text, status 400 means something is wrong with the
+a job.
+
+A workflow is a slow job too, with the same json as the file from the page:
+
+    curl -F files=@scan.pdf -F 'workflow=<bills.json' http://localhost:8000/api/workflows
+
+The answer of the job has the state of every step, and an address for the file it made.
+
+Errors are json with an `error` text, status 400 means something is wrong with the
 file or an option, 429 means too many requests, `Retry-After` has the seconds to wait.
 
 | Name | Options and defaults | Slow |
@@ -198,6 +240,9 @@ file or an option, 429 means too many requests, `Retry-After` has the seconds to
 | web-page | url | yes |
 | pdf-to-jpg | dpi=150, pages | yes |
 | extract-images |  | yes |
+| pdf-to-word | pages | yes |
+| tables | pages, borders=lines | yes |
+| compare | look_at=text | yes |
 | fill | values |  |
 | watermark | text, place=across, opacity=30 |  |
 | page-numbers | place=bottom, style=number, first=1, from_page=1 |  |
@@ -214,7 +259,7 @@ and height in mm. For redact `find=email,phone,iban,card` covers all of them wit
 looks for `text`. The values of fill are json, like `{"name": "Anna", "agree": true}`, for radio buttons
 the name of the choice. Sign takes two
 more files, `-F key=@me.p12` and `-F picture=@signature.png`, the place of the picture is written like a box. Merge, bates and images-to-pdf take many files, web-page takes
-none.
+none. Compare takes two, the old one first.
 
 PyMuPDF and Ghostscript are under the AGPL, think of it if you build something on top.
 
