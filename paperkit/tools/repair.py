@@ -19,7 +19,7 @@ def find_objects(data: bytes, kind: bytes) -> list[str]:
     found = []
     for match in OBJECT.finditer(data):
         text = data[match.end() : match.end() + MAX_OBJECT]
-        text = re.split(rb'endobj|stream|\d obj\b', text, 1)[0]
+        text = re.split(rb'endobj|stream|\d obj\b', text, maxsplit=1)[0]
         if pattern.search(text):
             found.append(f'{int(match.group(1))} {int(match.group(2))}')
     return list(OrderedDict.fromkeys(found))

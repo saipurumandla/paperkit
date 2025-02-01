@@ -4,6 +4,7 @@ import subprocess
 import tempfile
 import time
 
+import fake_model
 import pytest
 import redis
 from fastapi.testclient import TestClient
@@ -52,3 +53,18 @@ def redis_server():
 def queue(redis_server, monkeypatch):
     redis_server.flushall()
     monkeypatch.setattr(jobs, 'connection', redis_server)
+
+
+@pytest.fixture(autouse=True)
+def no_real_model(monkeypatch):
+    # a real ollama on this computer must not take part in the tests
+    monkeypatch.setattr(settings, 'OLLAMA_URL', 'http://127.0.0.1:9')
+
+
+@pytest.fixture
+def model(no_real_model, monkeypatch):
+    server = fake_model.start([settings.MODEL])
+    monkeypatch.setattr(settings, 'OLLAMA_URL', f'http://127.0.0.1:{server.server_port}')
+    yield server
+    server.shutdown()
+    server.server_close()

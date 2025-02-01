@@ -22,4 +22,8 @@ JOB_SECONDS = number('PAPERKIT_JOB_SECONDS', 900)
 PER_MINUTE = number('PAPERKIT_PER_MINUTE', 60, least=0)
 PROXIES = number('PAPERKIT_PROXIES', 0, least=0)
 FOLDER = os.environ.get('PAPERKIT_FOLDER') or tempfile.gettempdir()
+MODEL_SECONDS = number('PAPERKIT_MODEL_SECONDS', 300)
+CONTEXT = number('PAPERKIT_CONTEXT', 8192, least=2048)
 REDIS_URL = os.environ.get('PAPERKIT_REDIS_URL') or 'redis://localhost:6379/0'
+OLLAMA_URL = os.environ.get('PAPERKIT_OLLAMA_URL') or 'http://localhost:11434'
+MODEL = os.environ.get('PAPERKIT_MODEL') or 'qwen2.5:7b'

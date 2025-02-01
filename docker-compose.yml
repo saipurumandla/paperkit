@@ -1,5 +1,3 @@
-version: "3.7"
-
 x-paperkit: &paperkit
   build: .
   image: paperkit
@@ -14,6 +12,8 @@ x-paperkit: &paperkit
     - files:/files
   environment:
     PAPERKIT_REDIS_URL: redis://redis:6379/0
+    PAPERKIT_OLLAMA_URL: ${PAPERKIT_OLLAMA_URL:-http://ollama:11434}
+    PAPERKIT_MODEL: ${PAPERKIT_MODEL:-qwen2.5:7b}
     PAPERKIT_MAX_MB: ${PAPERKIT_MAX_MB:-100}
     PAPERKIT_KEEP_HOURS: ${PAPERKIT_KEEP_HOURS:-1}
     PAPERKIT_PER_MINUTE: ${PAPERKIT_PER_MINUTE:-60}
@@ -35,5 +35,16 @@ services:
     # jobs live only some hours, nothing to save on disk
     command: redis-server --save ""
 
+  # optional, only for the tools that read a document with a local model:
+  # docker compose --profile ask up -d
+  # docker compose exec ollama ollama pull qwen2.5:7b
+  ollama:
+    image: ollama/ollama:0.5.7
+    profiles: [ask]
+    restart: unless-stopped
+    volumes:
+      - models:/root/.ollama
+
 volumes:
   files:
+  models:

@@ -1,4 +1,7 @@
+import os
+
 import fitz
+import pikepdf
 from pdf2docx import Converter
 
 from paperkit.tools.common import Progress, check_output, damaged, open_pdf, parse_pages
@@ -7,6 +10,19 @@ from paperkit.tools.common import Progress, check_output, damaged, open_pdf, par
 def has_text(name: str) -> bool:
     with fitz.open(name) as doc:
         return any(page.get_text().strip() for page in doc)
+
+
+def name_fonts(name: str, output: str) -> None:
+    """Fonts written directly into a page have no number, and pdf2docx breaks on them."""
+    with pikepdf.open(name) as pdf:
+        for thing in pdf.objects:
+            if not isinstance(thing, pikepdf.Dictionary | pikepdf.Stream):
+                continue
+            fonts = thing.get('/Resources', {}).get('/Font', {})
+            for key in list(fonts.keys()):
+                if not fonts[key].is_indirect:
+                    fonts[key] = pdf.make_indirect(fonts[key])
+        pdf.save(output)
 
 
 def pdf_to_word(
@@ -18,7 +34,9 @@ def pdf_to_word(
     try:
         if not has_text(name):
             raise ValueError('there is no text in this file, use ocr first')
-        converter = Converter(name)
+        copy = output + '.pdf'
+        name_fonts(name, copy)
+        converter = Converter(copy)
         # a page that fails must not be left out in silence
         settings = {
             **converter.default_settings,
@@ -33,6 +51,7 @@ def pdf_to_word(
                 progress(done, len(wanted))
         converter.make_docx(output, **settings)
         converter.close()
+        os.remove(copy)
     except ValueError:
         raise
     except Exception:

@@ -10,6 +10,7 @@ from starlette.exceptions import HTTPException as AnyHTTPException
 
 from paperkit import jobs, settings
 from paperkit.answers import read_form, send_file
+from paperkit.ask.client import NoModel, check_model
 from paperkit.catalog import TOOLS
 from paperkit.middleware import TooBig
 from paperkit.options import defaults
@@ -54,6 +55,12 @@ class JobInfo(BaseModel):
     file: str | None = None
     steps: list[StepInfo] | None = None
     files: list[StepInfo] | None = None
+
+
+class ModelInfo(BaseModel):
+    model: str
+    ready: bool
+    problem: str | None = None
 
 
 def error(status, text, headers=None):
@@ -131,6 +138,15 @@ def run_workflow(form=Depends(read_form)):
         return started(start_workflow(form))
     except ValueError as e:
         raise HTTPException(400, str(e))
+
+
+@api.get('/model', response_model=ModelInfo, response_model_exclude_none=True)
+def show_model():
+    try:
+        check_model()
+    except NoModel as e:
+        return ModelInfo(model=settings.MODEL, ready=False, problem=str(e))
+    return ModelInfo(model=settings.MODEL, ready=True)
 
 
 @api.get('/jobs/{job_id}', response_model=JobInfo, response_model_exclude_none=True)
