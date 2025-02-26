@@ -7,11 +7,8 @@ import fitz
 import numpy as np
 
 from paperkit.tools.common import Progress, damaged, open_pdf
+from paperkit.tools.draw import QUALITY, picture_of
 
-# big enough to read the page on the screen
-WIDTH = 1000
-MOST_HEIGHT = 3000
-QUALITY = 85
 # a letter that moved less than a pixel is only a bit more gray
 LEAST_DIFFERENCE = 60
 # changes nearer than this are one box
@@ -32,8 +29,7 @@ class PagePair(NamedTuple):
 def draw(page: fitz.Page | None) -> np.ndarray | None:
     if page is None:
         return None
-    zoom = min(WIDTH / page.rect.width, MOST_HEIGHT / page.rect.height)
-    picture = page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False)
+    picture = picture_of(page)
     pixels = np.frombuffer(picture.samples, np.uint8)
     return pixels.reshape(picture.height, picture.width, 3)[:, :, ::-1]
 

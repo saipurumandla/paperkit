@@ -54,6 +54,10 @@ def show_job(job_id: str):
         view = load_view(job['folder'])
         template = 'view_compare.html' if 'changes' in view else 'view_compare_pages.html'
         return page(template, job=job, tool=TOOLS['compare'], **view)
+    if size and job['tool'] == 'summary':
+        view = load_view(job['folder'])
+        numbers = sorted({point['page'] for point in view['points']})
+        return page('view_summary.html', job=job, tool=TOOLS['summary'], numbers=numbers, **view)
     return page(
         'job.html',
         job=job,

@@ -24,7 +24,9 @@ OPTIONS = {
     'watermark': {'text': 'copy'},
 }
 PDF_TOOLS = [
-    tool for tool in TOOLS.values() if tool.in_workflows and tool.kind == 'pdf' and tool.least == 1
+    tool
+    for tool in TOOLS.values()
+    if tool.in_workflows and tool.kind == 'pdf' and tool.least == 1 and not tool.model
 ]
 
 

@@ -5,6 +5,7 @@ from paperkit.tools.compare import compare_text, write_changes
 from paperkit.tools.compare_pages import compare_pages, save_pairs
 from paperkit.tools.compress import compress
 from paperkit.tools.crop import crop
+from paperkit.tools.draw import draw_pages
 from paperkit.tools.extract import extract_images
 from paperkit.tools.fill import fill_form
 from paperkit.tools.find import find_text

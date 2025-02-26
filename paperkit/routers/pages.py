@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse, RedirectResponse
 
 from paperkit import child, settings, tools
 from paperkit.answers import OPEN, read_form, send_file
+from paperkit.ask.client import NoModel, check_model
 from paperkit.catalog import TOOLS
 from paperkit.files import user_message
 from paperkit.pages import page
@@ -47,11 +48,19 @@ def find_text_to_redact(form=Depends(read_form)):
             return JSONResponse({'error': user_message(e, files)}, 400)
 
 
+def find_problem(tool):
+    try:
+        if tool.model:
+            check_model()
+    except NoModel as e:
+        return str(e)
+
+
 def add_tool(tool):
     template = f'{tool.name}.html'
 
     def show():
-        return page(template, tool=tool, form={})
+        return page(template, tool=tool, form={}, problem=find_problem(tool))
 
     def run(form=Depends(read_form)):
         try:

@@ -25,9 +25,12 @@
     {% if error %}
     <p class="error" role="alert">{{ error }}</p>
     {% endif %}
+    {% if problem %}
+    <p class="notice">{{ problem[0] | upper }}{{ problem[1:] }}.</p>
+    {% endif %}
     {% block options %}{% endblock %}
     <div class="go">
-      <button class="main" {% block many %}{% endblock %}>{% block button %}{% endblock %}</button>
+      <button class="main"{% if problem %} disabled{% endif %} {% block many %}{% endblock %}>{% block button %}{% endblock %}</button>
       {% block after %}<p class="hint">The download starts when the file is ready.</p>{% endblock %}
     </div>
   </div>

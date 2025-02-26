@@ -1,0 +1,12 @@
+{% macro tab(number) %}<a class="tab" href="#page-{{ number }}" aria-label="page {{ number }}">{{ number }}</a>{% endmacro %}
+
+{% macro pictures(job, numbers) %}
+<div class="sources" tabindex="0" aria-label="Pages of the document">
+  {% for number in numbers %}
+  <figure id="page-{{ number }}">
+    <figcaption><span class="tab">{{ number }}</span></figcaption>
+    <div><img src="/job/{{ job.id }}/picture/page-{{ number }}.jpg" alt="Page {{ number }}" loading="lazy"></div>
+  </figure>
+  {% endfor %}
+</div>
+{% endmacro %}

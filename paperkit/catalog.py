@@ -7,8 +7,9 @@ from paperkit import options
 # words are for the search, when people call it something else
 # gives is what comes out, only a pdf can go into the next tool
 # ordered means the files stay in the order of the form and there are exactly that many
-FIELDS = 'name title text icon options kind least many here extra words gives ordered'
-DEFAULTS = (options.Options, 'pdf', 1, False, False, (), '', 'pdf', False)
+# model means it needs ollama
+FIELDS = 'name title text icon options kind least many here extra words gives ordered model'
+DEFAULTS = (options.Options, 'pdf', 1, False, False, (), '', 'pdf', False, False)
 
 
 class Tool(namedtuple('Tool', FIELDS, defaults=DEFAULTS)):
@@ -82,6 +83,11 @@ GROUPS = [
         Tool('compare', 'Compare', 'what is new in a contract', 'columns',
              options.Compare, least=2, many=True, ordered=True,
              words='difference changes versions diff', gives='txt or pdf'),
+    ]),
+    ('Read for me', [
+        Tool('summary', 'Summary', 'the main points with page numbers', 'book-open',
+             options.Summary, model=True,
+             words='summarize short overview ai model tldr', gives='txt'),
     ]),
     ('Write on pages', [
         Tool('fill', 'Fill a form', 'type into the fields', 'edit',

@@ -6,6 +6,7 @@ import uuid
 from collections import namedtuple
 
 from paperkit import child, jobs, options, settings
+from paperkit.ask.client import check_model
 from paperkit.files import user_message
 from paperkit.quick import QUICK_TOOLS
 from paperkit.workflows.model import read_workflow
@@ -99,6 +100,8 @@ def run_quick_tool(tool, form):
 
 
 def start_slow_tool(tool, form):
+    if tool.model:
+        check_model()
     folder = new_folder()
     files = save_uploads(form.uploads, folder, tool)
     return jobs.start(tool.name, files, folder, read_options(form, tool))
@@ -106,6 +109,8 @@ def start_slow_tool(tool, form):
 
 def start_workflow(form):
     workflow = read_workflow(form.fields.get('workflow', ''))
+    if any(step.find_tool().model for step in workflow.steps):
+        check_model()
     folder = new_folder()
     first = workflow.steps[0].find_tool()
     if len(form.uploads) > MOST_FILES:

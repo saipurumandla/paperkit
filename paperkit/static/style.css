@@ -1717,6 +1717,88 @@ figcaption {
   display: block;
 }
 
+.notice {
+  margin: 0 0 24px;
+  padding: 12px 16px;
+  background: var(--pale);
+  border-left: 6px solid var(--tab);
+}
+
+/* the answer at the left, the pages it comes from at the right */
+.beside {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-gap: 24px;
+  padding: 0 0 0 28px;
+}
+
+.beside .sheet {
+  align-self: start;
+  margin: 24px 0;
+}
+
+.sources {
+  position: sticky;
+  top: 0;
+  height: calc(100vh - 56px);
+  padding: 18px 28px 28px 4px;
+  overflow-y: auto;
+}
+
+.sources figure + figure {
+  margin-top: 22px;
+}
+
+.sources figcaption {
+  margin: 0;
+  line-height: 1;
+}
+
+/* a small folder tab, always the number of a page */
+.tab {
+  display: inline-block;
+  min-width: 26px;
+  padding: 0 7px;
+  font-size: 14px;
+  font-weight: bold;
+  line-height: 20px;
+  text-align: center;
+  text-decoration: none;
+  color: var(--dark);
+  background: var(--tab);
+  border-radius: 4px 4px 0 0;
+}
+
+a.tab:hover {
+  text-decoration: underline;
+}
+
+.sources .tab {
+  padding: 3px 12px 1px;
+}
+
+.sources figure:target div {
+  outline: 3px solid var(--tab);
+}
+
+.about {
+  margin: 0 0 16px;
+  font-size: 18px;
+  font-weight: bold;
+  line-height: 1.4;
+}
+
+.points {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.points li {
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+}
+
 /* messages lie on the desk like a paper slip */
 main.table {
   max-width: none;
@@ -1863,6 +1945,22 @@ footer {
 
   .two canvas {
     width: 90px;
+  }
+
+  .beside {
+    grid-template-columns: 100%;
+    grid-gap: 0;
+    padding: 0 16px 16px;
+  }
+
+  .beside .sheet {
+    margin: 16px 0 6px;
+  }
+
+  .sources {
+    position: static;
+    height: auto;
+    padding: 12px 0 0;
   }
 
   .pages {

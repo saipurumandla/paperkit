@@ -79,6 +79,11 @@ class Tables(Options):
     borders: Literal['lines', 'gaps'] = 'lines'
 
 
+class Summary(Options):
+    length: Literal['short', 'long'] = 'short'
+    pages: Pages = ''
+
+
 class Compress(Options):
     level: Literal['light', 'normal', 'strong'] = Field('normal', title='How much')
 

@@ -1,7 +1,8 @@
 import os
 import re
 
-from paperkit import tools
+from paperkit import settings, tools
+from paperkit.ask.summary import summarize, write_summary
 from paperkit.files import make_zip
 from paperkit.views import save_view
 
@@ -73,6 +74,18 @@ def pdf_to_word(files, folder, options, progress):
     return output
 
 
+def summary(files, folder, options, progress):
+    path = list(files)[0]
+    result = summarize(path, options.length, options.pages)
+    numbers = [point.page for point in result.points]
+    tools.draw_pages(path, numbers, os.path.join(folder, 'pictures'))
+    points = [point.model_dump() for point in result.points]
+    save_view(folder, {'about': result.about, 'points': points, 'model': settings.MODEL})
+    output = os.path.join(folder, 'summary.txt')
+    write_summary(result, output)
+    return output
+
+
 def tables(files, folder, options, progress):
     found = tools.find_tables(list(files)[0], options.borders, options.pages, progress)
     save_view(folder, [table._asdict() for table in found])
@@ -108,6 +121,7 @@ SLOW_TOOLS = {
     'office': office,
     'pdf_to_jpg': pdf_to_jpg,
     'pdf_to_word': pdf_to_word,
+    'summary': summary,
     'tables': tables,
     'repair': repair,
     'straighten': straighten,

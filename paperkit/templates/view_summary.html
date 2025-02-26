@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "beside.html" import pictures, tab %}
+{% block title %}Summary of {{ job.name }}{% endblock %}
+{% block page %}
+<div class="work">
+  <div class="desk beside">
+    <article class="sheet">
+      <p class="about">{{ about }}</p>
+      <ul class="points">
+        {% for point in points %}
+        <li>{{ point.text }} {{ tab(point.page) }}</li>
+        {% endfor %}
+      </ul>
+    </article>
+    {{ pictures(job, numbers) }}
+  </div>
+  <div class="side">
+    <h1>Summary</h1>
+    <p>{{ job.name }}</p>
+    <p class="hint">The yellow number is the page. Written by {{ model }} on this server, it can be wrong or leave out something, so look at the page before you use it.</p>
+    <div class="go">
+      <a class="button main" href="/job/{{ job.id }}/file">Download summary.txt</a>
+      <p class="hint"><a href="{{ tool.url }}">Do another one</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}
