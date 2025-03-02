@@ -3,7 +3,7 @@
 {% block title %}{{ {'queued': 'Waiting', 'running': 'Working', 'done': 'Your file is ready', 'failed': 'This did not work', 'canceled': 'Canceled'}[job.state] }}{% endblock %}
 {% block head %}{% if waiting %}<noscript><meta http-equiv="refresh" content="4"></noscript>{% endif %}{% endblock %}
 {% block content %}
-<div id="job" data-id="{{ job.id }}" data-text="{{ tool.title }}, {{ job.name }}" data-state="{{ job.state }}"{% if job.tool == 'workflow' %} data-unit="{{ job.unit }}"{% endif %}>
+<div id="job" data-id="{{ job.id }}" data-text="{{ tool.title }}, {{ job.name }}" data-state="{{ job.state }}"{% if job.tool == 'workflow' or job.unit != 'step' %} data-unit="{{ job.unit }}"{% endif %}>
   <p class="what">{{ tool.title }}, {{ job.name }}</p>
   {% if job.steps %}
   <ol class="results">

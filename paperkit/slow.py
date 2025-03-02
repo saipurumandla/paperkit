@@ -76,7 +76,7 @@ def pdf_to_word(files, folder, options, progress):
 
 def summary(files, folder, options, progress):
     path = list(files)[0]
-    result = summarize(path, options.length, options.pages)
+    result = summarize(path, options.length, options.pages, progress)
     numbers = [point.page for point in result.points]
     tools.draw_pages(path, numbers, os.path.join(folder, 'pictures'))
     points = [point.model_dump() for point in result.points]

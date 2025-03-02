@@ -19,6 +19,8 @@ from paperkit.files import user_message
 from paperkit.slow import SLOW_TOOLS
 from paperkit.workflows.run import run_on_many, run_workflow
 
+# these count parts of the text and not pages
+PARTS = ('summary',)
 BROKEN = 'something went wrong on the server'
 
 log = logging.getLogger('paperkit')
@@ -39,7 +41,7 @@ def find(job_id):
     if not saved:
         return None
     job = {name.decode(): value.decode() for name, value in saved.items()}
-    job.setdefault('unit', 'step')
+    job.setdefault('unit', 'part' if job['tool'] in PARTS else 'step')
     job['steps'] = json.loads(job.get('steps', '[]'))
     if 'canceled' in job:
         job['state'] = 'canceled'
