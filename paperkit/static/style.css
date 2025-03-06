@@ -1799,6 +1799,23 @@ a.tab:hover {
   border-top: 1px solid var(--line);
 }
 
+.sheet h1 {
+  margin: 0 0 14px;
+  font-size: 18px;
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+
+.answer {
+  margin: 0;
+  font-size: 21px;
+  line-height: 1.5;
+}
+
+.side > p:first-child {
+  font-weight: bold;
+}
+
 /* messages lie on the desk like a paper slip */
 main.table {
   max-width: none;

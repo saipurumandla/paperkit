@@ -2,9 +2,22 @@ import os
 import re
 
 from paperkit import settings, tools
+from paperkit.ask.question import answer_question, write_answer
 from paperkit.ask.summary import summarize, write_summary
 from paperkit.files import make_zip
 from paperkit.views import save_view
+
+
+def ask(files, folder, options, progress):
+    path = list(files)[0]
+    question = ' '.join(options.question.split())
+    answer = answer_question(path, question, options.pages, progress)
+    tools.draw_pages(path, answer.pages, os.path.join(folder, 'pictures'))
+    view = {**answer._asdict(), 'question': question, 'model': settings.MODEL, 'path': path}
+    save_view(folder, view)
+    output = os.path.join(folder, 'answer.txt')
+    write_answer(question, answer, output)
+    return output
 
 
 def blank(files, folder, options, progress):
@@ -113,6 +126,7 @@ def web_page(files, folder, options, progress):
 
 
 SLOW_TOOLS = {
+    'ask': ask,
     'blank': blank,
     'compare': compare,
     'compress': compress,

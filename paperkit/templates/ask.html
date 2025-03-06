@@ -1,0 +1,17 @@
+{% extends "tool.html" %}
+{% block options %}
+<div class="field">
+  <label for="question">Your question</label>
+  <textarea name="question" id="question" rows="3" maxlength="500" required placeholder="When do I have to pay?">{{ form.question }}</textarea>
+</div>
+<div class="field">
+  <label for="pages">Only these pages</label>
+  <input type="text" name="pages" id="pages" placeholder="1,4-6" value="{{ form.pages }}">
+  <p class="hint">Leave empty for all pages, or click them.</p>
+</div>
+<p class="hint">A model on this server reads the text, nothing goes to another company. The answer comes with the page it is written on. A scan needs ocr first.</p>
+{% endblock %}
+{% block button %}Ask{% endblock %}
+{% block after %}<p class="hint">It can take some minutes. The next page shows how far it is.</p>{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/choose.js"></script>{% endblock %}
+{% block look %}take{% endblock %}

@@ -84,6 +84,11 @@ class Summary(Options):
     pages: Pages = ''
 
 
+class Ask(Options):
+    question: str = Field(min_length=3, max_length=500)
+    pages: Pages = ''
+
+
 class Compress(Options):
     level: Literal['light', 'normal', 'strong'] = Field('normal', title='How much')
 

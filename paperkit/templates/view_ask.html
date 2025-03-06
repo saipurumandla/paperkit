@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% from "beside.html" import pictures, tab %}
+{% block title %}{{ question }}{% endblock %}
+{% block page %}
+<div class="work">
+  <div class="desk beside">
+    <article class="sheet">
+      <h1>{{ question }}</h1>
+      <p class="answer">{{ text }} {% for number in pages %}{{ tab(number) }} {% endfor %}</p>
+    </article>
+    {{ pictures(job, pages) }}
+  </div>
+  <form class="side" method="post" action="/job/{{ job.id }}/ask">
+    <p>{{ job.name }}</p>
+    <div class="field">
+      <label for="question">Another question</label>
+      <textarea name="question" id="question" rows="3" maxlength="500" required></textarea>
+      <p class="hint">Every question stands alone, the model does not know the one before.</p>
+    </div>
+    <p class="hint">The yellow number is the page. Written by {{ model }} on this server, it can be wrong, so look at the page before you use it.</p>
+    <div class="go">
+      <button class="main">Ask</button>
+      <p class="hint pair"><a href="/job/{{ job.id }}/file">Download answer.txt</a> <a href="{{ tool.url }}">Other file</a></p>
+    </div>
+  </form>
+</div>
+{% endblock %}

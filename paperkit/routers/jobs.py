@@ -2,7 +2,7 @@ import os
 from io import BytesIO
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Path, Query
+from fastapi import APIRouter, Form, HTTPException, Path, Query
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
 from paperkit import jobs
@@ -11,6 +11,7 @@ from paperkit.catalog import TOOLS, WORKFLOW
 from paperkit.pages import page
 from paperkit.tools import Table, save_tables
 from paperkit.views import load_view
+from paperkit.work import start_again
 
 EXCEL = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 MOST_ROWS = 25
@@ -54,6 +55,9 @@ def show_job(job_id: str):
         view = load_view(job['folder'])
         template = 'view_compare.html' if 'changes' in view else 'view_compare_pages.html'
         return page(template, job=job, tool=TOOLS['compare'], **view)
+    if size and job['tool'] == 'ask':
+        view = load_view(job['folder'])
+        return page('view_ask.html', job=job, tool=TOOLS['ask'], **view)
     if size and job['tool'] == 'summary':
         view = load_view(job['folder'])
         numbers = sorted({point['page'] for point in view['points']})
@@ -120,3 +124,17 @@ def picture(job_id: str, name: Annotated[str, Path(pattern=r'^[a-z]+-\d+\.jpg$')
     if not os.path.exists(path):
         raise HTTPException(404)
     return FileResponse(path)
+
+
+@router.post('/ask')
+def ask_again(job_id: str, question: Annotated[str, Form()]):
+    """The file is still here, so nobody has to send it again."""
+    job = jobs.find(job_id)
+    find_result(job)
+    if job['tool'] != 'ask':
+        raise HTTPException(404)
+    try:
+        new_id = start_again(job, {'question': question})
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return RedirectResponse(f'/job/{new_id}', 303)

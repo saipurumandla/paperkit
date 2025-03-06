@@ -20,7 +20,7 @@ from paperkit.slow import SLOW_TOOLS
 from paperkit.workflows.run import run_on_many, run_workflow
 
 # these count parts of the text and not pages
-PARTS = ('summary',)
+PARTS = ('summary', 'ask')
 BROKEN = 'something went wrong on the server'
 
 log = logging.getLogger('paperkit')

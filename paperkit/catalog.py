@@ -88,6 +88,9 @@ GROUPS = [
         Tool('summary', 'Summary', 'the main points with page numbers', 'book-open',
              options.Summary, model=True,
              words='summarize short overview ai model tldr', gives='txt'),
+        Tool('ask', 'Ask', 'an answer with its page', 'help-circle',
+             options.Ask, model=True,
+             words='question find answer search ai model', gives='txt'),
     ]),
     ('Write on pages', [
         Tool('fill', 'Fill a form', 'type into the fields', 'edit',

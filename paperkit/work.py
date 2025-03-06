@@ -7,8 +7,10 @@ from collections import namedtuple
 
 from paperkit import child, jobs, options, settings
 from paperkit.ask.client import check_model
+from paperkit.catalog import TOOLS
 from paperkit.files import user_message
 from paperkit.quick import QUICK_TOOLS
+from paperkit.views import load_view
 from paperkit.workflows.model import read_workflow
 
 PREFIX = 'paperkit-'
@@ -117,3 +119,14 @@ def start_workflow(form):
         raise ValueError(f'a workflow can have {MOST_FILES} files')
     files = save_uploads(form.uploads, folder, first._replace(many=first.least > 0))
     return jobs.start('workflow', files, folder, workflow)
+
+
+def start_again(job, values):
+    """Same tool and same file, only with other options."""
+    tool = TOOLS[job['tool']]
+    if tool.model:
+        check_model()
+    chosen = options.read_options(tool.options, values)
+    folder = new_folder()
+    path = shutil.copy(load_view(job['folder'])['path'], folder)
+    return jobs.start(tool.name, {path: job['name']}, folder, chosen)
