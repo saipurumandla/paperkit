@@ -1,23 +1,27 @@
 {% extends "base.html" %}
-{% from "beside.html" import pictures, tab %}
+{% from "beside.html" import not_read, pictures, tab %}
 {% block title %}{{ question }}{% endblock %}
 {% block page %}
 <div class="work">
-  <div class="desk beside">
+  <div class="desk{{ ' beside' if found }}">
     <article class="sheet">
       <h1>{{ question }}</h1>
       <p class="answer">{{ text }} {% for number in pages %}{{ tab(number) }} {% endfor %}</p>
+      {% if not found %}
+      <p class="hint">The model found nothing{% if not unread %} on any page{% endif %}. Try other words, the ones the document would use. It can also miss something that is there.</p>
+      {% endif %}
     </article>
-    {{ pictures(job, pages) }}
+    {% if found %}{{ pictures(job, pages, boxes) }}{% endif %}
   </div>
   <form class="side" method="post" action="/job/{{ job.id }}/ask">
     <p>{{ job.name }}</p>
+    {{ not_read(unread) }}
     <div class="field">
       <label for="question">Another question</label>
       <textarea name="question" id="question" rows="3" maxlength="500" required></textarea>
       <p class="hint">Every question stands alone, the model does not know the one before.</p>
     </div>
-    <p class="hint">The yellow number is the page. Written by {{ model }} on this server, it can be wrong, so look at the page before you use it.</p>
+    <p class="hint">{% if found %}The yellow number is the page, the words from the document are marked. {% endif %}Written by {{ model }} on this server, it can be wrong, so look at the page before you use it.</p>
     <div class="go">
       <button class="main">Ask</button>
       <p class="hint pair"><a href="/job/{{ job.id }}/file">Download answer.txt</a> <a href="{{ tool.url }}">Other file</a></p>

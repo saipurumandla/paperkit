@@ -1,12 +1,18 @@
 {% macro tab(number) %}<a class="tab" href="#page-{{ number }}" aria-label="page {{ number }}">{{ number }}</a>{% endmacro %}
 
-{% macro pictures(job, numbers) %}
+{% macro pictures(job, numbers, boxes={}) %}
 <div class="sources" tabindex="0" aria-label="Pages of the document">
   {% for number in numbers %}
   <figure id="page-{{ number }}">
     <figcaption><span class="tab">{{ number }}</span></figcaption>
-    <div><img src="/job/{{ job.id }}/picture/page-{{ number }}.jpg" alt="Page {{ number }}" loading="lazy"></div>
+    <div><img src="/job/{{ job.id }}/picture/page-{{ number }}.jpg" alt="Page {{ number }}" loading="lazy">{% for x, y, width, height in boxes.get(number | string, []) %}<i class="quote" style="left: {{ x * 100 }}%; top: {{ y * 100 }}%; width: {{ width * 100 }}%; height: {{ height * 100 }}%"></i>{% endfor %}</div>
   </figure>
   {% endfor %}
 </div>
+{% endmacro %}
+
+{% macro not_read(numbers) %}
+{% if numbers %}
+<p class="notice">Page{{ 's' if numbers | length > 1 }} {{ numbers[:12] | join(', ') }}{{ ' and more' if numbers | length > 12 }} {{ 'have' if numbers | length > 1 else 'has' }} no text and {{ 'were' if numbers | length > 1 else 'was' }} not read. Is it a scan? Use <a href="/ocr">ocr</a> first.</p>
+{% endif %}
 {% endmacro %}

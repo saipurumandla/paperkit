@@ -33,6 +33,13 @@ def read_pages(name: str, wanted: str | None = None) -> list[Page]:
     return pages
 
 
+def pages_without_text(name: str, pages: list[Page], wanted: str | None = None) -> list[int]:
+    """Scanned pages, the model never saw them."""
+    total = len(open_pdf(name).pages)
+    numbers = parse_pages(wanted, total) if wanted else set(range(1, total + 1))
+    return sorted(numbers - {page.number for page in pages})
+
+
 def clean(text: str) -> str:
     text = re.sub(r'[ \t\xa0]+', ' ', text)
     # nobody can write a wrong page number into the document this way

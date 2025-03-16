@@ -1816,6 +1816,13 @@ a.tab:hover {
   font-weight: bold;
 }
 
+/* like a marker on paper */
+figure .quote {
+  background: rgba(255, 201, 60, 0.4);
+  border: 0;
+  mix-blend-mode: multiply;
+}
+
 /* messages lie on the desk like a paper slip */
 main.table {
   max-width: none;

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "beside.html" import pictures, tab %}
+{% from "beside.html" import not_read, pictures, tab %}
 {% block title %}Summary of {{ job.name }}{% endblock %}
 {% block page %}
 <div class="work">
@@ -17,6 +17,7 @@
   <div class="side">
     <h1>Summary</h1>
     <p>{{ job.name }}</p>
+    {{ not_read(unread) }}
     <p class="hint">The yellow number is the page. Written by {{ model }} on this server, it can be wrong or leave out something, so look at the page before you use it.</p>
     <div class="go">
       <a class="button main" href="/job/{{ job.id }}/file">Download summary.txt</a>

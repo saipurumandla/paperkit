@@ -3,7 +3,9 @@ import re
 
 from paperkit import settings, tools
 from paperkit.ask.question import answer_question, write_answer
+from paperkit.ask.quotes import mark_words
 from paperkit.ask.summary import summarize, write_summary
+from paperkit.ask.text import pages_without_text, read_pages
 from paperkit.files import make_zip
 from paperkit.views import save_view
 
@@ -13,11 +15,26 @@ def ask(files, folder, options, progress):
     question = ' '.join(options.question.split())
     answer = answer_question(path, question, options.pages, progress)
     tools.draw_pages(path, answer.pages, os.path.join(folder, 'pictures'))
-    view = {**answer._asdict(), 'question': question, 'model': settings.MODEL, 'path': path}
+    view = {
+        'question': question,
+        'text': answer.text,
+        'pages': answer.pages,
+        'boxes': {place.page: [] for place in answer.places},
+        'found': answer.found,
+        'unread': unread_pages(path, options.pages),
+        'model': settings.MODEL,
+        'path': path,
+    }
+    for place in answer.places:
+        view['boxes'][place.page] += mark_words(path, *place)
     save_view(folder, view)
     output = os.path.join(folder, 'answer.txt')
     write_answer(question, answer, output)
     return output
+
+
+def unread_pages(path, wanted):
+    return pages_without_text(path, read_pages(path, wanted), wanted)
 
 
 def blank(files, folder, options, progress):
@@ -93,7 +110,13 @@ def summary(files, folder, options, progress):
     numbers = [point.page for point in result.points]
     tools.draw_pages(path, numbers, os.path.join(folder, 'pictures'))
     points = [point.model_dump() for point in result.points]
-    save_view(folder, {'about': result.about, 'points': points, 'model': settings.MODEL})
+    view = {
+        'about': result.about,
+        'points': points,
+        'unread': unread_pages(path, options.pages),
+        'model': settings.MODEL,
+    }
+    save_view(folder, view)
     output = os.path.join(folder, 'summary.txt')
     write_summary(result, output)
     return output
