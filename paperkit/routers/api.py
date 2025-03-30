@@ -1,8 +1,8 @@
 import logging
 import os
-from typing import Any
+from typing import Annotated, Any
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, Form, HTTPException
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from redis.exceptions import ConnectionError as RedisDown
@@ -11,6 +11,7 @@ from starlette.exceptions import HTTPException as AnyHTTPException
 from paperkit import jobs, settings
 from paperkit.answers import read_form, send_file
 from paperkit.ask.client import NoModel, check_model
+from paperkit.ask.suggest import suggest_steps
 from paperkit.catalog import TOOLS
 from paperkit.middleware import TooBig
 from paperkit.options import defaults
@@ -55,6 +56,11 @@ class JobInfo(BaseModel):
     file: str | None = None
     steps: list[StepInfo] | None = None
     files: list[StepInfo] | None = None
+
+
+class Suggestion(BaseModel):
+    steps: list[dict[str, Any]]
+    not_possible: str
 
 
 class ModelInfo(BaseModel):
@@ -136,6 +142,14 @@ def run_tool(name: str, form=Depends(read_form)):
 def run_workflow(form=Depends(read_form)):
     try:
         return started(start_workflow(form))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+
+@api.post('/workflows/suggest', response_model=Suggestion)
+def suggest_workflow(wish: Annotated[str, Form()] = ''):
+    try:
+        return suggest_steps(wish)
     except ValueError as e:
         raise HTTPException(400, str(e))
 

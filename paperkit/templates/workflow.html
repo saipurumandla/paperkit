@@ -10,6 +10,12 @@
   <h2>Saved workflows</h2>
   <ul></ul>
 </div>
+<div class="field" id="suggest" hidden>
+  <label for="wish">Say what you need</label>
+  <textarea id="wish" rows="2" maxlength="500" placeholder="Read the scan, take out the empty pages and make it small"></textarea>
+  <button type="button" class="quiet" id="suggest-steps">Suggest steps</button>
+  <p class="hint" id="suggest-note" aria-live="polite">A local model puts the steps into the list. It does not see your file.</p>
+</div>
 <p class="hint" id="start">Choose the tools in the order you need them. Each one gets the file of the tool before.</p>
 <ol id="steps"></ol>
 <div class="field adder">

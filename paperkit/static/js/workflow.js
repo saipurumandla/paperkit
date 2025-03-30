@@ -1,6 +1,8 @@
 import {drawFields, readFields} from './fields.js';
 import {countText} from './names.js';
+import {checkWorkflow} from './saved.js';
 import {forgetLink, startSharing} from './share.js';
+import {startSuggest} from './suggest.js';
 
 const ACCEPT = {
   pdf: ['.pdf', 'Choose pdf files'],
@@ -80,9 +82,9 @@ function addStep(name, options = {}, open = true) {
   return item;
 }
 
-function load({steps}) {
+function load({steps}, open = false) {
   list.textContent = '';
-  steps.forEach(step => addStep(step.tool.replace(/-/g, '_'), step.options || {}, false));
+  steps.forEach(step => addStep(step.tool.replace(/-/g, '_'), step.options || {}, open));
 }
 
 document.getElementById('add').addEventListener('click', () => {
@@ -134,5 +136,9 @@ try {
 update();
 startSharing(tools, () => JSON.parse(field.value).steps, workflow => {
   load(workflow);
+  update();
+});
+startSuggest(workflow => {
+  load(checkWorkflow(workflow, tools), true);
   update();
 });

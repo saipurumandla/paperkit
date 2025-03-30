@@ -1823,6 +1823,26 @@ figure .quote {
   mix-blend-mode: multiply;
 }
 
+#suggest {
+  margin: 0 0 24px;
+}
+
+#suggest.off > :not(.hint) {
+  display: none;
+}
+
+#suggest button {
+  margin: 10px 0 0;
+}
+
+#suggest .hint {
+  margin-bottom: 0;
+}
+
+#suggest .bad {
+  color: var(--bad);
+}
+
 /* messages lie on the desk like a paper slip */
 main.table {
   max-width: none;
