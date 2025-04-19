@@ -11,7 +11,7 @@ from starlette.exceptions import HTTPException as AnyHTTPException
 from paperkit import jobs, settings
 from paperkit.answers import read_form, send_file
 from paperkit.ask.client import NoModel, check_model
-from paperkit.ask.suggest import suggest_steps
+from paperkit.ask.suggest import Suggestion, suggest_steps
 from paperkit.catalog import TOOLS
 from paperkit.middleware import TooBig
 from paperkit.options import defaults
@@ -56,11 +56,6 @@ class JobInfo(BaseModel):
     file: str | None = None
     steps: list[StepInfo] | None = None
     files: list[StepInfo] | None = None
-
-
-class Suggestion(BaseModel):
-    steps: list[dict[str, Any]]
-    not_possible: str
 
 
 class ModelInfo(BaseModel):

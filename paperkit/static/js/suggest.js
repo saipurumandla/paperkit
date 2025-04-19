@@ -29,14 +29,18 @@ export function startSuggest(open) {
     button.disabled = true;
     say('Looking for the steps. It can take a minute.');
     try {
-      const {steps, not_possible: missing} = await askModel();
+      const {steps, not_possible: missing, changed} = await askModel();
       if (steps.length) {
         open({steps});
       }
       const start = steps.length
         ? 'These are only a suggestion. Look at every step and press Run when it is right.'
         : 'No tool here can do this, the list did not change.';
-      say(missing ? `${start} Not possible here: ${missing}` : start, !steps.length);
+      say([
+        start,
+        missing && `Not possible here: ${missing}`,
+        ...changed.map(problem => `${problem}.`)
+      ].filter(Boolean).join(' '), !steps.length);
     } catch (error) {
       say(error.message, true);
     }

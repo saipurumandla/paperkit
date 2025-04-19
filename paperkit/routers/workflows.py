@@ -23,7 +23,7 @@ def describe(tool):
         'least': tool.least,
         'gives': tool.gives,
         'fields': schema['properties'],
-        'required': schema.get('required', []),
+        'required': tool.required,
     }
 
 

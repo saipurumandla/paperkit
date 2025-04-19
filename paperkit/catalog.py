@@ -18,6 +18,10 @@ class Tool(namedtuple('Tool', FIELDS, defaults=DEFAULTS)):
         return '/' + self.name.replace('_', '-')
 
     @property
+    def required(self):
+        return [name for name, field in self.options.model_fields.items() if field.is_required()]
+
+    @property
     def in_workflows(self):
         # the options of a workflow wait in redis, no place for passwords and keys
         return not self.extra and not self.ordered and not options.has_secret(self.options)
