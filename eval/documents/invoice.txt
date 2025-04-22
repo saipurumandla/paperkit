@@ -1,0 +1,31 @@
+NORDLICHT TELECOM
+Invoice 2025-0318842                                        Date: 5 March 2025
+
+Customer: Alma Petrov, Harbour Street 9
+Customer number: 770 41 226
+Time: 1 to 28 February 2025
+
+Item                                             Amount
+Home internet 250 Mbit                            34.90
+Mobile plan M, 15 GB                              14.90
+Second sim card                                    4.90
+Calls to other countries, 37 minutes               6.29
+Discount for old customers                        -5.00
+Sum without tax                                   47.05
+Tax 19 %                                           8.94
+To pay                                            55.99
+
+We take the money from your account on 17 March 2025.
+---
+YOUR CALLS TO OTHER COUNTRIES
+3 February    Portugal       12 minutes     2.04
+11 February   Portugal        9 minutes     1.53
+19 February   Norway         16 minutes     2.72
+
+YOUR DATA
+You used 11.3 GB of 15 GB.
+
+GOOD TO KNOW
+From 1 May 2025 the mobile plan M has 20 GB and costs 15.90 euro. You can end the contract until
+30 April 2025 if you do not want this.
+Questions about this invoice: write in eight weeks to invoice@nordlicht.example.
