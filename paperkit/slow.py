@@ -6,6 +6,7 @@ from paperkit.ask.question import answer_question, write_answer
 from paperkit.ask.quotes import mark_words
 from paperkit.ask.summary import summarize, write_summary
 from paperkit.ask.text import pages_without_text, read_pages
+from paperkit.ask.translate import translate, write_word
 from paperkit.files import make_zip
 from paperkit.views import save_view
 
@@ -35,6 +36,29 @@ def ask(files, folder, options, progress):
 
 def unread_pages(path, wanted):
     return pages_without_text(path, read_pages(path, wanted), wanted)
+
+
+def translate_pages(files, folder, options, progress):
+    path = list(files)[0]
+    paragraphs = translate(path, options.language, options.pages, progress)
+    pages = {}
+    for paragraph in paragraphs:
+        pages.setdefault(paragraph.page, []).append(paragraph._asdict())
+    problems = [paragraph.problem for paragraph in paragraphs]
+    tools.draw_pages(path, pages, os.path.join(folder, 'pictures'))
+    view = {
+        'language': options.language,
+        'pages': pages,
+        'left_out': problems.count('left out'),
+        'numbers': problems.count('numbers'),
+        'rtl': options.language == 'arabic',
+        'unread': unread_pages(path, options.pages),
+        'model': settings.MODEL,
+    }
+    save_view(folder, view)
+    output = os.path.join(folder, 'translation.docx')
+    write_word(paragraphs, output, view['rtl'])
+    return output
 
 
 def blank(files, folder, options, progress):
@@ -162,5 +186,6 @@ SLOW_TOOLS = {
     'tables': tables,
     'repair': repair,
     'straighten': straighten,
+    'translate': translate_pages,
     'web_page': web_page,
 }

@@ -1843,6 +1843,44 @@ figure .quote {
   color: var(--bad);
 }
 
+.pairs section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-gap: 24px;
+}
+
+.pairs section + section {
+  margin-top: 30px;
+}
+
+/* as high as the folder tab of the page beside it */
+.pairs .sheet {
+  margin-top: 24px;
+}
+
+.pairs .sheet p {
+  margin: 0 0 12px;
+}
+
+.pairs figcaption {
+  height: 24px;
+  margin: 0;
+  line-height: 1;
+}
+
+.pairs .tab {
+  padding: 3px 12px 1px;
+}
+
+.left-out {
+  color: var(--gray);
+}
+
+.pairs .sheet .numbers {
+  background: var(--pale);
+  box-shadow: 0 0 0 6px var(--pale);
+}
+
 /* messages lie on the desk like a paper slip */
 main.table {
   max-width: none;
@@ -1989,6 +2027,15 @@ footer {
 
   .two canvas {
     width: 90px;
+  }
+
+  .pairs section {
+    grid-template-columns: 100%;
+    grid-gap: 10px;
+  }
+
+  .pairs .sheet {
+    margin-top: 0;
   }
 
   .beside {

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "beside.html" import not_read %}
+{% block title %}{{ job.name }} in {{ language | capitalize }}{% endblock %}
+{% block page %}
+<div class="work">
+  <div class="desk pairs">
+    {% for number, lines in pages.items() %}
+    <section id="page-{{ number }}" aria-label="Page {{ number }}">
+      <div class="sheet" dir="{{ 'rtl' if rtl else 'ltr' }}">
+        {% for line in lines %}
+        <p{% if line.problem %} class="{{ line.problem | replace(' ', '-') }}"{% endif %}>{{ line.text }}</p>
+        {% endfor %}
+      </div>
+      <figure>
+        <figcaption><span class="tab">{{ number }}</span></figcaption>
+        <div><img src="/job/{{ job.id }}/picture/page-{{ number }}.jpg" alt="Page {{ number }} before" loading="lazy"></div>
+      </figure>
+    </section>
+    {% endfor %}
+  </div>
+  <div class="side">
+    <h1>In {{ language | capitalize }}</h1>
+    <p>{{ job.name }}</p>
+    {{ not_read(unread) }}
+    {% if left_out %}
+    <p class="notice">{{ left_out }} part{{ 's' if left_out > 1 }} could not be translated. {{ 'They are' if left_out > 1 else 'It is' }} grey and in the old language.</p>
+    {% endif %}
+    {% if numbers %}
+    <p class="notice">{{ numbers }} part{{ 's have' if numbers > 1 else ' has' }} other numbers than the page. Look at the marked line{{ 's' if numbers > 1 }}.</p>
+    {% endif %}
+    <p class="hint">Translated by {{ model }} on this server, it can be wrong. Look at names, numbers and dates again, and do not use it for a contract without somebody who knows both languages.</p>
+    <div class="go">
+      <a class="button main" href="/job/{{ job.id }}/file">Download translation.docx</a>
+      <p class="hint"><a href="{{ tool.url }}">Do another one</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

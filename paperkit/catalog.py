@@ -95,6 +95,9 @@ GROUPS = [
         Tool('ask', 'Ask', 'an answer with its page', 'help-circle',
              options.Ask, model=True,
              words='question find answer search ai model', gives='txt'),
+        Tool('translate', 'Translate', 'every page in your language', 'repeat',
+             options.Translate, model=True,
+             words='translation language english german ai model', gives='docx'),
     ]),
     ('Write on pages', [
         Tool('fill', 'Fill a form', 'type into the fields', 'edit',

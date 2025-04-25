@@ -89,6 +89,27 @@ class Ask(Options):
     pages: Pages = ''
 
 
+class Translate(Options):
+    # the ones a model of this size can write
+    language: Literal[
+        'english',
+        'german',
+        'french',
+        'spanish',
+        'italian',
+        'portuguese',
+        'dutch',
+        'polish',
+        'turkish',
+        'russian',
+        'ukrainian',
+        'arabic',
+        'chinese',
+        'japanese',
+    ] = 'english'
+    pages: Pages = ''
+
+
 class Compress(Options):
     level: Literal['light', 'normal', 'strong'] = Field('normal', title='How much')
 
