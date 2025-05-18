@@ -5,6 +5,7 @@ from collections.abc import Callable
 from typing import Any
 
 from paperkit.files import user_message, zip_with_names
+from paperkit.options import Options
 from paperkit.quick import QUICK_TOOLS
 from paperkit.slow import SLOW_TOOLS
 from paperkit.tools import open_pdf
@@ -16,8 +17,9 @@ Files = dict[str, str]
 Report = dict[str, Any]
 
 
-def run_step(step: Step, files: Files, folder: str, progress: Progress) -> str:
-    name, options = step.find_tool().name, step.read_options()
+def run_tool(
+    name: str, options: Options, files: Files, folder: str, progress: Progress = lambda *done: None
+) -> str:
     try:
         if name in QUICK_TOOLS:
             return QUICK_TOOLS[name](files, folder, options)
@@ -26,6 +28,10 @@ def run_step(step: Step, files: Files, folder: str, progress: Progress) -> str:
         raise
     except ValueError as e:
         raise ValueError(user_message(e, files))
+
+
+def run_step(step: Step, files: Files, folder: str, progress: Progress) -> str:
+    return run_tool(step.find_tool().name, step.read_options(), files, folder, progress)
 
 
 def describe(output: str) -> Report:

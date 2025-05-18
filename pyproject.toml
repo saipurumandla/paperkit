@@ -16,6 +16,7 @@ dependencies = [
     "gunicorn==23.0.0",
     "httpx==0.28.1",
     "Jinja2==3.1.5",
+    "mcp==1.9.0",
     "numpy==2.2.2",
     # newer ones refuse the ghostscript of debian 12, even when they do not need it
     "ocrmypdf==15.4.4",
@@ -48,6 +49,7 @@ dev = [
 
 [project.scripts]
 paperkit = "paperkit.__main__:main"
+paperkit-mcp = "paperkit.mcp_server:main"
 
 [tool.setuptools.packages.find]
 include = ["paperkit*"]
