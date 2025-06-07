@@ -3,9 +3,12 @@
 Start it with: PAPERKIT_MCP_FOLDER=~/papers paperkit-mcp
 """
 
+import logging
 import os
 import shutil
+import stat
 import tempfile
+import uuid
 from typing import Any
 
 import anyio
@@ -13,9 +16,10 @@ from mcp import types
 from mcp.server.lowlevel import Server
 from mcp.server.stdio import stdio_server
 
-from paperkit import options, settings
+from paperkit import jobs, options, settings
 from paperkit.catalog import TOOLS, Tool
-from paperkit.work import PREFIX
+from paperkit.files import user_message
+from paperkit.work import KINDS, PREFIX
 from paperkit.workflows.run import describe, run_tool
 
 ENDINGS = {
@@ -25,7 +29,9 @@ ENDINGS = {
 }
 # longer results are only in the file
 MOST_LETTERS = 20000
+MOST_RESULTS = 100
 
+log = logging.getLogger('paperkit')
 server: Server = Server('paperkit', instructions='Results are new files, the old ones stay.')
 
 
@@ -53,44 +59,82 @@ def describe_tool(tool: Tool) -> types.Tool:
 
 def list_files() -> str:
     endings = tuple(ending for group in ENDINGS.values() for ending in group)
-    names = sorted(
-        name for name in os.listdir(settings.MCP_FOLDER) if name.lower().endswith(endings)
-    )
+    with os.scandir(settings.MCP_FOLDER) as entries:
+        names = sorted(
+            entry.name
+            for entry in entries
+            if entry.is_file(follow_symlinks=False)
+            and entry.name.lower().endswith(endings)
+            and not entry.name.startswith('.')
+        )
     return '\n'.join(names) or 'there are no files'
 
 
-def find_file(name: str, tool: Tool) -> str:
+def take_file(name: str, tool: Tool, folder: str) -> str:
+    """Copies a file out of the one folder, so no tool ever gets a path from outside."""
     if not name.lower().endswith(ENDINGS[tool.kind]):
         raise ValueError(f'{tool.title} needs a file with {" ".join(ENDINGS[tool.kind])}')
+    if os.path.basename(name) != name or name.startswith('.') or not name.isprintable():
+        raise ValueError('only names of files in the folder work here, no paths')
     path = os.path.join(settings.MCP_FOLDER, name)
-    if not os.path.isfile(path):
+    try:
+        # a link could go to any file of this computer, and opening a pipe would wait forever
+        source = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError:
         raise ValueError(f'there is no file {name}')
-    return path
+    copy = os.path.join(folder, uuid.uuid4().hex)
+    with open(source, 'rb') as f:
+        info = os.fstat(f.fileno())
+        if not stat.S_ISREG(info.st_mode):
+            raise ValueError(f'there is no file {name}')
+        if info.st_size > settings.MAX_MB * 1024 * 1024:
+            raise ValueError(f'{name} is bigger than {settings.MAX_MB} MB')
+        check, kind = KINDS[tool.kind]
+        if not check(f.read(1024)):
+            raise ValueError(f'{name} is not a {kind}')
+        f.seek(0)
+        with open(copy, 'wb') as out:
+            shutil.copyfileobj(f, out)
+    return copy
 
 
 def save_result(result: str, first: str, tool: Tool) -> str:
     """Puts the result beside the files under a name that is free."""
-    base = f'{os.path.splitext(os.path.basename(first))[0]}-{tool.name.replace("_", "-")}'
+    base = f'{os.path.splitext(first)[0]}-{tool.name.replace("_", "-")}'
     ending = os.path.splitext(result)[1]
-    name, number = base + ending, 2
-    while os.path.exists(os.path.join(settings.MCP_FOLDER, name)):
-        name, number = f'{base}-{number}{ending}', number + 1
-    shutil.copyfile(result, os.path.join(settings.MCP_FOLDER, name))
-    return name
+    for number in range(1, MOST_RESULTS + 1):
+        name = f'{base}{f"-{number}" if number > 1 else ""}{ending}'
+        try:
+            # x never opens a file or link that is there already
+            out = open(os.path.join(settings.MCP_FOLDER, name), 'xb')
+        except FileExistsError:
+            continue
+        with out, open(result, 'rb') as f:
+            shutil.copyfileobj(f, out)
+        return name
+    raise ValueError(f'there are too many results of {first}, move some away')
 
 
 def use_tool(name: str, values: dict[str, Any]) -> str:
     tool = TOOLS.get(name)
     if tool is None or not is_here(tool):
         raise ValueError(f'there is no tool with the name "{name[:40]}"')
-    names = values.pop('files', None) or []
+    names = values.pop('files', None)
+    if not isinstance(names, list) or not all(isinstance(file, str) for file in names):
+        raise ValueError('files must be a list of names')
     most = len(names) if tool.many and not tool.ordered else tool.least
     if not tool.least <= len(names) <= most:
         raise ValueError(f'{tool.title} needs {tool.least} file{"s" if tool.least > 1 else ""}')
-    files = {find_file(file, tool): os.path.basename(file) for file in names}
     chosen = options.read_options(tool.options, values)
     with tempfile.TemporaryDirectory(prefix=PREFIX) as folder:
-        result = run_tool(name, chosen, files, folder)
+        files = {take_file(file, tool, folder): file for file in names}
+        try:
+            result = run_tool(name, chosen, files, folder)
+        except ValueError as e:
+            raise ValueError(user_message(e, files))
+        except Exception as e:
+            log.error('%s broke, %s', name, type(e).__name__)
+            raise ValueError(jobs.BROKEN)
         report = describe(result)
         saved = save_result(result, names[0], tool)
         answer = f'saved as {saved}, {report["size"]} bytes'
@@ -127,7 +171,7 @@ async def serve() -> None:
 
 
 def main() -> None:
-    if not settings.MCP_FOLDER:
+    if not os.path.isdir(settings.MCP_FOLDER):
         raise SystemExit('PAPERKIT_MCP_FOLDER must be the folder with your files')
     anyio.run(serve)
 
