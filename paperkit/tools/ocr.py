@@ -34,6 +34,8 @@ LANGUAGES = {
     'tur': 'Turkish',
     'ukr': 'Ukrainian',
 }
+# with -m it does not start on python 3.13.4 and newer
+START = 'import sys; from ocrmypdf.__main__ import run; sys.exit(run())'
 ERRORS = {3: 'ocr is not installed correctly on this server'}
 
 
@@ -81,8 +83,8 @@ def ocr(name: str, output: str, language: str = 'eng', progress: Progress | None
     run_program(
         [
             sys.executable,
-            '-m',
-            'ocrmypdf',
+            '-c',
+            START,
             '--output-type',
             'pdf',
             '--quiet',
