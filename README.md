@@ -1,11 +1,12 @@
 # paperkit
 
-Pdf tools for home, on your own server. A web page for everybody in the house, a json api
-for scripts and a command line for the simple things. Tools can be put together to a workflow. No accounts, no cloud, files are
-deleted after an hour or two.
+Pdf tools for home, on your own server. A web page for everybody in the house, a json api for
+scripts, an mcp server for programs with a model, and a command line for the simple things.
+Tools can be put together to a workflow. No accounts, no cloud, files are deleted after an
+hour or two.
 
     git clone <this repo> && cd paperkit
-    docker-compose up -d
+    docker compose up -d
 
 Then open http://localhost:8000.
 
@@ -41,6 +42,11 @@ Then open http://localhost:8000.
 | Redact | black boxes, text and pictures under them are cut out of the file |
 | Sign | draw your signature on the page, or sign with your .p12 or .pfx key file, or both |
 | Web page to pdf | public pages only, no javascript |
+| Summary | the main points of a file, every one with its page |
+| Ask | one question, one answer with the page it is written on |
+| Translate | into 14 languages, every page beside its translation |
+
+Summary, ask and translate need a [local model](#local-model). Everything else works without it.
 
 Page numbers start with 1.
 
@@ -64,6 +70,38 @@ A workflow file looks like this:
     {"name": "Bills", "steps": [
         {"tool": "ocr", "options": {"language": "deu"}},
         {"tool": "compress"}]}
+
+With a local model you can also write what you need, like "read the scan, take out the empty
+pages and make it small". The model only suggests steps. They are checked against the real
+tools, you see them in the list and can change them, and nothing runs before you press Run.
+The model sees your sentence and not your file.
+
+## Local model
+
+Summary, ask, translate and the suggested steps use [Ollama](https://ollama.com) on your own
+computer. No text goes to another company.
+
+    docker compose --profile ask up -d
+    docker compose exec ollama ollama pull qwen2.5:7b
+
+This model needs 4.7 GB on the disk and about 7 GB of memory. It also works without a graphics
+card: a question about 20 pages took 36 seconds on a processor with 24 threads, on a small
+computer it can be many minutes. `docker-compose.yml` starts Ollama on the
+processor only, the page of the Ollama image says how to give it a graphics card. Ollama runs
+somewhere else already? Set `PAPERKIT_OLLAMA_URL`, for another model `PAPERKIT_MODEL`.
+
+The model reads the text of the file and nothing else. It can not start tools or change
+anything, also when a document says so. A scan has no text, use ocr first. Long files are read in
+parts.
+
+It makes mistakes, so every point and every answer comes with its page and you see this page
+beside it. Ask only shows an answer when the model can copy the place from the document and
+paperkit finds the words there, or else it says that the answer is not in the document.
+Translate marks the lines where a number changed.
+
+How good is it? qwen2.5:7b got 40 of 43 questions right, and for 11 of 12 questions without an
+answer in the file it said so. This is a small test with six short documents, see
+[eval](eval/README.md).
 
 ## Tables and compare
 
@@ -118,7 +156,7 @@ or broken.
 
 ## Docker
 
-The image has everything inside, also LibreOffice and tesseract. `docker-compose up -d`
+The image has everything inside, also LibreOffice and tesseract. `docker compose up -d`
 starts the web app, the worker and Redis. Settings go into a file named `.env`:
 
     PAPERKIT_PORT=8080
@@ -127,14 +165,14 @@ starts the web app, the worker and Redis. Settings go into a file named `.env`:
 `PAPERKIT_KEEP_HOURS`, `PAPERKIT_PER_MINUTE` and `PAPERKIT_PROXIES` work there too. For the
 other [settings](#settings) add a line to `docker-compose.yml`.
 
-Many big files? Start more workers with `docker-compose up -d --scale worker=3`. For another
-ocr language add its package to the Dockerfile and run `docker-compose build`.
+Many big files? Start more workers with `docker compose up -d --scale worker=3`. For another
+ocr language add its package to the Dockerfile and run `docker compose build`.
 
 Inside the container paperkit runs as a normal user with uid 1000. If you use a folder
 instead of the volume, this user must be able to write there. A volume made by an older
-image belongs to root, delete it once with `docker-compose down -v`.
+image belongs to root, delete it once with `docker compose down -v`.
 
-New version: `git pull && docker-compose up -d --build`.
+New version: `git pull && docker compose up -d --build`.
 
 There is no login. Keep it in your home network, or put a proxy with a password in front.
 
@@ -157,9 +195,8 @@ Try it on your own computer:
     env/bin/uvicorn --reload --no-proxy-headers paperkit.app:app
     env/bin/python -m paperkit.worker
 
-The worker does the workflows and the slow tools (compress, ocr, office, pdf to jpg, pdf to
-word, pdf to excel, compare, extract images, repair, straighten, drop blank pages, web page). It gets its work over Redis and must see the same
-folder as the web app. Run it as its own user that can not read your other files, because
+The worker does the workflows and all tools with "yes" under slow in the [list](#api). It gets its
+work over Redis and must see the same folder as the web app. Run it as its own user that can not read your other files, because
 documents from other people are opened there.
 
 ### Run on a server
@@ -193,6 +230,11 @@ All of them are environment variables.
 | PAPERKIT_PROXIES | 0 | how many proxies are in front of paperkit, 1 with the nginx example |
 | PAPERKIT_REDIS_URL | redis://localhost:6379/0 | |
 | PAPERKIT_FOLDER | /tmp | place for uploads and results |
+| PAPERKIT_OLLAMA_URL | http://localhost:11434 | where Ollama runs |
+| PAPERKIT_MODEL | qwen2.5:7b | name of the model in Ollama |
+| PAPERKIT_MODEL_SECONDS | 300 | time limit for one question to the model |
+| PAPERKIT_CONTEXT | 8192 | how much the model reads at once, in tokens, more needs more memory |
+| PAPERKIT_MCP_FOLDER | | the one folder for the mcp server |
 
 ## Api
 
@@ -220,6 +262,9 @@ A workflow is a slow job too, with the same json as the file from the page:
 
 The answer of the job has the state of every step, and an address for the file it made.
 
+`POST /api/workflows/suggest` with a field `wish` gives steps for a sentence and runs nothing.
+`GET /api/model` says if the local model is ready.
+
 Errors are json with an `error` text, status 400 means something is wrong with the
 file or an option, 429 means too many requests, `Retry-After` has the seconds to wait.
 
@@ -243,6 +288,9 @@ file or an option, 429 means too many requests, `Retry-After` has the seconds to
 | pdf-to-word | pages | yes |
 | tables | pages, borders=lines | yes |
 | compare | look_at=text | yes |
+| summary | length=short, pages | yes |
+| ask | question, pages | yes |
+| translate | language=english, pages | yes |
 | fill | values |  |
 | watermark | text, place=across, opacity=30 |  |
 | page-numbers | place=bottom, style=number, first=1, from_page=1 |  |
@@ -257,11 +305,30 @@ file or an option, 429 means too many requests, `Retry-After` has the seconds to
 Pages are written like `1,4-6`, boxes like `1,20,30,50,8;2,20,30,50,8` with page, left, top, width
 and height in mm. For redact `find=email,phone,iban,card` covers all of them without a question, `find=text`
 looks for `text`. The values of fill are json, like `{"name": "Anna", "agree": true}`, for radio buttons
-the name of the choice. Sign takes two
-more files, `-F key=@me.p12` and `-F picture=@signature.png`, the place of the picture is written like a box. Merge, bates and images-to-pdf take many files, web-page takes
-none. Compare takes two, the old one first.
+the name of the choice. Sign takes two more files, `-F key=@me.p12` and `-F picture=@signature.png`,
+the place of the picture is written like a box. Merge, bates and images-to-pdf take many files,
+web-page takes none. Compare takes two, the old one first.
 
 PyMuPDF and Ghostscript are under the AGPL, think of it if you build something on top.
+
+## Mcp server
+
+Programs that speak [mcp](https://modelcontextprotocol.io) can use the tools too, for example a
+chat program on your computer. Give it one folder:
+
+    {"mcpServers": {"paperkit": {
+        "command": "/path/to/paperkit/env/bin/paperkit-mcp",
+        "env": {"PAPERKIT_MCP_FOLDER": "/home/anna/papers"}}}}
+
+Or with docker, then nothing has to be installed:
+
+    docker run -i --rm --network none -u $(id -u) -e HOME=/tmp -e PAPERKIT_FOLDER=/tmp \
+        -e PAPERKIT_MCP_FOLDER=/papers -v ~/papers:/papers paperkit python -m paperkit.mcp_server
+
+It only sees files that are directly in this folder, no other folders and no links. Results are
+new files beside them, the old ones are never changed. The tools with a password or a key are
+not there, and web page, summary, ask and translate neither. Compare gives its text back to
+the program, so a program that uses a model in the cloud sends it there.
 
 ## Command line
 
