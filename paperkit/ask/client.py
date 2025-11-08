@@ -1,12 +1,8 @@
-from typing import TypeVar
-
 import httpx
 from ollama import Client, ResponseError
 from pydantic import BaseModel, ValidationError
 
 from paperkit import settings
-
-Answer = TypeVar('Answer', bound=BaseModel)
 
 CHECK_SECONDS = 3
 
@@ -41,7 +37,7 @@ def check_model() -> None:
         raise missing()
 
 
-def ask_model(rules: str, text: str, answer: type[Answer]) -> Answer:
+def ask_model[Answer: BaseModel](rules: str, text: str, answer: type[Answer]) -> Answer:
     """Sends one question to the local model and reads the answer into a pydantic class."""
     client = Client(settings.OLLAMA_URL, timeout=settings.MODEL_SECONDS)
     try:

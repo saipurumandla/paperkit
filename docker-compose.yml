@@ -30,7 +30,7 @@ services:
     command: python -m paperkit.worker
 
   redis:
-    image: redis:6-alpine
+    image: redis:8-alpine
     restart: unless-stopped
     # jobs live only some hours, nothing to save on disk
     command: redis-server --save ""

@@ -178,7 +178,7 @@ There is no login. Keep it in your home network, or put a proxy with a password 
 
 ## Install without docker
 
-Needs Python 3.13 and some system packages. On Debian or Ubuntu:
+Needs Python 3.14 and some system packages. On Debian or Ubuntu:
 
     sudo apt-get install redis-server ghostscript poppler-utils \
         libpango-1.0-0 libpangoft2-1.0-0 \

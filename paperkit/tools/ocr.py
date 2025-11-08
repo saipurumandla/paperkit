@@ -34,8 +34,6 @@ LANGUAGES = {
     'tur': 'Turkish',
     'ukr': 'Ukrainian',
 }
-# with -m it does not start on python 3.13.4 and newer
-START = 'import sys; from ocrmypdf.__main__ import run; sys.exit(run())'
 ERRORS = {3: 'ocr is not installed correctly on this server'}
 
 
@@ -76,15 +74,15 @@ def ocr(name: str, output: str, language: str = 'eng', progress: Progress | None
 
     def watch(text: str) -> None:
         # ocrmypdf prints nothing useful, but it leaves one of these for every scanned page
-        ready = glob.glob(os.path.join(glob.escape(folder), '*', '0*_ocr_tess.txt'))
+        ready = glob.glob(os.path.join(glob.escape(folder), '*', '0*_ocr_hocr.txt'))
         if progress:
             progress(min(len(ready), pages), pages)
 
     run_program(
         [
             sys.executable,
-            '-c',
-            START,
+            '-m',
+            'ocrmypdf',
             '--output-type',
             'pdf',
             '--quiet',

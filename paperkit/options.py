@@ -1,4 +1,4 @@
-from typing import Annotated, Any, Literal, TypeVar
+from typing import Annotated, Any, Literal
 
 from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, SecretStr, ValidationError
 from pydantic.json_schema import SkipJsonSchema
@@ -178,10 +178,9 @@ MESSAGES = {
     'int_from_float': '{name} must be a whole number',
     'float_parsing': '{name} must be a number',
 }
-Model = TypeVar('Model', bound=Options)
 
 
-def read_options(model: type[Model], values: dict[str, Any]) -> Model:
+def read_options[Model: Options](model: type[Model], values: dict[str, Any]) -> Model:
     try:
         return model.model_validate(values)
     except ValidationError as e:
