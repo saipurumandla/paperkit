@@ -178,22 +178,24 @@ There is no login. Keep it in your home network, or put a proxy with a password 
 
 ## Install without docker
 
-Needs Python 3.14 and some system packages. On Debian or Ubuntu:
+Needs [uv](https://docs.astral.sh/uv/) and some system packages. uv also gets Python 3.14 when it is
+missing. On Debian or Ubuntu:
 
     sudo apt-get install redis-server ghostscript poppler-utils \
         libpango-1.0-0 libpangoft2-1.0-0 \
         libreoffice-writer libreoffice-calc libreoffice-impress \
         tesseract-ocr tesseract-ocr-deu qpdf unpaper
-    python3 -m venv env
-    env/bin/pip install .
+    uv sync --no-dev
+
+The versions of all Python packages are in `uv.lock`, so everybody gets the same ones.
 
 Ocr needs one `tesseract-ocr-...` package for every language, english is always there.
 Restart the web app after you add one.
 
 Try it on your own computer:
 
-    env/bin/uvicorn --reload --no-proxy-headers paperkit.app:app
-    env/bin/python -m paperkit.worker
+    uv run uvicorn --reload --no-proxy-headers paperkit.app:app
+    uv run python -m paperkit.worker
 
 The worker does the workflows and all tools with "yes" under slow in the [list](#api). It gets its
 work over Redis and must see the same folder as the web app. Run it as its own user that can not read your other files, because
@@ -201,8 +203,8 @@ documents from other people are opened there.
 
 ### Run on a server
 
-    env/bin/gunicorn -c deploy/gunicorn.conf.py paperkit.app:app
-    env/bin/python -m paperkit.worker
+    uv run gunicorn -c deploy/gunicorn.conf.py paperkit.app:app
+    uv run python -m paperkit.worker
 
 `deploy/nginx.conf` is an example for nginx in front of it. There is no login, so
 keep it in your home network.
@@ -317,7 +319,7 @@ Programs that speak [mcp](https://modelcontextprotocol.io) can use the tools too
 chat program on your computer. Give it one folder:
 
     {"mcpServers": {"paperkit": {
-        "command": "/path/to/paperkit/env/bin/paperkit-mcp",
+        "command": "/path/to/paperkit/.venv/bin/paperkit-mcp",
         "env": {"PAPERKIT_MCP_FOLDER": "/home/anna/papers"}}}}
 
 Or with docker, then nothing has to be installed:
@@ -334,15 +336,14 @@ the program, so a program that uses a model in the cloud sends it there.
 
 After the install above there is also a command:
 
-    paperkit merge january.pdf february.pdf -o bills.pdf
-    paperkit split bills.pdf -d pages -n 2
-    paperkit rotate scan.pdf 180 -p 1,4-6 -o fixed.pdf
-    paperkit remove scan.pdf 2,7-9 -o short.pdf
+    uv run paperkit merge january.pdf february.pdf -o bills.pdf
+    uv run paperkit split bills.pdf -d pages -n 2
+    uv run paperkit rotate scan.pdf 180 -p 1,4-6 -o fixed.pdf
+    uv run paperkit remove scan.pdf 2,7-9 -o short.pdf
 
 The input file is never changed.
 
 ## Tests
 
-    env/bin/pip install -e .[dev]
-    env/bin/python -m pytest
-    env/bin/ruff check . && env/bin/ruff format --check .
+    uv run pytest
+    uv run ruff check . && uv run ruff format --check .

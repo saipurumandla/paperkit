@@ -9,9 +9,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
+COPY --from=ghcr.io/astral-sh/uv:0.9.13 /uv /bin/uv
 # only the packages, so a change in the code does not install them again
-COPY pyproject.toml README.md ./
-RUN pip install --no-cache-dir .
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-dev --no-install-project --no-cache
+ENV PATH=/app/.venv/bin:$PATH
 
 COPY deploy deploy
 COPY paperkit paperkit

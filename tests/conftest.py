@@ -56,6 +56,12 @@ def queue(redis_server, monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_real_redis(monkeypatch):
+    # a redis on this computer would count all tests as one visitor
+    monkeypatch.setattr(jobs, 'connection', redis.Redis(port=9))
+
+
+@pytest.fixture(autouse=True)
 def no_real_model(monkeypatch):
     # a real ollama on this computer must not take part in the tests
     monkeypatch.setattr(settings, 'OLLAMA_URL', 'http://127.0.0.1:9')
