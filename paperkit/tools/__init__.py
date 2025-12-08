@@ -12,6 +12,7 @@ from paperkit.tools.find import find_text
 from paperkit.tools.hidden import find_hidden_data, remove_hidden_data
 from paperkit.tools.images import images_to_pdf
 from paperkit.tools.jpg import pdf_to_jpg
+from paperkit.tools.markdown import pdf_to_markdown
 from paperkit.tools.merge import merge
 from paperkit.tools.numbers import add_page_numbers
 from paperkit.tools.ocr import ocr, ocr_languages

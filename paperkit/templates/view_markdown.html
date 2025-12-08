@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ job.name }} as markdown{% endblock %}
+{% block page %}
+<div class="work">
+  <div class="desk pairs">
+    {% for number, text in pages.items() %}
+    <section id="page-{{ number }}" aria-label="Page {{ number }}">
+      <div class="sheet">
+        {% if text %}<pre>{{ text }}</pre>{% else %}<p class="hint">No text on this page.</p>{% endif %}
+      </div>
+      <figure>
+        <figcaption><span class="tab">{{ number }}</span></figcaption>
+        <div><img src="/job/{{ job.id }}/picture/page-{{ number }}.jpg" alt="Page {{ number }}" loading="lazy"></div>
+      </figure>
+    </section>
+    {% endfor %}
+  </div>
+  <div class="side">
+    <h1>Markdown</h1>
+    <p>{{ job.name }}</p>
+    <p class="hint">Compare it with the pages. Text in columns or in a drawing can be in another order.</p>
+    <p><button type="button" class="quiet" id="copy">Copy all</button></p>
+    <p class="hint" id="copy-note" aria-live="polite"></p>
+    <div class="go">
+      <a class="button main" href="/job/{{ job.id }}/file">Download document.md</a>
+      <p class="hint"><a href="{{ tool.url }}">Do another one</a></p>
+    </div>
+  </div>
+</div>
+<script type="module" src="/static/js/copytext.js"></script>
+{% endblock %}

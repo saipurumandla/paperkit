@@ -67,7 +67,7 @@ def test_every_tool_after_another(client, worker, everything, tool):  # noqa: F8
     job = finish(client, text(*steps), everything)
     assert job.get('error') is None
     assert [step['state'] for step in job['steps']] == ['done'] * len(steps)
-    start = b'%PDF-' if tool.gives == 'pdf' else b'PK'
+    start = {'pdf': b'%PDF-', 'md': b'Write to'}.get(tool.gives, b'PK')
     assert client.get(job['file']).content.startswith(start)
 
 

@@ -1881,6 +1881,13 @@ figure .quote {
   box-shadow: 0 0 0 6px var(--pale);
 }
 
+.sheet pre {
+  margin: 0;
+  font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 /* messages lie on the desk like a paper slip */
 main.table {
   max-width: none;

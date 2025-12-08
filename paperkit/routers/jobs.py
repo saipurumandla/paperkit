@@ -58,6 +58,9 @@ def show_job(job_id: str):
     if size and job['tool'] == 'ask':
         view = load_view(job['folder'])
         return page('view_ask.html', job=job, tool=TOOLS['ask'], **view)
+    if size and job['tool'] == 'markdown':
+        view = load_view(job['folder'])
+        return page('view_markdown.html', job=job, tool=TOOLS['markdown'], **view)
     if size and job['tool'] == 'translate':
         view = load_view(job['folder'])
         return page('view_translate.html', job=job, tool=TOOLS['translate'], **view)

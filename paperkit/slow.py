@@ -146,6 +146,15 @@ def summary(files, folder, options, progress):
     return output
 
 
+def markdown(files, folder, options, progress):
+    path = list(files)[0]
+    output = os.path.join(folder, 'document.md')
+    texts = tools.pdf_to_markdown(path, output, options.pages, progress)
+    tools.draw_pages(path, texts, os.path.join(folder, 'pictures'))
+    save_view(folder, {'pages': texts})
+    return output
+
+
 def tables(files, folder, options, progress):
     found = tools.find_tables(list(files)[0], options.borders, options.pages, progress)
     save_view(folder, [table._asdict() for table in found])
@@ -182,6 +191,7 @@ SLOW_TOOLS = {
     'office': office,
     'pdf_to_jpg': pdf_to_jpg,
     'pdf_to_word': pdf_to_word,
+    'markdown': markdown,
     'summary': summary,
     'tables': tables,
     'repair': repair,

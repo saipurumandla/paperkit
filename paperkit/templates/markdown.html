@@ -1,0 +1,14 @@
+{% extends "tool.html" %}
+{% block options %}
+<p class="hint with-pages">Click the pages you want to have, or type the numbers.</p>
+<div class="field">
+  <label for="pages">Only these pages</label>
+  <input type="text" name="pages" id="pages" placeholder="1,4-6" value="{{ form.pages }}">
+  <p class="hint">Leave empty for all pages.</p>
+</div>
+<p class="hint">You get a .md file with paragraphs, lists, bold and italic words, for notes, a wiki or a program with a model. Pictures are left out. A scan needs ocr first.</p>
+{% endblock %}
+{% block button %}Make markdown{% endblock %}
+{% block after %}<p class="hint">You see it beside the pages before you download it.</p>{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/choose.js"></script>{% endblock %}
+{% block look %}take{% endblock %}
