@@ -1,7 +1,15 @@
 import pytest
 from helpers import make_pdf
+from reportlab.lib import colors
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-from reportlab.platypus import ListFlowable, Paragraph, Preformatted, SimpleDocTemplate
+from reportlab.platypus import (
+    ListFlowable,
+    Paragraph,
+    Preformatted,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+)
 from test_jobs import work
 from test_ocr import make_scan
 
@@ -63,6 +71,42 @@ def test_lists(tmpdir):
 def test_word_cut_at_the_end_of_a_line(tmpdir):
     assert convert(tmpdir, 'The agree-<br/>ment of Baden-<br/>Baden') == (
         'The agreement of Baden-Baden\n'
+    )
+
+
+def test_titles(tmpdir):
+    styles = getSampleStyleSheet()
+    body = 'This is the normal text of the letter. ' * 5
+    text = convert(
+        tmpdir,
+        Paragraph('Offer for the new <i>roof</i>', styles['Title']),
+        body,
+        Paragraph('1. What we do', styles['Heading2']),
+        body,
+        Paragraph('<b>Material</b>', NORMAL),
+        Spacer(1, 12),
+        '<b>Price:</b> 900 euro',
+        Paragraph('2. When we come', styles['Heading2']),
+        '<b>Really.</b>',
+    )
+    titles = [line for line in text.splitlines() if line.startswith('#')]
+    assert titles == [
+        '# Offer for the new *roof*',
+        '## 1. What we do',
+        '### Material',
+        '## 2. When we come',
+    ]
+    assert '**Price:** 900 euro' in text and '**Really.**' in text
+
+
+def test_table(tmpdir):
+    rows = [['Item', 'Price'], ['Chair | blue', '49.90'], ['Table', '']]
+    table = Table(rows, style=[('GRID', (0, 0), (-1, -1), 1, colors.black)])
+    text = convert(tmpdir, 'This is before the table.', table, 'This is after the table.')
+    assert text == (
+        'This is before the table.\n\n'
+        '| Item | Price |\n| --- | --- |\n| Chair \\| blue | 49.90 |\n| Table |  |\n\n'
+        'This is after the table.\n'
     )
 
 
