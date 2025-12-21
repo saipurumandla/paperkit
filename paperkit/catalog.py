@@ -91,6 +91,10 @@ GROUPS = [
              options.Compare, least=2, many=True, ordered=True,
              words='difference changes versions diff', gives='txt or pdf'),
     ]),
+    ('Keep for years', [
+        Tool('pdfa', 'Pdf/a for archive', 'looks the same in 20 years', 'archive',
+             words='pdfa archive long time office court keep convert'),
+    ]),
     ('Read for me', [
         Tool('summary', 'Summary', 'the main points with page numbers', 'book-open',
              options.Summary, model=True,

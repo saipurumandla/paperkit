@@ -1,0 +1,12 @@
+{% extends "tool.html" %}
+{% block options %}
+<p class="hint">Makes a pdf/a, the kind of pdf that many offices and archives want. The file gets its own fonts and colors inside, so it looks the same in many years and on every computer.</p>
+<ul class="plain">
+  <li>Scripts, sound, video and attached files are left out</li>
+  <li>Form fields are printed on the page</li>
+  <li>An old signature is not valid any more, sign the new file after it</li>
+</ul>
+<p class="hint">It is the type PDF/A-2b. Keep the old file too when it is signed.</p>
+{% endblock %}
+{% block button %}Make pdf/a{% endblock %}
+{% block after %}<p class="hint">The next page shows how far it is.</p>{% endblock %}

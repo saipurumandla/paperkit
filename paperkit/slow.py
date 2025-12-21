@@ -163,6 +163,12 @@ def tables(files, folder, options, progress):
     return output
 
 
+def pdfa(files, folder, options, progress):
+    output = os.path.join(folder, 'archive.pdf')
+    tools.convert_to_pdfa(list(files)[0], output, progress)
+    return output
+
+
 def repair(files, folder, options, progress):
     output = os.path.join(folder, 'repaired.pdf')
     tools.repair(list(files)[0], output)
@@ -194,6 +200,7 @@ SLOW_TOOLS = {
     'markdown': markdown,
     'summary': summary,
     'tables': tables,
+    'pdfa': pdfa,
     'repair': repair,
     'straighten': straighten,
     'translate': translate_pages,
