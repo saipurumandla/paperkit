@@ -11,6 +11,12 @@ from paperkit.tools.common import (
     run_program,
 )
 
+PRINTED = 4
+# hidden, or only on paper
+HIDDEN = 2 | 32
+# invisible when the reader does not know it, and toggled by the mouse
+NOT_IN_PDFA = 1 | 256
+
 # tells the reader what the colors mean, every pdf/a file needs it
 DEFINITION = """%!
 [ /_objdef {{icc}} /type /stream /OBJ pdfmark
@@ -21,6 +27,16 @@ DEFINITION = """%!
   /OutputConditionIdentifier (sRGB) >> /PUT pdfmark
 [ {{Catalog}} << /OutputIntents [ {{intent}} ] >> /PUT pdfmark
 """
+
+
+def prepare(pdf: pikepdf.Pdf) -> None:
+    """Ghostscript drops links and notes that are not made for printing."""
+    for page in pdf.pages:
+        for note in page.get('/Annots', []):
+            flags = int(note.get('/F', 0))
+            # a note without its own picture is not allowed
+            if not flags & HIDDEN and (note.get('/Subtype') == '/Link' or '/AP' in note):
+                note.F = flags & ~NOT_IN_PDFA | PRINTED
 
 
 def finish(pdf: pikepdf.Pdf) -> None:
@@ -51,7 +67,10 @@ def convert_to_pdfa(name: str, output: str, progress: Progress | None = None) ->
         # ghostscript runs anything else as a postscript program
         if f.read(5) != b'%PDF-':
             raise damaged(name)
-    icc, definition = output + '.icc', output + '.ps'
+    source, icc, definition = (output + end for end in ('.source', '.icc', '.ps'))
+    with pikepdf.open(name) as pdf:
+        prepare(pdf)
+        pdf.save(source)
     with open(icc, 'wb') as f:
         f.write(ImageCms.ImageCmsProfile(ImageCms.createProfile('sRGB')).tobytes())
     with open(definition, 'w') as f:
@@ -77,12 +96,13 @@ def convert_to_pdfa(name: str, output: str, progress: Progress | None = None) ->
                 '-dAutoRotatePages=/None',
                 '-sOutputFile=' + output,
                 definition,
-                name,
+                source,
             ],
             name,
             watch,
         )
     finally:
+        os.remove(source)
         os.remove(icc)
         os.remove(definition)
     if len(open_pdf(output).pages) != pages:

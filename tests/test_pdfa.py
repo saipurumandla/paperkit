@@ -82,3 +82,18 @@ def test_route(client, queue, tmpdir):
         r = client.post('/pdfa', files={'files': ('a.pdf', f)})
     work()
     assert b'OutputIntents' in client.get(f'{r.url}/file').content
+
+
+def test_links_and_notes_stay(tmpdir):
+    path, out = str(tmpdir.join('a.pdf')), str(tmpdir.join('out.pdf'))
+    with fitz.open(make_pdf(tmpdir.join('plain.pdf'), [201, 202])) as doc:
+        box = fitz.Rect(10, 10, 60, 30)
+        doc[0].insert_link({'kind': fitz.LINK_URI, 'from': box, 'uri': 'https://example.org/'})
+        doc[0].insert_link({'kind': fitz.LINK_GOTO, 'from': box + (0, 30, 0, 30), 'page': 1})
+        doc[0].add_rect_annot(box + (0, 60, 0, 60))
+        doc.save(path)
+    tools.convert_to_pdfa(path, out)
+    with fitz.open(out) as doc:
+        links = doc[0].get_links()
+        assert links[0]['uri'] == 'https://example.org/' and links[1]['page'] == 1
+        assert [note.type[1] for note in doc[0].annots()] == ['Square']
