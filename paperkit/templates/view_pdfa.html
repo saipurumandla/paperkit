@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{% if report and not report.passed %}This file is not a correct pdf/a{% else %}Your file is ready{% endif %}{% endblock %}
+{% block content %}
+<p class="what">{{ tool.title }}, {{ job.name }}</p>
+{% if not report %}
+<p>The file says that it is a PDF/A-2b, but nobody checked it. VeraPDF is missing on this server or could not read the file.</p>
+{% elif report.passed %}
+<p>{{ report.program }} checked {{ report.rules }} rules for PDF/A-2b and found no problem.</p>
+{% else %}
+<p>{{ report.program }} checked {{ report.rules }} rules for PDF/A-2b and found {{ report.problems | length }} problem{{ 's' if report.problems | length > 1 }}. An archive will maybe not take the file.</p>
+<ol class="problems">
+  {% for problem in report.problems %}
+  <li>{{ problem.text }} <small>{% if problem.page %}page {{ problem.page }}, {% endif %}rule {{ problem.clause }}{% if problem.count > 1 %}, {{ problem.count }} times{% endif %}</small></li>
+  {% endfor %}
+</ol>
+{% endif %}
+<p><a class="button" href="/job/{{ job.id }}/file">Download {{ filename }}</a></p>
+<p class="hint">{{ size | filesizeformat }}. {% if report %}This check is about the file. Look at the pages yourself too, and ask the office if it wants another type of pdf/a.{% endif %}</p>
+<p><a href="{{ tool.url }}">Do another one</a></p>
+{% endblock %}

@@ -1888,6 +1888,19 @@ figure .quote {
   overflow-wrap: anywhere;
 }
 
+.problems {
+  padding-left: 1.4em;
+}
+
+.problems li {
+  margin: 10px 0;
+}
+
+.problems small {
+  display: block;
+  color: var(--gray);
+}
+
 /* messages lie on the desk like a paper slip */
 main.table {
   max-width: none;

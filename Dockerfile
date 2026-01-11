@@ -5,8 +5,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libpango-1.0-0 libpangoft2-1.0-0 shared-mime-info \
         libreoffice-writer libreoffice-calc libreoffice-impress \
         tesseract-ocr tesseract-ocr-deu \
+        default-jre-headless \
         fonts-dejavu-core fonts-liberation fonts-crosextra-carlito fonts-crosextra-caladea \
     && rm -rf /var/lib/apt/lists/*
+
+# checks the pdf/a files, it is written in java
+COPY --from=verapdf/cli:v1.28.2 /opt/verapdf /opt/verapdf
+RUN ln -s /opt/verapdf/verapdf /usr/local/bin/verapdf
 
 WORKDIR /app
 COPY --from=ghcr.io/astral-sh/uv:0.9.13 /uv /bin/uv

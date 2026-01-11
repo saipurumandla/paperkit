@@ -9,8 +9,10 @@ from reportlab.pdfgen.canvas import Canvas
 from test_jobs import work
 
 from paperkit import tools
+from paperkit.checks import pdfa
 
 pytestmark = pytest.mark.skipif(not shutil.which('gs'), reason='ghostscript is not installed')
+needs_vera = pytest.mark.skipif(not shutil.which('verapdf'), reason='verapdf is not installed')
 
 
 def test_fonts_colors_and_label_are_inside(tmpdir):
@@ -74,7 +76,7 @@ def test_postscript_program(tmpdir):
         tools.convert_to_pdfa(str(path), str(tmpdir.join('out.pdf')))
 
 
-def test_route(client, queue, tmpdir):
+def convert(client, tmpdir):
     c = Canvas(str(tmpdir.join('a.pdf')))
     c.drawString(60, 700, 'Minutes 2025')
     c.save()
@@ -82,6 +84,42 @@ def test_route(client, queue, tmpdir):
         r = client.post('/pdfa', files={'files': ('a.pdf', f)})
     work()
     assert b'OutputIntents' in client.get(f'{r.url}/file').content
+    return client.get(r.url).text
+
+
+@needs_vera
+def test_result_is_checked(client, queue, tmpdir):
+    page = convert(client, tmpdir)
+    assert 'veraPDF' in page and 'found no problem' in page
+
+
+def test_without_verapdf(client, queue, tmpdir, monkeypatch):
+    monkeypatch.setattr('paperkit.slow.check_pdfa', lambda name: None)
+    assert 'nobody checked it' in convert(client, tmpdir)
+
+
+@needs_vera
+def test_problems(tmpdir):
+    report = pdfa.check_pdfa(make_pdf(tmpdir.join('a.pdf'), [201, 202]))
+    assert not report.passed
+    assert any(problem.page == 1 and 'embedded' in problem.text for problem in report.problems)
+
+
+@needs_vera
+@pytest.mark.parametrize('data', [b'', b'%PDF-1.4\nnothing'])
+def test_check_of_a_broken_file(tmpdir, data):
+    path = tmpdir.join('a.pdf')
+    path.write_binary(data)
+    assert pdfa.check_pdfa(str(path)) is None
+
+
+def test_problems_on_the_page(client, queue, tmpdir, monkeypatch):
+    problem = pdfa.Problem('The font <b> is missing', '6.2', 3, 2)
+    report = pdfa.Report('veraPDF 1', False, 144, [problem])
+    monkeypatch.setattr('paperkit.slow.check_pdfa', lambda name: report)
+    page = convert(client, tmpdir)
+    assert 'This file is not a correct pdf/a' in page and 'found 1 problem.' in page
+    assert 'The font &lt;b&gt; is missing <small>page 2, rule 6.2, 3 times</small>' in page
 
 
 def test_links_and_notes_stay(tmpdir):

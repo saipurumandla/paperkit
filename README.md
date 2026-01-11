@@ -28,6 +28,7 @@ Then open http://localhost:8000.
 | Pdf to jpg | all pages or only some, in 75, 150 or 300 dpi |
 | Extract images | all images of a pdf, as zip |
 | Pdf to word | a .docx with text, tables and pictures, lines can break at other places |
+| Pdf to markdown | titles, lists and tables as text, you see it beside the pages |
 | Pdf to excel | finds the tables and shows them before the download, every table is a sheet |
 | Compare | two versions of a file, every word that changed or how the pages look |
 | Compress | three levels, for scans |
@@ -41,6 +42,7 @@ Then open http://localhost:8000.
 | Remove hidden data | author, title, dates, attached files, scripts, names in comments, camera data in photos, old versions. Shows what it found first |
 | Redact | black boxes, text and pictures under them are cut out of the file |
 | Sign | draw your signature on the page, or sign with your .p12 or .pfx key file, or both |
+| Pdf/a for archive | PDF/A-2b, fonts and colors are inside the file, checked with veraPDF |
 | Web page to pdf | public pages only, no javascript |
 | Summary | the main points of a file, every one with its page |
 | Ask | one question, one answer with the page it is written on |
@@ -188,6 +190,10 @@ missing. On Debian or Ubuntu:
     uv sync --no-dev
 
 The versions of all Python packages are in `uv.lock`, so everybody gets the same ones.
+
+[veraPDF](https://verapdf.org) checks the pdf/a files. It needs java, and its installer puts a program
+`verapdf` in a folder of your choice, this folder must be in the `PATH`. Without it the files are
+made but not checked, and the page says so. The docker image has it.
 
 Ocr needs one `tesseract-ocr-...` package for every language, english is always there.
 Restart the web app after you add one.

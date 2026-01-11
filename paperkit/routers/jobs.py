@@ -68,12 +68,14 @@ def show_job(job_id: str):
         view = load_view(job['folder'])
         numbers = sorted({point['page'] for point in view['points']})
         return page('view_summary.html', job=job, tool=TOOLS['summary'], numbers=numbers, **view)
+    view = load_view(job['folder']) if size and job['tool'] == 'pdfa' else {}
     return page(
-        'job.html',
+        'view_pdfa.html' if view else 'job.html',
         job=job,
         tool=TOOLS.get(job['tool'], WORKFLOW),
         size=size,
         filename=os.path.basename(job['result']),
+        **view,
     )
 
 

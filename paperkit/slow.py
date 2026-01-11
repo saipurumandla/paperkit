@@ -7,6 +7,7 @@ from paperkit.ask.quotes import mark_words
 from paperkit.ask.summary import summarize, write_summary
 from paperkit.ask.text import pages_without_text, read_pages
 from paperkit.ask.translate import translate, write_word
+from paperkit.checks.pdfa import check_pdfa
 from paperkit.files import make_zip
 from paperkit.views import save_view
 
@@ -166,6 +167,11 @@ def tables(files, folder, options, progress):
 def pdfa(files, folder, options, progress):
     output = os.path.join(folder, 'archive.pdf')
     tools.convert_to_pdfa(list(files)[0], output, progress)
+    report = check_pdfa(output)
+    if report:
+        problems = [problem._asdict() for problem in report.problems]
+        report = {**report._asdict(), 'problems': problems}
+    save_view(folder, {'report': report})
     return output
 
 
