@@ -8,8 +8,9 @@ from paperkit import options
 # gives is what comes out, only a pdf can go into the next tool
 # ordered means the files stay in the order of the form and there are exactly that many
 # model means it needs ollama
-FIELDS = 'name title text icon options kind least many here extra words gives ordered model'
-DEFAULTS = (options.Options, 'pdf', 1, False, False, (), '', 'pdf', False, False)
+# check means it answers something about the file and gives no new one
+FIELDS = 'name title text icon options kind least many here extra words gives ordered model check'
+DEFAULTS = (options.Options, 'pdf', 1, False, False, (), '', 'pdf', False, False, False)
 
 
 class Tool(namedtuple('Tool', FIELDS, defaults=DEFAULTS)):
@@ -24,7 +25,9 @@ class Tool(namedtuple('Tool', FIELDS, defaults=DEFAULTS)):
     @property
     def in_workflows(self):
         # the options of a workflow wait in redis, no place for passwords and keys
-        return not self.extra and not self.ordered and not options.has_secret(self.options)
+        if self.check or self.extra or self.ordered:
+            return False
+        return not options.has_secret(self.options)
 
 
 # fmt: off
@@ -94,6 +97,8 @@ GROUPS = [
     ('Keep for years', [
         Tool('pdfa', 'Pdf/a for archive', 'looks the same in 20 years', 'archive',
              words='pdfa archive long time office court keep convert'),
+        Tool('signatures', 'Check signatures', 'who signed, and was it changed', 'check-square',
+             words='verify signed certificate key who valid', gives='txt', check=True),
     ]),
     ('Read for me', [
         Tool('summary', 'Summary', 'the main points with page numbers', 'book-open',

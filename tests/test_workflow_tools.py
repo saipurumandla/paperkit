@@ -116,4 +116,4 @@ def test_the_upload_is_not_changed(client, queue, everything):
 def test_names_in_every_kind_of_tool():
     # a new tool has to say if it can be in a workflow
     left_out = {tool.name for tool in TOOLS.values() if not tool.in_workflows}
-    assert left_out == {'sign', 'password', 'unlock', 'compare'}
+    assert left_out == {'sign', 'password', 'unlock', 'compare', 'signatures'}

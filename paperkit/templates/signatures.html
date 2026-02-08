@@ -1,0 +1,8 @@
+{% extends "tool.html" %}
+{% block options %}
+<p>Shows the name in every signature, and if the file was changed after somebody signed it.</p>
+<p class="hint">Only for signatures made with a key or a card. A drawn signature is a picture, nobody can check it here.</p>
+{% endblock %}
+{% block button %}Check signatures{% endblock %}
+{% block after %}<p class="hint">The next page shows what it found.</p>{% endblock %}
+{% block look %}take{% endblock %}

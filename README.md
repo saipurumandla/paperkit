@@ -43,6 +43,7 @@ Then open http://localhost:8000.
 | Redact | black boxes, text and pictures under them are cut out of the file |
 | Sign | draw your signature on the page, or sign with your .p12 or .pfx key file, or both |
 | Pdf/a for archive | PDF/A-2b, fonts and colors are inside the file, checked with veraPDF |
+| Check signatures | who signed, and if the file was changed later |
 | Web page to pdf | public pages only, no javascript |
 | Summary | the main points of a file, every one with its page |
 | Ask | one question, one answer with the page it is written on |
@@ -151,6 +152,10 @@ proves nothing. With a key file pdf readers see every later change of the file. 
 A pdf reader shows a warning for a homemade one, because nobody checked who you are. It still
 sees if the file was changed. The key is used in memory and not saved. The time in the
 signature is the clock of your server.
+
+Check signatures reads the name in the certificate and looks if the file is still the same after
+it was signed. It does not know if the name is real: it has no list of trusted companies and does
+not ask anybody if the certificate was blocked.
 
 Paperkit can not tell you if a signature counts for a contract. Files that are signed already
 can get one more signature. All other tools write a new file, and then old signatures are gone

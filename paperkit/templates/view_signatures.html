@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% set count = signatures | length %}
+{% block title %}{% if count %}{{ count }} signature{{ 's' if count > 1 }}{% else %}No signature found{% endif %}{% endblock %}
+{% block page %}
+<div class="work">
+  <div class="desk found">
+    <p class="what">{{ job.name }}</p>
+    {% for one in signatures %}
+    <section class="sheet signature">
+      <h2>{{ one.name or 'No name' }}</h2>
+      <p class="{{ 'good' if one.state in ('same', 'signed again') else 'bad' }}">{{ sentences[one.state] }}</p>
+      <dl>
+        {% if one.company %}<dt>Company</dt><dd>{{ one.company }}</dd>{% endif %}
+        {% if one.email %}<dt>Email</dt><dd>{{ one.email }}</dd>{% endif %}
+        {% if one.time %}<dt>Signed</dt><dd>{{ one.time }}, by the clock of the signer{% if one.expired %}. The certificate was not valid at this time{% endif %}</dd>{% endif %}
+        {% if one.reason %}<dt>Reason</dt><dd>{{ one.reason }}</dd>{% endif %}
+        {% if one.name %}<dt>Name from</dt><dd>{% if one.homemade %}the signer. The certificate is homemade, anybody can write any name in it{% else %}{{ one.issuer or 'nobody' }}, not checked by paperkit{% endif %}</dd>{% endif %}
+        <dt>Place</dt><dd>{% if one.page %}page {{ one.page }}{% else %}nothing to see on the pages{% endif %}</dd>
+      </dl>
+    </section>
+    {% else %}
+    <section class="sheet signature">
+      <p>There is no signature with a key in this file. If you see a name on a page it is only a picture or text.</p>
+    </section>
+    {% endfor %}
+    {% if empty %}<p class="hint">{{ empty }} field{{ 's' if empty > 1 }} for a signature {{ 'are' if empty > 1 else 'is' }} still empty.</p>{% endif %}
+    {% if stamps %}<p class="hint">The file has {{ stamps }} time stamp{{ 's' if stamps > 1 }} too, {{ 'they were' if stamps > 1 else 'it was' }} not checked.</p>{% endif %}
+  </div>
+  <div class="side">
+    <h1>{{ self.title() }}</h1>
+    {% if count %}
+    <p>Checked: that the signed part of the file is still the same, and what came after it.</p>
+    <p>Not checked: if the name is the real person, if the certificate was blocked, and if the signature counts for a contract.</p>
+    <p class="hint">To be sure about the name, ask the person or the office with a phone number you already know.</p>
+    {% endif %}
+    <div class="go">
+      <a class="button main" href="/job/{{ job.id }}/file">Download signatures.txt</a>
+      <p class="hint"><a href="{{ tool.url }}">Check another one</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

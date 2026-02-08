@@ -1901,6 +1901,36 @@ figure .quote {
   color: var(--gray);
 }
 
+.signature {
+  max-width: 720px;
+}
+
+.signature .good,
+.signature .bad {
+  margin: 0 0 16px;
+  font-weight: 600;
+}
+
+.signature .bad {
+  color: var(--bad);
+}
+
+.signature dl {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 8px 16px;
+  margin: 0;
+}
+
+.signature dt {
+  color: var(--gray);
+}
+
+.signature dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 /* messages lie on the desk like a paper slip */
 main.table {
   max-width: none;
