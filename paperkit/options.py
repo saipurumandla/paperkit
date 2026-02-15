@@ -124,6 +124,10 @@ class Ocr(Options):
     )
 
 
+class Flatten(Options):
+    what: Literal['all', 'form', 'notes'] = Field('all', title='Make part of the page')
+
+
 class Fill(Options):
     values: str = Field(title='Values', description='json, like {"name": "Anna", "agree": true}')
 

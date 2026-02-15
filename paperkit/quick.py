@@ -113,6 +113,12 @@ def fill(files, folder, options):
     return output
 
 
+def flatten(files, folder, options):
+    output = os.path.join(folder, 'flat.pdf')
+    tools.flatten(list(files)[0], output, options.what)
+    return output
+
+
 def sign(files, folder, options):
     output = os.path.join(folder, 'signed.pdf')
     tools.sign(
@@ -140,6 +146,7 @@ QUICK_TOOLS = {
     'bates': bates,
     'password': password,
     'unlock': unlock,
+    'flatten': flatten,
     'hidden_data': hidden_data,
     'redact': redact,
     'fill': fill,

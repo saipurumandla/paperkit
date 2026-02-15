@@ -33,6 +33,7 @@ Then open http://localhost:8000.
 | Compare | two versions of a file, every word that changed or how the pages look |
 | Compress | three levels, for scans |
 | Fill a form | types into the fields of a pdf form, they stay open |
+| Flatten | form fields, notes and marks become part of the page, nobody can change them |
 | Watermark | a gray text on every page, you choose place and opacity |
 | Page numbers | with or without total, can begin after a cover page |
 | Bates numbers | one running number with a prefix over many files, as zip |

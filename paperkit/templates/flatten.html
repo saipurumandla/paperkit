@@ -1,0 +1,12 @@
+{% extends "tool.html" %}
+{% block options %}
+<fieldset>
+  <legend>Make part of the page</legend>
+  {% for value, text in [('all', 'Form fields and notes'), ('form', 'Only form fields'), ('notes', 'Only notes, lines and marks')] %}
+  <label class="choice"><input type="radio" name="what" value="{{ value }}"{% if (form.what or 'all') == value %} checked{% endif %}> {{ text }}</label>
+  {% endfor %}
+</fieldset>
+<p class="hint">It looks the same, but nobody can type in the form or move a mark. Good before you print a file or send it. Links still work.</p>
+<p class="hint">The text inside a closed note is gone, only its small picture stays. A signature is after this only a picture too, so keep the old file.</p>
+{% endblock %}
+{% block button %}Flatten{% endblock %}
