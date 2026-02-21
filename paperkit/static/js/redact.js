@@ -174,13 +174,28 @@ document.getElementById('add').addEventListener('click', () => {
   box.item.focus();
 });
 
+let suggested = [];
+
+function outline([, x, y, width, height]) {
+  const item = document.createElement('i');
+  layer.append(item);
+  showBox({item, x, y, width, height});
+}
+
+export function suggest(places) {
+  suggested = places;
+  showBoxes();
+}
+
 function showBoxes() {
   layer.textContent = '';
+  suggested.filter(place => place[0] === view.number).forEach(outline);
   boxes.filter(box => box.page === view.number).forEach(show);
 }
 
 showPages(showBoxes, () => {
   boxes = [];
+  suggested = [];
   search++;
   document.getElementById('answer').textContent = '';
   document.getElementById('places').hidden = false;

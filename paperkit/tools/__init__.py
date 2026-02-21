@@ -8,7 +8,7 @@ from paperkit.tools.crop import crop
 from paperkit.tools.draw import draw_pages
 from paperkit.tools.extract import extract_images
 from paperkit.tools.fill import fill_form
-from paperkit.tools.find import find_text
+from paperkit.tools.find import find_private, find_text, find_words
 from paperkit.tools.flatten import flatten
 from paperkit.tools.hidden import find_hidden_data, remove_hidden_data
 from paperkit.tools.images import images_to_pdf

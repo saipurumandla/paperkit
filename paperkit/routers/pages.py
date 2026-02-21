@@ -1,11 +1,13 @@
+import json
 import tempfile
 
 from fastapi import APIRouter, Depends
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse, StreamingResponse
 
 from paperkit import child, settings, tools
 from paperkit.answers import OPEN, read_form, send_file
 from paperkit.ask.client import NoModel, check_model
+from paperkit.ask.private import suggest
 from paperkit.catalog import TOOLS
 from paperkit.files import user_message
 from paperkit.pages import page
@@ -46,6 +48,30 @@ def find_text_to_redact(form=Depends(read_form)):
             return {'found': found}
         except ValueError as e:
             return JSONResponse({'error': user_message(e, files)}, 400)
+
+
+@router.post('/redact/suggest')
+def suggest_what_to_redact(form=Depends(read_form)):
+    """One line of json for every part of the file, a model needs time for each."""
+    folder = tempfile.TemporaryDirectory(prefix=PREFIX, dir=settings.FOLDER)
+    try:
+        files = save_uploads(form.uploads, folder.name, TOOLS['redact'])
+    except ValueError as e:
+        folder.cleanup()
+        return JSONResponse({'error': str(e)}, 400)
+
+    def lines():
+        with folder:
+            try:
+                for part in suggest(list(files)[0]):
+                    yield json.dumps(part) + '\n'
+            except ValueError as e:
+                yield json.dumps({'error': user_message(e, files)}) + '\n'
+
+    # nginx would keep the lines until the end
+    return StreamingResponse(
+        lines(), media_type='application/x-ndjson', headers={'X-Accel-Buffering': 'no'}
+    )
 
 
 def find_problem(tool):

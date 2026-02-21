@@ -20,6 +20,12 @@
     <button type="button" class="quiet" id="find">Find and cover</button>
     <p class="hint" id="answer" aria-live="polite"></p>
   </div>
+  <div class="field">
+    <button type="button" class="quiet" id="suggest">Suggest private text</button>
+    <p class="hint">Looks for accounts, cards, email and phone. With a local model also for names, addresses, birthdays, illness and more, then it needs a while for a long file.</p>
+    <p class="hint" id="reading" aria-live="polite"></p>
+    <div id="suggested"></div>
+  </div>
   <p id="count" aria-live="polite"></p>
   <button type="button" class="quiet" id="add">Add a box to this page</button>
   <p class="hint">Drag a box to move it. With the keyboard use the arrow keys, with shift they change the size. Delete takes it away.</p>
@@ -34,4 +40,5 @@
 {% block where %}Goes to this server when you look for text or press the button.{% endblock %}
 {% block button %}Redact{% endblock %}
 {% block after %}<p class="hint">Read the new file once before you send it. A name can be on more pages than you think.</p>{% endblock %}
-{% block scripts %}<script type="module" src="/static/js/redact.js"></script>{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/redact.js"></script>
+<script type="module" src="/static/js/suggest.js"></script>{% endblock %}

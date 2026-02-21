@@ -1039,7 +1039,7 @@ fieldset {
 
 #mark {
   position: absolute;
-  outline: 2px dashed var(--dark);
+  box-shadow: inset 0 -2px var(--dark);
   cursor: move;
 }
 
@@ -1928,6 +1928,37 @@ figure .quote {
 
 .signature dd {
   margin: 0;
+  overflow-wrap: anywhere;
+}
+
+#boxes i {
+  position: absolute;
+  background: rgba(255, 201, 60, 0.35);
+  box-shadow: inset 0 -2px var(--dark);
+  pointer-events: none;
+}
+
+#suggested h3 {
+  margin: 20px 0 6px;
+  font-size: 1em;
+}
+
+#suggested ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#suggested li {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+
+#suggested li span {
+  flex: 1;
   overflow-wrap: anywhere;
 }
 
