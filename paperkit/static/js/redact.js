@@ -21,6 +21,7 @@ function save() {
     ? `${countText(boxes.length, 'place')} on ${countText(pages, 'page')}` : 'No box yet.';
   button.textContent = boxes.length ? `Redact ${countText(boxes.length, 'place')}` : buttonText;
   button.disabled = !boxes.length;
+  layer.dispatchEvent(new Event('change'));
 }
 
 function showBox(box) {
@@ -42,7 +43,7 @@ function change(box, x, y, width, height) {
 
 function remove(box) {
   boxes = boxes.filter(other => other !== box);
-  box.item.remove();
+  showBoxes();
   save();
 }
 
@@ -120,7 +121,7 @@ view.paper.addEventListener('pointerdown', event => {
   }
 });
 
-function isCovered([page, x, y, width, height]) {
+export function isCovered([page, x, y, width, height]) {
   return boxes.some(box => box.page === page && box.x <= x + 0.1 && box.y <= y + 0.1 &&
     box.x + box.width >= x + width - 0.1 && box.y + box.height >= y + height - 0.1);
 }
@@ -142,13 +143,11 @@ async function find() {
     return;
   }
   const found = result.found.filter(place => !isCovered(place));
-  found.forEach(([page, x, y, width, height]) => boxes.push({page, x, y, width, height}));
   answer.textContent = !result.found.length ? 'Nothing found.'
     : !found.length ? 'All of them are covered already.'
       : `Covered ${countText(found.length, 'new place')} on page ` +
         writePages([...new Set(found.map(place => place[0]))]) + '.';
-  showBoxes();
-  save();
+  cover(found);
 }
 
 function startSearch() {
@@ -176,20 +175,41 @@ document.getElementById('add').addEventListener('click', () => {
 
 let suggested = [];
 
-function outline([, x, y, width, height]) {
-  const item = document.createElement('i');
+function outline(place) {
+  const item = document.createElement('button');
+  const [, x, y, width, height] = place;
+  item.type = 'button';
+  item.className = 'suggestion';
+  item.setAttribute('aria-label', 'Cover this suggestion');
+  item.addEventListener('click', () => cover([place]));
   layer.append(item);
   showBox({item, x, y, width, height});
 }
 
+// only shown on the pages, nothing is covered before somebody picks it
 export function suggest(places) {
   suggested = places;
   showBoxes();
 }
 
+export function cover(places) {
+  places.filter(place => !isCovered(place))
+    .forEach(([page, x, y, width, height]) => boxes.push({page, x, y, width, height}));
+  showBoxes();
+  save();
+}
+
+export function uncover(places) {
+  const same = (box, place) => place.every(
+    (value, i) => Math.abs(value - [box.page, box.x, box.y, box.width, box.height][i]) < 0.1);
+  boxes = boxes.filter(box => !places.some(place => same(box, place)));
+  showBoxes();
+  save();
+}
+
 function showBoxes() {
   layer.textContent = '';
-  suggested.filter(place => place[0] === view.number).forEach(outline);
+  suggested.filter(place => place[0] === view.number && !isCovered(place)).forEach(outline);
   boxes.filter(box => box.page === view.number).forEach(show);
 }
 

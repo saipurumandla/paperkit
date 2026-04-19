@@ -1214,6 +1214,7 @@ button:hover,
 }
 
 main .plain,
+#suggested .plain,
 .pair .plain,
 .go .plain {
   width: auto;
@@ -1931,16 +1932,23 @@ figure .quote {
   overflow-wrap: anywhere;
 }
 
-#boxes i {
-  position: absolute;
+#boxes .suggestion {
+  top: auto;
+  right: auto;
+  padding: 0;
   background: rgba(255, 201, 60, 0.35);
+  border: 0;
+  border-radius: 0;
   box-shadow: inset 0 -2px var(--dark);
-  pointer-events: none;
+  cursor: pointer;
 }
 
-#suggested h3 {
-  margin: 20px 0 6px;
-  font-size: 1em;
+#boxes .suggestion:hover {
+  background: rgba(29, 29, 27, 0.5);
+}
+
+#suggested fieldset {
+  margin: 20px 0 0;
 }
 
 #suggested ul {
@@ -1953,12 +1961,13 @@ figure .quote {
   display: flex;
   align-items: baseline;
   gap: 4px;
-  padding: 6px 0;
+  padding: 4px 0;
   border-top: 1px solid var(--line);
 }
 
-#suggested li span {
+#suggested li label {
   flex: 1;
+  margin: 0;
   overflow-wrap: anywhere;
 }
 

@@ -1,5 +1,5 @@
 import {countText} from './names.js';
-import {suggest} from './redact.js';
+import {cover, isCovered, suggest, uncover} from './redact.js';
 import {openPage, view} from './viewer.js';
 
 const KINDS = {
@@ -37,26 +37,58 @@ function pageButton(number) {
 
 function writeItem(item) {
   const line = document.createElement('li');
-  const text = document.createElement('span');
-  text.textContent = item.text;
-  line.append(text, ...[...new Set(item.places.map(place => place[0]))].slice(0, 5).map(pageButton));
+  const label = document.createElement('label');
+  const pages = [...new Set(item.places.map(place => place[0]))];
+  item.box = document.createElement('input');
+  item.box.type = 'checkbox';
+  item.box.addEventListener('change', () => {
+    (item.box.checked ? cover : uncover)(item.places);
+  });
+  label.className = 'choice';
+  label.append(item.box, ' ' + item.text);
+  line.append(label, ...pages.slice(0, 5).map(pageButton));
+  if (pages.length > 5) {
+    line.append(` +${pages.length - 5}`);
+  }
   return line;
 }
 
-function showList() {
-  list.textContent = '';
-  for (const kind of Object.keys(KINDS)) {
-    const items = found.filter(item => item.kind === kind);
-    if (items.length) {
-      const title = document.createElement('h3');
-      const lines = document.createElement('ul');
-      title.textContent = KINDS[kind];
-      lines.append(...items.map(writeItem));
-      list.append(title, lines);
-    }
+function writeKind(kind, items) {
+  const group = document.createElement('fieldset');
+  const title = document.createElement('legend');
+  const lines = document.createElement('ul');
+  title.textContent = KINDS[kind];
+  lines.append(...items.map(writeItem));
+  group.append(title, lines);
+  if (items.length > 1) {
+    const all = document.createElement('button');
+    all.type = 'button';
+    all.className = 'plain';
+    all.textContent = `Cover all ${items.length}`;
+    all.addEventListener('click', () => cover(items.flatMap(item => item.places)));
+    group.append(all);
   }
-  suggest(found.flatMap(item => item.places));
+  return group;
 }
+
+function showList() {
+  const groups = Object.keys(KINDS).map(kind => [kind, found.filter(item => item.kind === kind)]);
+  list.replaceChildren(...groups.filter(([, items]) => items.length)
+    .map(([kind, items]) => writeKind(kind, items)));
+  suggest(found.flatMap(item => item.places));
+  showChosen();
+}
+
+// the boxes decide, they can also come from the page
+function showChosen() {
+  found.forEach(item => {
+    const covered = item.places.filter(isCovered).length;
+    item.box.checked = covered === item.places.length;
+    item.box.indeterminate = covered > 0 && !item.box.checked;
+  });
+}
+
+document.getElementById('boxes').addEventListener('change', showChosen);
 
 function read(part) {
   if (part.error) {
@@ -70,7 +102,7 @@ function read(part) {
   } else {
     reading.textContent = (found.length ? `Found ${countText(found.length, 'text')}. ` : 'Nothing found. ') +
       (part.model === false ? 'There is no local model now, so names and addresses are not in this list.'
-        : 'It can miss some or be wrong, so read every page too.');
+        : 'Nothing is covered before you pick it. It can miss some, so read every page too.');
   }
 }
 

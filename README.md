@@ -140,7 +140,8 @@ in pictures needs ocr first, and not every way to write a phone number is known.
 
 Suggest private text makes a list of accounts, cards, email addresses and phone numbers. With a
 [local model](#local-model) also names, addresses, birthdays, illness, money and other numbers. It
-only shows them, nothing is covered or removed. The model misses things, so read the pages yourself.
+covers nothing alone, you pick from the list or on the page. The model misses things, so read the
+pages yourself.
 
 It can not know what you forgot. The length of a box also tells something, and the same name
 can be on another page. Read the result before you send it.
