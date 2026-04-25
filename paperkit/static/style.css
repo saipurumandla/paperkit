@@ -1971,6 +1971,39 @@ figure .quote {
   overflow-wrap: anywhere;
 }
 
+.invoices table {
+  font-size: 15px;
+}
+
+.invoices tbody + tbody {
+  border-top: 1px solid var(--line);
+}
+
+.invoices .day,
+.invoices .number {
+  white-space: nowrap;
+}
+
+.invoices small {
+  display: block;
+  color: var(--gray);
+}
+
+.invoices .marked {
+  background: var(--pale);
+}
+
+.invoices .marked td[colspan] {
+  padding-top: 0;
+  border: 0;
+}
+
+.sum {
+  margin: 0 0 8px;
+  font-size: 26px;
+  font-weight: bold;
+}
+
 /* messages lie on the desk like a paper slip */
 main.table {
   max-width: none;

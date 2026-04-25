@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% set count = invoices | length %}
+{% set marked = invoices | selectattr('problems') | list | length %}
+{% block title %}{{ count }} invoice{{ 's' if count > 1 }}{% endblock %}
+{% block page %}
+<div class="work">
+  <div class="desk found">
+    <section class="sheet invoices">
+      <div class="wide">
+        <table>
+          <thead><tr>
+            {% for key, title in columns.items() if key not in ('problems', 'currency', 'buyer') %}
+            <th{% if key in ('net', 'tax', 'total') %} class="number"{% endif %}>{{ title }}</th>
+            {% endfor %}
+          </tr></thead>
+          {% for one in invoices %}
+          <tbody{% if one.problems %} class="marked"{% endif %}>
+            <tr>
+              <td>{{ one.file }}</td>
+              <td>{{ one.seller }}{% if one.buyer %} <small>to {{ one.buyer }}</small>{% endif %}</td>
+              <td>{{ one.number }}</td>
+              <td class="day">{{ one.date }}</td>
+              <td class="day">{{ one.due }}</td>
+              <td class="number">{{ one.net }}</td>
+              <td class="number">{{ one.tax }}</td>
+              <td class="number"><strong>{{ one.total }}</strong> {% if one.total %}{{ one.currency }}{% endif %}</td>
+            </tr>
+            {% if one.problems %}
+            <tr><td colspan="8">Look at this one: {{ one.problems | join(', ') }}.</td></tr>
+            {% endif %}
+          </tbody>
+          {% endfor %}
+        </table>
+      </div>
+    </section>
+  </div>
+  <div class="side">
+    <h1>{{ self.title() }}</h1>
+    {% for currency, sum in sums.items() %}
+    <p class="sum">{{ sum }} {{ currency }}</p>
+    {% endfor %}
+    {% if marked %}<p>{{ marked }} of {{ count }} need{{ 's' if marked == 1 }} a look and {{ 'is' if marked == 1 else 'are' }} not in the sum.</p>{% endif %}
+    <p class="hint">Read by {{ model }} on this server. All sums and dates were found in the text, but it can take the wrong one. Compare with the invoice before you pay or send it to the tax office.</p>
+    <div class="go">
+      <a class="button main" href="/job/{{ job.id }}/file">Download invoices.xlsx</a>
+      <p class="hint"><a href="{{ tool.url }}">Do more of them</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -41,7 +41,8 @@ def find(job_id):
     if not saved:
         return None
     job = {name.decode(): value.decode() for name, value in saved.items()}
-    job.setdefault('unit', 'part' if job['tool'] in PARTS else 'step')
+    unit = 'file' if job['tool'] == 'invoices' else 'part' if job['tool'] in PARTS else 'step'
+    job.setdefault('unit', unit)
     job['steps'] = json.loads(job.get('steps', '[]'))
     if 'canceled' in job:
         job['state'] = 'canceled'

@@ -48,9 +48,10 @@ Then open http://localhost:8000.
 | Web page to pdf | public pages only, no javascript |
 | Summary | the main points of a file, every one with its page |
 | Ask | one question, one answer with the page it is written on |
+| Invoices to a table | number, date, tax and sum of many invoices in one excel file |
 | Translate | into 14 languages, every page beside its translation |
 
-Summary, ask and translate need a [local model](#local-model). Everything else works without it.
+Summary, ask, translate and invoices need a [local model](#local-model). Everything else works without it.
 
 Page numbers start with 1.
 
@@ -82,7 +83,7 @@ The model sees your sentence and not your file.
 
 ## Local model
 
-Summary, ask, translate and the suggested steps use [Ollama](https://ollama.com) on your own
+Summary, ask, translate, invoices and the suggested steps use [Ollama](https://ollama.com) on your own
 computer. No text goes to another company.
 
     docker compose --profile ask up -d
@@ -101,7 +102,8 @@ parts.
 It makes mistakes, so every point and every answer comes with its page and you see this page
 beside it. Ask only shows an answer when the model can copy the place from the document and
 paperkit finds the words there, or else it says that the answer is not in the document.
-Translate marks the lines where a number changed.
+Translate marks the lines where a number changed. Invoices looks up every number, date and name in
+the text again and marks a line when one is not there or the tax does not fit the sum.
 
 How good is it? qwen2.5:7b got 40 of 43 questions right, and for 11 of 12 questions without an
 answer in the file it said so. This is a small test with six short documents, see

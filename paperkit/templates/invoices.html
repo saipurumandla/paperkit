@@ -1,0 +1,11 @@
+{% extends "tool.html" %}
+{% block label %}Choose invoices{% endblock %}
+{% block it %}them{% endblock %}
+{% block multiple %}multiple{% endblock %}
+{% block options %}
+<p class="hint">Choose the invoices of a month or a year. Every file becomes one line with who sent it, number, date, last day to pay, tax and total.</p>
+<p class="hint">A model on this server reads the text, nothing goes to another company. Every number is looked up in the text again, and what does not fit is marked. A scan needs ocr first.</p>
+{% endblock %}
+{% block button %}Make a table{% endblock %}
+{% block many %}data-many="Make a table of {n} files"{% endblock %}
+{% block after %}<p class="hint">Some seconds for a file, on a computer without a graphics card more.</p>{% endblock %}

@@ -1,5 +1,7 @@
 import os
 import re
+from collections import Counter
+from decimal import Decimal
 
 from paperkit import settings, tools
 from paperkit.ask.question import answer_question, write_answer
@@ -10,6 +12,8 @@ from paperkit.ask.translate import translate, write_word
 from paperkit.checks.pdfa import check_pdfa
 from paperkit.checks.signatures import SENTENCES, check_signatures, write_signatures
 from paperkit.files import make_zip
+from paperkit.invoices.read import read_invoices
+from paperkit.invoices.sheet import COLUMNS, save_invoices
 from paperkit.views import save_view
 
 
@@ -61,6 +65,35 @@ def translate_pages(files, folder, options, progress):
     output = os.path.join(folder, 'translation.docx')
     write_word(paragraphs, output, view['rtl'])
     return output
+
+
+def invoices(files, folder, options, progress):
+    found = read_invoices(files, progress)
+    sums = Counter()
+    for invoice in found:
+        if invoice.total is not None and not invoice.problems:
+            sums[invoice.currency] += invoice.total
+    view = {
+        'columns': COLUMNS,
+        'invoices': [show_invoice(invoice) for invoice in found],
+        'sums': {currency: f'{total:,.2f}' for currency, total in sums.items()},
+        'model': settings.MODEL,
+    }
+    save_view(folder, view)
+    output = os.path.join(folder, 'invoices.xlsx')
+    save_invoices(found, output)
+    return output
+
+
+def show_invoice(invoice):
+    return {
+        key: f'{value:,.2f}'
+        if isinstance(value, Decimal)
+        else value
+        if isinstance(value, tuple)
+        else str(value or '')
+        for key, value in invoice._asdict().items()
+    }
 
 
 def blank(files, folder, options, progress):
@@ -215,6 +248,7 @@ SLOW_TOOLS = {
     'pdf_to_word': pdf_to_word,
     'markdown': markdown,
     'summary': summary,
+    'invoices': invoices,
     'tables': tables,
     'pdfa': pdfa,
     'repair': repair,
