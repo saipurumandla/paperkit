@@ -111,7 +111,7 @@ GROUPS = [
              options.Translate, model=True,
              words='translation language english german ai model', gives='docx'),
         Tool('invoices', 'Invoices to a table', 'number, date and sum of many bills', 'credit-card',
-             many=True, model=True,
+             many=True,
              words='bill receipt excel xlsx csv tax accounting', gives='xlsx', check=True),
     ]),
     ('Write on pages', [

@@ -1,6 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
+import pikepdf
 import pytest
 from helpers import make_pdf
 from openpyxl import load_workbook
@@ -137,8 +138,90 @@ def test_route(client, queue, model, tmpdir):
     assert [cell.value for cell in rows[1]][:2] == ['a.pdf', '=1+1']
     assert rows[1][1].data_type == 's'
     assert rows[1][9].value == 2023 and rows[1][4].value.date() == date(2026, 1, 14)
-    assert 'the seller is not in the text' in rows[3][10].value
+    assert 'the seller is not in the text' in rows[3][11].value
 
 
-def test_without_ollama(client):
-    assert 'needs Ollama' in client.get('/invoices').text
+def test_without_ollama(tmpdir):
+    assert read(tmpdir).problems == ('there is no xml inside, and no local model to read it',)
+
+
+XML = """<?xml version="1.0" encoding="UTF-8"?>
+<r:CrossIndustryInvoice xmlns:r="urn:a" xmlns:a="urn:b" xmlns:u="urn:c">
+  <r:ExchangedDocument>
+    <a:ID>2026-117</a:ID><a:TypeCode>380</a:TypeCode>
+    <a:IssueDateTime><u:DateTimeString format="102">20260114</u:DateTimeString></a:IssueDateTime>
+  </r:ExchangedDocument>
+  <a:SellerTradeParty><a:ID>7</a:ID><a:Name>Tischlerei Brandt &amp; Co</a:Name></a:SellerTradeParty>
+  <a:BuyerTradeParty><a:Name>Familie Okonkwo</a:Name></a:BuyerTradeParty>
+  <a:ApplicableHeaderTradeSettlement>
+    <a:InvoiceCurrencyCode>EUR</a:InvoiceCurrencyCode>
+    <a:SpecifiedTradePaymentTerms><a:DueDateDateTime>
+      <u:DateTimeString format="102">20260128</u:DateTimeString></a:DueDateDateTime>
+    </a:SpecifiedTradePaymentTerms>
+    <a:SpecifiedTradeSettlementHeaderMonetarySummation>
+      <a:TaxBasisTotalAmount>1700.00</a:TaxBasisTotalAmount>
+      <a:TaxTotalAmount currencyID="CZK">8000.00</a:TaxTotalAmount>
+      <a:TaxTotalAmount currencyID="EUR">323.00</a:TaxTotalAmount>
+      <a:GrandTotalAmount>2023.00</a:GrandTotalAmount>
+    </a:SpecifiedTradeSettlementHeaderMonetarySummation>
+  </a:ApplicableHeaderTradeSettlement>
+</r:CrossIndustryInvoice>"""
+
+
+def read_e_invoice(tmpdir, xml, name='factur-x.xml', text=LINES):
+    path = make_invoice(tmpdir.join('a.pdf'), text)
+    with pikepdf.open(path, allow_overwriting_input=True) as pdf:
+        pdf.attachments['photo.txt'] = b'hello'
+        pdf.attachments[name] = xml.encode() if isinstance(xml, str) else xml
+        pdf.save(path)
+    return read_invoices({path: 'brandt.pdf'})[0]
+
+
+@pytest.mark.parametrize('name', ['factur-x.xml', 'ZUGFeRD-invoice.xml'])
+def test_xml_inside(tmpdir, name):
+    invoice = read_e_invoice(tmpdir, XML, name)
+    assert (invoice.seller, invoice.buyer) == ('Tischlerei Brandt & Co', 'Familie Okonkwo')
+    assert (invoice.number, invoice.currency) == ('2026-117', 'EUR')
+    assert (invoice.date, invoice.due) == (date(2026, 1, 14), date(2026, 1, 28))
+    assert (invoice.net, invoice.tax, invoice.total) == (1700, 323, 2023)
+    assert invoice.source == 'xml in the pdf' and not invoice.problems
+
+
+def test_first_version_of_zugferd(tmpdir):
+    old = XML.replace('r:CrossIndustryInvoice', 'r:CrossIndustryDocument')
+    old = old.replace('r:ExchangedDocument', 'r:HeaderExchangedDocument')
+    old = old.replace('SettlementHeaderMonetary', 'SettlementMonetary')
+    invoice = read_e_invoice(tmpdir, old)
+    assert (invoice.number, invoice.total) == ('2026-117', 2023)
+
+
+def test_pages_show_something_else(tmpdir):
+    problem = 'the pages show another total than the xml'
+    text = LINES.replace('2.023,00', '99,00')
+    assert read_e_invoice(tmpdir, XML, text=text).problems == (problem,)
+
+
+def test_credit_note(tmpdir):
+    invoice = read_e_invoice(tmpdir, XML.replace('380', '381'))
+    assert 'credit note' in invoice.problems[0]
+
+
+SECRET = '<!DOCTYPE a [<!ENTITY x SYSTEM "file:///etc/passwd">]>'
+BOMB = '<!DOCTYPE a [<!ENTITY x "ha"><!ENTITY y "&x;&x;&x;&x;">]>'
+
+
+@pytest.mark.parametrize(
+    'xml,problem',
+    [
+        (XML.replace('?>', '?>' + SECRET).replace('Familie', '&x;'), 'is broken'),
+        (XML.replace('?>', '?>' + BOMB).replace('Familie', '&y;'), 'is broken'),
+        (XML[:300], 'is broken'),
+        ('', 'is broken'),
+        (XML.replace('UTF-8', 'no-such'), 'is broken'),
+        (b' ' * 6_000_000, 'too big'),
+        ('<Invoice/>', 'no total found'),
+    ],
+)
+def test_bad_xml(tmpdir, xml, problem):
+    invoice = read_e_invoice(tmpdir, xml)
+    assert problem in invoice.problems[0] and not invoice.buyer

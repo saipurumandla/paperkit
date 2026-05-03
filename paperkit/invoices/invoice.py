@@ -31,6 +31,7 @@ class Invoice(NamedTuple):
     net: Decimal | None = None
     tax: Decimal | None = None
     total: Decimal | None = None
+    source: str = ''
     problems: tuple[str, ...] = ()
 
 

@@ -16,6 +16,7 @@ COLUMNS = {
     'net': 'Without tax',
     'tax': 'Tax',
     'total': 'Total',
+    'source': 'Read from',
     'problems': 'Look at',
 }
 

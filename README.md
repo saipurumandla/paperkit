@@ -48,10 +48,10 @@ Then open http://localhost:8000.
 | Web page to pdf | public pages only, no javascript |
 | Summary | the main points of a file, every one with its page |
 | Ask | one question, one answer with the page it is written on |
-| Invoices to a table | number, date, tax and sum of many invoices in one excel file |
+| Invoices to a table | number, date, tax and sum of many invoices in one excel file. E-invoices (ZUGFeRD, Factur-X) are read from the xml inside, for others it needs a local model |
 | Translate | into 14 languages, every page beside its translation |
 
-Summary, ask, translate and invoices need a [local model](#local-model). Everything else works without it.
+Summary, ask and translate need a [local model](#local-model). Everything else works without it.
 
 Page numbers start with 1.
 
@@ -103,7 +103,8 @@ It makes mistakes, so every point and every answer comes with its page and you s
 beside it. Ask only shows an answer when the model can copy the place from the document and
 paperkit finds the words there, or else it says that the answer is not in the document.
 Translate marks the lines where a number changed. Invoices looks up every number, date and name in
-the text again and marks a line when one is not there or the tax does not fit the sum.
+the text again and marks a line when one is not there or the tax does not fit the sum. An e-invoice has the numbers in
+an xml file inside, then no model is used, and the line is marked when the pages show another sum.
 
 How good is it? qwen2.5:7b got 40 of 43 questions right, and for 11 of 12 questions without an
 answer in the file it said so. This is a small test with six short documents, see

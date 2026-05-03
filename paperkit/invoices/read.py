@@ -1,11 +1,14 @@
 import re
+from decimal import Decimal
 
 from pydantic import BaseModel
 
+from paperkit import settings
 from paperkit.ask.client import NoModel, ask_model
 from paperkit.ask.text import Page, read_pages, split_pages, write_pages
 from paperkit.files import user_message
 from paperkit.invoices.invoice import Invoice, check_sum, read_amount, read_currency, read_date
+from paperkit.invoices.xml import find_xml, read_xml
 from paperkit.tools.common import Progress
 
 RULES = """You fill a table from an invoice for the owner of a small company.
@@ -84,7 +87,32 @@ def read_with_model(path: str, name: str) -> Invoice:
     elif values['total'] is None and not any('the total' in problem for problem in problems):
         problems.append('no total found')
     currency = read_currency(written.currency, text.upper())
-    return check_sum(Invoice(name, currency=currency, problems=tuple(problems), **values))
+    return check_sum(
+        Invoice(name, currency=currency, source=settings.MODEL, problems=tuple(problems), **values)
+    )
+
+
+def is_on_pages(total: Decimal, path: str) -> bool:
+    try:
+        text = ''.join(page.text for page in read_pages(path))
+    except ValueError:
+        # a scan, nobody can say it
+        return True
+    digits = re.sub(r"[\s.,']", '', text)
+    cents = re.sub(r'\D', '', f'{total:.2f}')
+    return cents.removesuffix('00') in digits
+
+
+def read_invoice(path: str, name: str) -> Invoice:
+    """An e-invoice has its numbers in a file inside, the model only reads the others."""
+    data = find_xml(path)
+    if data is None:
+        return read_with_model(path, name)
+    invoice = read_xml(data, name)
+    if invoice.total is not None and not is_on_pages(invoice.total, path):
+        problem = 'the pages show another total than the xml'
+        invoice = invoice._replace(problems=(*invoice.problems, problem))
+    return invoice
 
 
 def read_invoices(files: dict[str, str], progress: Progress | None = None) -> list[Invoice]:
@@ -96,9 +124,10 @@ def read_invoices(files: dict[str, str], progress: Progress | None = None) -> li
         if progress:
             progress(done, len(files))
         try:
-            invoices.append(read_with_model(path, name))
+            invoices.append(read_invoice(path, name))
         except NoModel:
-            raise
+            problem = 'there is no xml inside, and no local model to read it'
+            invoices.append(Invoice(name, problems=(problem,)))
         except ValueError as e:
             invoices.append(Invoice(name, problems=(user_message(e, files),)))
     return invoices

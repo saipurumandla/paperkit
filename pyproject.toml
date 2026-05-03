@@ -12,6 +12,7 @@ dependencies = [
     "aiofiles>=25.1.0",
     "asn1crypto>=1.5.1",
     "cryptography>=46.0.3",
+    "defusedxml>=0.7.1",
     "fastapi>=0.121.0",
     "gunicorn>=23.0.0",
     "httpx>=0.28.1",

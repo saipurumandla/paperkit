@@ -9,14 +9,14 @@
       <div class="wide">
         <table>
           <thead><tr>
-            {% for key, title in columns.items() if key not in ('problems', 'currency', 'buyer') %}
+            {% for key, title in columns.items() if key not in ('problems', 'currency', 'buyer', 'source') %}
             <th{% if key in ('net', 'tax', 'total') %} class="number"{% endif %}>{{ title }}</th>
             {% endfor %}
           </tr></thead>
           {% for one in invoices %}
           <tbody{% if one.problems %} class="marked"{% endif %}>
             <tr>
-              <td>{{ one.file }}</td>
+              <td>{{ one.file }}{% if one.source == 'xml in the pdf' %} <small>xml inside</small>{% endif %}</td>
               <td>{{ one.seller }}{% if one.buyer %} <small>to {{ one.buyer }}</small>{% endif %}</td>
               <td>{{ one.number }}</td>
               <td class="day">{{ one.date }}</td>
@@ -40,7 +40,10 @@
     <p class="sum">{{ sum }} {{ currency }}</p>
     {% endfor %}
     {% if marked %}<p>{{ marked }} of {{ count }} need{{ 's' if marked == 1 }} a look and {{ 'is' if marked == 1 else 'are' }} not in the sum.</p>{% endif %}
-    <p class="hint">Read by {{ model }} on this server. All sums and dates were found in the text, but it can take the wrong one. Compare with the invoice before you pay or send it to the tax office.</p>
+    {% set exact = invoices | selectattr('source', 'equalto', 'xml in the pdf') | list | length %}
+    {% if exact %}<p class="hint">{{ exact }} of {{ count }} from the xml inside of the file. Paperkit reads it but does not check if it follows all rules for e-invoices.</p>{% endif %}
+    {% if invoices | selectattr('source', 'equalto', model) | list %}<p class="hint">The others are read by {{ model }} on this server. All their sums and dates were found in the text, but it can take the wrong one.</p>{% endif %}
+    <p class="hint">Compare with the invoice before you pay or send it to the tax office.</p>
     <div class="go">
       <a class="button main" href="/job/{{ job.id }}/file">Download invoices.xlsx</a>
       <p class="hint"><a href="{{ tool.url }}">Do more of them</a></p>

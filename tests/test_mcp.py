@@ -45,7 +45,7 @@ def test_tools_in_the_list():
     missing = {name for name in TOOLS if name not in found}
     assert missing == {
         *('password', 'unlock', 'sign'),
-        *('summary', 'ask', 'translate', 'invoices'),
+        *('summary', 'ask', 'translate'),
         'web_page',
     }
     for name, tool in found.items():
