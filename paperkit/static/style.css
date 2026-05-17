@@ -1902,7 +1902,8 @@ figure .quote {
   color: var(--gray);
 }
 
-.signature {
+.signature,
+.report {
   max-width: 720px;
 }
 
@@ -1912,22 +1913,26 @@ figure .quote {
   font-weight: 600;
 }
 
-.signature .bad {
+.signature .bad,
+.report .bad {
   color: var(--bad);
 }
 
-.signature dl {
+.signature dl,
+.report dl {
   display: grid;
   grid-template-columns: 110px 1fr;
   gap: 8px 16px;
   margin: 0;
 }
 
-.signature dt {
+.signature dt,
+.report dt {
   color: var(--gray);
 }
 
-.signature dd {
+.signature dd,
+.report dd {
   margin: 0;
   overflow-wrap: anywhere;
 }

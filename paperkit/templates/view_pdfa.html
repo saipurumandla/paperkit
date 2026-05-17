@@ -7,7 +7,7 @@
 {% elif report.passed %}
 <p>{{ report.program }} checked {{ report.rules }} rules for PDF/A-2b and found no problem.</p>
 {% else %}
-<p>{{ report.program }} checked {{ report.rules }} rules for PDF/A-2b and found {{ report.problems | length }} problem{{ 's' if report.problems | length > 1 }}. An archive will maybe not take the file.</p>
+<p>{{ report.program }} checked {{ report.rules }} rules for PDF/A-2b and found {{ report.failed }} problem{{ 's' if report.failed > 1 }}. An archive will maybe not take the file.</p>
 <ol class="problems">
   {% for problem in report.problems %}
   <li>{{ problem.text }} <small>{% if problem.page %}page {{ problem.page }}, {% endif %}rule {{ problem.clause }}{% if problem.count > 1 %}, {{ problem.count }} times{% endif %}</small></li>

@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -21,6 +22,7 @@ class Report(NamedTuple):
     passed: bool
     rules: int
     problems: list[Problem]
+    failed: int = 0
 
 
 def find_page(context: str) -> int | None:
@@ -45,21 +47,31 @@ def read_report(text: str) -> Report:
         )
     version = report['buildInformation']['releaseDetails'][0]['version']
     rules = details['passedRules'] + details['failedRules']
-    return Report(f'veraPDF {version}', result['compliant'], rules, problems)
+    return Report(
+        f'veraPDF {version}', result['compliant'], rules, problems, details['failedRules']
+    )
 
 
-def check_pdfa(name: str) -> Report | None:
+def run_verapdf(name: str, flavour: str) -> Report | None:
     """None when veraPDF is not here or did not get to an end."""
     if not shutil.which('verapdf'):
         return None
-    args = ['verapdf', '--format', 'json', '--flavour', '2b', '--loglevel', '0']
+    # an uploaded file has no .pdf at the end
+    args = ['verapdf', '--nonpdfext', '--format', 'json', '--flavour', flavour, '--loglevel', '0']
+    # it leaves its log files behind, this way they go with the job
+    env = dict(os.environ, JAVA_OPTS='-Djava.io.tmpdir=' + os.path.dirname(os.path.abspath(name)))
     try:
         done = subprocess.run(
             [*args, '--maxfailuresdisplayed', '1', name],
             stdin=subprocess.DEVNULL,
             capture_output=True,
+            env=env,
             timeout=settings.PROGRAM_SECONDS,
         )
         return read_report(done.stdout.decode('utf-8', 'replace'))
     except (subprocess.TimeoutExpired, ValueError, LookupError):
         return None
+
+
+def check_pdfa(name: str) -> Report | None:
+    return run_verapdf(name, '2b')

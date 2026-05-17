@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% set bad = findings | rejectattr('good') | list %}
+{% set good = findings | selectattr('good') | list %}
+{% block title %}{% if bad %}{{ bad | length }} thing{{ 's' if bad | length > 1 }} to repair{% elif broken %}{{ broken }} broken rule{{ 's' if broken > 1 }}{% else %}No problem found{% endif %}{% endblock %}
+{% macro show(list) %}
+<dl>
+  {% for one in list %}
+  <dt>{{ one.title }}</dt>
+  <dd>{{ one.text }}{% for page in one.pages %} <span class="tab">{{ page }}</span>{% endfor %}</dd>
+  {% endfor %}
+</dl>
+{% endmacro %}
+{% block page %}
+<div class="work">
+  <div class="desk found">
+    <p class="what">{{ job.name }}</p>
+    {% if bad %}
+    <section class="sheet report">
+      <h2 class="bad">To repair</h2>
+      {{ show(bad) }}
+    </section>
+    {% endif %}
+    {% if good %}
+    <section class="sheet report">
+      <h2>Good</h2>
+      {{ show(good) }}
+    </section>
+    {% endif %}
+    {% if problems %}
+    <section class="sheet report">
+      <h2>Broken rules of PDF/UA-1</h2>
+      <ol class="problems">
+        {% for problem in problems %}
+        <li>{{ problem.text }} <small>{% if problem.page %}page {{ problem.page }}, {% endif %}rule {{ problem.clause }}{% if problem.count > 1 %}, {{ problem.count }} times{% endif %}</small></li>
+        {% endfor %}
+      </ol>
+    </section>
+    {% endif %}
+  </div>
+  <div class="side">
+    <h1>{{ self.title() }}</h1>
+    {% if program %}
+    <p>{{ program }} tried {{ rules }} rules of PDF/UA-1, the standard for this. {% if broken %}{{ broken }} of them {{ 'are' if broken > 1 else 'is' }} broken.{% else %}All are kept.{% endif %}</p>
+    {% endif %}
+    <p>Not checked: if the order of the text makes sense, if the text of a picture is right, and if the colors are strong enough. Only a person can say this.</p>
+    <p class="hint">A good result does not mean that everybody can use the file. Try it with a screen reader too.</p>
+    <div class="go">
+      <a class="button main" href="/job/{{ job.id }}/file">Download accessibility.txt</a>
+      <p class="hint"><a href="{{ tool.url }}">Check another one</a></p>
+    </div>
+  </div>
+</div>
+{% endblock %}

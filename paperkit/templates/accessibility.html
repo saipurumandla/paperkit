@@ -1,0 +1,8 @@
+{% extends "tool.html" %}
+{% block options %}
+<p>Looks if somebody who hears a file instead of seeing it can use it.</p>
+<p class="hint">It looks for real text, a title, the language, headings, texts for pictures, head cells in tables and labels in forms. The file is not changed.</p>
+{% endblock %}
+{% block button %}Check the file{% endblock %}
+{% block after %}<p class="hint">The next page shows what it found.</p>{% endblock %}
+{% block look %}take{% endblock %}

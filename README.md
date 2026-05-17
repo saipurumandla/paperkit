@@ -45,6 +45,7 @@ Then open http://localhost:8000.
 | Sign | draw your signature on the page, or sign with your .p12 or .pfx key file, or both |
 | Pdf/a for archive | PDF/A-2b, fonts and colors are inside the file, checked with veraPDF |
 | Check signatures | who signed, and if the file was changed later |
+| Check accessibility | looks for title, language, tags, headings, texts for pictures and form labels, says what is missing |
 | Web page to pdf | public pages only, no javascript |
 | Summary | the main points of a file, every one with its page |
 | Ask | one question, one answer with the page it is written on |
@@ -169,6 +170,14 @@ not ask anybody if the certificate was blocked.
 Paperkit can not tell you if a signature counts for a contract. Files that are signed already
 can get one more signature. All other tools write a new file, and then old signatures are gone
 or broken.
+
+## Accessibility
+
+The check looks for things that a program can see: is there real text, a title, a language, tags for
+headings and tables, a text for every picture, a label for every form field. When veraPDF is there
+it also counts the broken rules of PDF/UA-1. A good result does not mean that everybody can use the
+file. If the text of a picture is right, if the order makes sense or if the colors are strong enough
+only a person can say.
 
 ## Docker
 

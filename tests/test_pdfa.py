@@ -115,7 +115,7 @@ def test_check_of_a_broken_file(tmpdir, data):
 
 def test_problems_on_the_page(client, queue, tmpdir, monkeypatch):
     problem = pdfa.Problem('The font <b> is missing', '6.2', 3, 2)
-    report = pdfa.Report('veraPDF 1', False, 144, [problem])
+    report = pdfa.Report('veraPDF 1', False, 144, [problem], 1)
     monkeypatch.setattr('paperkit.slow.check_pdfa', lambda name: report)
     page = convert(client, tmpdir)
     assert 'This file is not a correct pdf/a' in page and 'found 1 problem.' in page

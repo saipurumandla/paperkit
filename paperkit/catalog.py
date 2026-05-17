@@ -99,6 +99,8 @@ GROUPS = [
              words='pdfa archive long time office court keep convert'),
         Tool('signatures', 'Check signatures', 'who signed, and was it changed', 'check-square',
              words='verify signed certificate key who valid', gives='txt', check=True),
+        Tool('accessibility', 'Check accessibility', 'can a screen reader read it', 'eye',
+             words='blind screen reader tags alt text ua wcag verify', gives='txt', check=True),
     ]),
     ('Read for me', [
         Tool('summary', 'Summary', 'the main points with page numbers', 'book-open',

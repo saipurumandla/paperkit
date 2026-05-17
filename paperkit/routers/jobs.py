@@ -16,6 +16,9 @@ from paperkit.work import start_again
 EXCEL = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 MOST_ROWS = 25
 
+# tools with their own result page, view_NAME.html
+VIEWS = ('markdown', 'translate', 'signatures', 'accessibility', 'invoices')
+
 router = APIRouter(prefix='/job/{job_id}')
 
 
@@ -58,7 +61,7 @@ def show_job(job_id: str):
     if size and job['tool'] == 'ask':
         view = load_view(job['folder'])
         return page('view_ask.html', job=job, tool=TOOLS['ask'], **view)
-    if size and job['tool'] in ('markdown', 'translate', 'signatures', 'invoices'):
+    if size and job['tool'] in VIEWS:
         view = load_view(job['folder'])
         return page(f'view_{job["tool"]}.html', job=job, tool=TOOLS[job['tool']], **view)
     if size and job['tool'] == 'summary':

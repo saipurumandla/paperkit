@@ -9,6 +9,7 @@ from paperkit.ask.quotes import mark_words
 from paperkit.ask.summary import summarize, write_summary
 from paperkit.ask.text import pages_without_text, read_pages
 from paperkit.ask.translate import translate, write_word
+from paperkit.checks.accessibility import check_accessibility, write_findings
 from paperkit.checks.pdfa import check_pdfa
 from paperkit.checks.signatures import SENTENCES, check_signatures, write_signatures
 from paperkit.files import make_zip
@@ -218,6 +219,16 @@ def signatures(files, folder, options, progress):
     return output
 
 
+def accessibility(files, folder, options, progress):
+    report = check_accessibility(list(files)[0])
+    findings = [finding._asdict() for finding in report.findings]
+    problems = [problem._asdict() for problem in report.problems]
+    save_view(folder, {**report._asdict(), 'findings': findings, 'problems': problems})
+    output = os.path.join(folder, 'accessibility.txt')
+    write_findings(report, output)
+    return output
+
+
 def repair(files, folder, options, progress):
     output = os.path.join(folder, 'repaired.pdf')
     tools.repair(list(files)[0], output)
@@ -253,6 +264,7 @@ SLOW_TOOLS = {
     'pdfa': pdfa,
     'repair': repair,
     'signatures': signatures,
+    'accessibility': accessibility,
     'straighten': straighten,
     'translate': translate_pages,
     'web_page': web_page,
