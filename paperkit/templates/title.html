@@ -1,0 +1,22 @@
+{% extends "tool.html" %}
+{% block options %}
+<div class="field">
+  <label for="title">Title</label>
+  <input type="text" name="title" id="title" maxlength="200" value="{{ form.title }}">
+  <p class="hint" id="title-now">A screen reader says it first, and it is on top of the window instead of the file name.</p>
+</div>
+<div class="field">
+  <label for="language">Language</label>
+  <select name="language" id="language">
+    <option value="">do not change</option>
+    {% for code, name in languages.items() %}
+    <option value="{{ code }}"{% if form.language == code %} selected{% endif %}>{{ name }}</option>
+    {% endfor %}
+  </select>
+  <p class="hint" id="language-now">So a screen reader takes the right voice.</p>
+</div>
+<p class="hint">This helps, but it does not make headings or texts for pictures. See what else is missing with <a href="/accessibility">check accessibility</a>.</p>
+{% endblock %}
+{% block button %}Save{% endblock %}
+{% block scripts %}<script type="module" src="/static/js/title.js"></script>{% endblock %}
+{% block where %}Goes to this server when you choose it, to look inside.{% endblock %}

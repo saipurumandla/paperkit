@@ -5,6 +5,7 @@ from jinja2 import Environment, FileSystemLoader
 
 from paperkit import settings, tools
 from paperkit.catalog import GROUPS
+from paperkit.options import LANGUAGES
 
 templates = Environment(
     loader=FileSystemLoader(os.path.join(os.path.dirname(__file__), 'templates')), autoescape=True
@@ -12,6 +13,7 @@ templates = Environment(
 # without this the options of a tool are sorted by name
 templates.policies['json.dumps_kwargs'] = {'sort_keys': False}
 templates.globals['groups'] = GROUPS
+templates.globals['languages'] = LANGUAGES
 templates.globals['ocr_languages'] = tools.ocr_languages
 
 

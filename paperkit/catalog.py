@@ -94,13 +94,16 @@ GROUPS = [
              options.Compare, least=2, many=True, ordered=True,
              words='difference changes versions diff', gives='txt or pdf'),
     ]),
-    ('Keep for years', [
+    ('Check and keep', [
         Tool('pdfa', 'Pdf/a for archive', 'looks the same in 20 years', 'archive',
              words='pdfa archive long time office court keep convert'),
         Tool('signatures', 'Check signatures', 'who signed, and was it changed', 'check-square',
              words='verify signed certificate key who valid', gives='txt', check=True),
         Tool('accessibility', 'Check accessibility', 'can a screen reader read it', 'eye',
              words='blind screen reader tags alt text ua wcag verify', gives='txt', check=True),
+        Tool('title', 'Title and language', 'for screen readers and the window', 'tag',
+             options.Title,
+             words='accessibility name metadata lang screen reader'),
     ]),
     ('Read for me', [
         Tool('summary', 'Summary', 'the main points with page numbers', 'book-open',

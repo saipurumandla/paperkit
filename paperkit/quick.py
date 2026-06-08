@@ -119,6 +119,12 @@ def flatten(files, folder, options):
     return output
 
 
+def title(files, folder, options):
+    output = os.path.join(folder, 'titled.pdf')
+    tools.set_names(list(files)[0], output, options.title, options.language)
+    return output
+
+
 def sign(files, folder, options):
     output = os.path.join(folder, 'signed.pdf')
     tools.sign(
@@ -148,6 +154,7 @@ QUICK_TOOLS = {
     'unlock': unlock,
     'flatten': flatten,
     'hidden_data': hidden_data,
+    'title': title,
     'redact': redact,
     'fill': fill,
     'sign': sign,

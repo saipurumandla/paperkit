@@ -46,6 +46,7 @@ Then open http://localhost:8000.
 | Pdf/a for archive | PDF/A-2b, fonts and colors are inside the file, checked with veraPDF |
 | Check signatures | who signed, and if the file was changed later |
 | Check accessibility | looks for title, language, tags, headings, texts for pictures and form labels, says what is missing |
+| Title and language | adds them when they are missing, with a guess from the text, so a screen reader says the right name and takes the right voice |
 | Web page to pdf | public pages only, no javascript |
 | Summary | the main points of a file, every one with its page |
 | Ask | one question, one answer with the page it is written on |

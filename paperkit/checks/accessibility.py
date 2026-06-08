@@ -8,12 +8,11 @@ from paperkit.checks.pdfa import Problem, run_verapdf
 from paperkit.tools.common import damaged, open_pdf
 from paperkit.tools.fill import full_name, widgets
 from paperkit.tools.hidden import BROKEN
+from paperkit.tools.title import read_names
 
 LONG = 20
 MOST_PAGES = 50
 DEEPEST = 100
-# what programs write when nobody typed a title
-NO_TITLES = ('untitled', '(anonymous)', 'anonymous')
 
 
 class Finding(NamedTuple):
@@ -77,11 +76,10 @@ def has_words(value: pikepdf.Object | None) -> bool:
 
 
 def check_start(pdf: pikepdf.Pdf) -> Iterator[Finding]:
-    words = pdf.open_metadata().get('dc:title') or pdf.docinfo.get('/Title')
-    title = has_words(words) and str(words).lower() not in NO_TITLES
+    title, language = read_names(pdf)
     shown = bool(pdf.Root.get('/ViewerPreferences', {}).get('/DisplayDocTitle', False))
     yield Finding(
-        title and shown,
+        bool(title and shown),
         'Title',
         'The file has a title and shows it in the window.'
         if title and shown
@@ -89,7 +87,6 @@ def check_start(pdf: pikepdf.Pdf) -> Iterator[Finding]:
         if title
         else 'There is no title. A screen reader says only the file name.',
     )
-    language = str(pdf.Root.get('/Lang', '')).strip()
     yield Finding(
         bool(language),
         'Language',

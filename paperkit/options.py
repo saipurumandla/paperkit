@@ -128,6 +128,40 @@ class Flatten(Options):
     what: Literal['all', 'form', 'notes'] = Field('all', title='Make part of the page')
 
 
+LANGUAGES = {
+    'en': 'English',
+    'de': 'German',
+    'fr': 'French',
+    'es': 'Spanish',
+    'it': 'Italian',
+    'nl': 'Dutch',
+    'pt': 'Portuguese',
+    'pl': 'Polish',
+    'cs': 'Czech',
+    'ro': 'Romanian',
+    'sv': 'Swedish',
+    'da': 'Danish',
+    'tr': 'Turkish',
+    'uk': 'Ukrainian',
+    'ru': 'Russian',
+    'el': 'Greek',
+    'ar': 'Arabic',
+    'zh': 'Chinese',
+    'ja': 'Japanese',
+    'hi': 'Hindi',
+}
+
+
+class Title(Options):
+    title: str = Field('', max_length=200, title='Title')
+    language: str = Field(
+        '',
+        pattern=r'^([a-zA-Z]{2,3}(-[a-zA-Z0-9]{2,8}){0,3})?$',
+        title='Language of the text',
+        description='code like en or de-CH, empty keeps it',
+    )
+
+
 class Fill(Options):
     values: str = Field(title='Values', description='json, like {"name": "Anna", "agree": true}')
 

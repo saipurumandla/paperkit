@@ -22,6 +22,7 @@ OPTIONS = {
     'reorder': {'order': '2,1'},
     'crop': {'top': 5},
     'watermark': {'text': 'copy'},
+    'title': {'title': 'House rules'},
 }
 PDF_TOOLS = [
     tool

@@ -33,6 +33,17 @@ def look_for_hidden_data(form=Depends(read_form)):
             return JSONResponse({'error': user_message(e, files)}, 400)
 
 
+@router.post('/title/look')
+def look_for_title(form=Depends(read_form)):
+    with tempfile.TemporaryDirectory(prefix=PREFIX, dir=settings.FOLDER) as folder:
+        files = {}
+        try:
+            files = save_uploads(form.uploads, folder, TOOLS['title'])
+            return child.run(tools.look_at_names, list(files)[0])
+        except ValueError as e:
+            return JSONResponse({'error': user_message(e, files)}, 400)
+
+
 @router.post('/redact/find')
 def find_text_to_redact(form=Depends(read_form)):
     with tempfile.TemporaryDirectory(prefix=PREFIX, dir=settings.FOLDER) as folder:

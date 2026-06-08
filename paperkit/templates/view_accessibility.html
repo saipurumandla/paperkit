@@ -44,6 +44,7 @@
     {% endif %}
     <p>Not checked: if the order of the text makes sense, if the text of a picture is right, and if the colors are strong enough. Only a person can say this.</p>
     <p class="hint">A good result does not mean that everybody can use the file. Try it with a screen reader too.</p>
+    {% if bad | selectattr('title', 'in', ('Title', 'Language')) | list %}<p><a href="/title">Add the title and the language here</a></p>{% endif %}
     <div class="go">
       <a class="button main" href="/job/{{ job.id }}/file">Download accessibility.txt</a>
       <p class="hint"><a href="{{ tool.url }}">Check another one</a></p>
