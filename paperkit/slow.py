@@ -6,6 +6,7 @@ from decimal import Decimal
 from paperkit import settings, tools
 from paperkit.ask.question import answer_question, write_answer
 from paperkit.ask.quotes import mark_words
+from paperkit.ask.scan import read_scan
 from paperkit.ask.summary import summarize, write_summary
 from paperkit.ask.text import pages_without_text, read_pages
 from paperkit.ask.translate import translate, write_word
@@ -134,7 +135,10 @@ def extract_images(files, folder, options, progress):
 
 def ocr(files, folder, options, progress):
     output = os.path.join(folder, 'searchable.pdf')
-    tools.ocr(list(files)[0], output, options.language, progress)
+    if options.reader == 'model':
+        read_scan(list(files)[0], output, progress)
+    else:
+        tools.ocr(list(files)[0], output, options.language, progress)
     return output
 
 

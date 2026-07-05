@@ -122,6 +122,9 @@ class Ocr(Options):
     language: str = Field(
         'eng', title='Language of the text', description='code of tesseract, like eng or deu'
     )
+    reader: Literal['tesseract', 'model'] = Field(
+        'tesseract', title='Who reads it', description='model is a local vision model'
+    )
 
 
 class Flatten(Options):

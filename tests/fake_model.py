@@ -21,7 +21,8 @@ class Handler(BaseHTTPRequestHandler):
         size = int(self.headers['Content-Length'])
         question = json.loads(self.rfile.read(size))
         self.server.questions.append(question)
-        if question['model'] not in self.server.models:
+        # ollama adds latest alone
+        if not {question['model'], question['model'] + ':latest'} & set(self.server.models):
             return self.answer({'error': 'model not found'}, 404)
         answer = self.server.reply(question)
         text = answer if isinstance(answer, str) else json.dumps(answer)

@@ -85,10 +85,9 @@ def suggest_what_to_redact(form=Depends(read_form)):
     )
 
 
-def find_problem(tool):
+def find_problem(model=None):
     try:
-        if tool.model:
-            check_model()
+        check_model(model)
     except NoModel as e:
         return str(e)
 
@@ -97,7 +96,12 @@ def add_tool(tool):
     template = f'{tool.name}.html'
 
     def show():
-        return page(template, tool=tool, form={}, problem=find_problem(tool))
+        more = {}
+        if tool.model:
+            more['problem'] = find_problem()
+        if tool.name == 'ocr':
+            more['no_vision'] = find_problem(settings.VISION_MODEL)
+        return page(template, tool=tool, form={}, **more)
 
     def run(form=Depends(read_form)):
         try:

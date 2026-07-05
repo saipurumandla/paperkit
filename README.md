@@ -112,6 +112,16 @@ How good is it? qwen2.5:7b got 40 of 43 questions right, and for 11 of 12 questi
 answer in the file it said so. This is a small test with six short documents, see
 [eval](eval/README.md).
 
+### Scans
+
+Ocr uses tesseract. You can choose a local vision model for it, `glm-ocr` needs 2.7 GB:
+
+    docker compose exec ollama ollama pull glm-ocr
+
+The model does not say where a word is on the page. The text is put behind the right page, so search,
+summary and ask find it, but you can not mark a word at its place. It can also write something that
+is not there and it sounds right, so check names and numbers.
+
 ## Tables and compare
 
 Pdf to excel looks for tables with lines. For a table without lines choose it on the page, then
@@ -264,6 +274,7 @@ All of them are environment variables.
 | PAPERKIT_FOLDER | /tmp | place for uploads and results |
 | PAPERKIT_OLLAMA_URL | http://localhost:11434 | where Ollama runs |
 | PAPERKIT_MODEL | qwen2.5:7b | name of the model in Ollama |
+| PAPERKIT_VISION_MODEL | glm-ocr | name of the model that reads scans |
 | PAPERKIT_MODEL_SECONDS | 300 | time limit for one question to the model |
 | PAPERKIT_CONTEXT | 8192 | how much the model reads at once, in tokens, more needs more memory |
 | PAPERKIT_MCP_FOLDER | | the one folder for the mcp server |

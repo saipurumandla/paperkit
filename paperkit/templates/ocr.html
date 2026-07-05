@@ -8,6 +8,11 @@
     {% endfor %}
   </select>
 </div>
+<fieldset>
+  <legend>Who reads it</legend>
+  <label class="choice"><input type="radio" name="reader" value="tesseract"{% if form.reader != 'model' %} checked{% endif %}> Tesseract <small>printed text, you can mark and copy it on the page</small></label>
+  <label class="choice"><input type="radio" name="reader" value="model"{% if form.reader == 'model' %} checked{% endif %}{% if no_vision %} disabled{% endif %}> Local vision model <small>{% if no_vision %}not here, {{ no_vision }}{% else %}slower, needs no language. Search finds the page, not the place of the word{% endif %}</small></label>
+</fieldset>
 <p class="hint">Reads the text in scanned pages, so you can search and copy it. The pages look the same. Pages that have text already stay as they are. It makes mistakes, check names and numbers.</p>
 {% endblock %}
 {% block button %}Read the text{% endblock %}

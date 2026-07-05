@@ -14,6 +14,7 @@ x-paperkit: &paperkit
     PAPERKIT_REDIS_URL: redis://redis:6379/0
     PAPERKIT_OLLAMA_URL: ${PAPERKIT_OLLAMA_URL:-http://ollama:11434}
     PAPERKIT_MODEL: ${PAPERKIT_MODEL:-qwen2.5:7b}
+    PAPERKIT_VISION_MODEL: ${PAPERKIT_VISION_MODEL:-glm-ocr}
     PAPERKIT_MAX_MB: ${PAPERKIT_MAX_MB:-100}
     PAPERKIT_KEEP_HOURS: ${PAPERKIT_KEEP_HOURS:-1}
     PAPERKIT_PER_MINUTE: ${PAPERKIT_PER_MINUTE:-60}
@@ -39,7 +40,7 @@ services:
   # docker compose --profile ask up -d
   # docker compose exec ollama ollama pull qwen2.5:7b
   ollama:
-    image: ollama/ollama:0.9.6
+    image: ollama/ollama:0.31.1
     profiles: [ask]
     restart: unless-stopped
     volumes:
