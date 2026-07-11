@@ -1,5 +1,4 @@
 x-paperkit: &paperkit
-  build: .
   image: paperkit
   restart: unless-stopped
   depends_on:
@@ -23,11 +22,14 @@ x-paperkit: &paperkit
 services:
   web:
     <<: *paperkit
+    # only here, two builds of the same image at once can fail
+    build: .
     ports:
       - "${PAPERKIT_PORT:-8000}:8000"
 
   worker:
     <<: *paperkit
+    pull_policy: never
     command: python -m paperkit.worker
 
   redis:
