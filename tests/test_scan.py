@@ -52,6 +52,14 @@ def test_pages_with_text_stay(reader, tmpdir):
     assert not reader.questions
 
 
+def test_answer_that_is_cut(reader, tmpdir):
+    reader.reason = 'length'
+    out = tmpdir.join('out.pdf')
+    with pytest.raises(ValueError, match='too much text for the model'):
+        read_scan(make_scan(tmpdir.join('a.pdf'), ['one']), str(out))
+    assert not out.exists()
+
+
 def test_empty_answer(reader, tmpdir):
     reader.reply = lambda question: ''
     out = str(tmpdir.join('out.pdf'))

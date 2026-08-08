@@ -77,10 +77,12 @@ def read_picture(picture: bytes) -> str:
             messages=[{'role': 'user', 'content': READ, 'images': [picture]}],
             # on a bad page it can write the same line for ever
             options={
-                'num_ctx': settings.CONTEXT,
-                'num_predict': settings.CONTEXT // 2,
+                'num_ctx': 2 * settings.CONTEXT,
+                'num_predict': settings.CONTEXT,
                 'temperature': 0,
                 'seed': 1,
             },
         )
+    if reply.done_reason == 'length':
+        raise ValueError('a page has too much text for the model, take tesseract for this file')
     return reply.message.content or ''

@@ -26,7 +26,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.answer({'error': 'model not found'}, 404)
         answer = self.server.reply(question)
         text = answer if isinstance(answer, str) else json.dumps(answer)
-        self.answer({'message': {'role': 'assistant', 'content': text}, 'done': True})
+        message = {'role': 'assistant', 'content': text}
+        self.answer({'message': message, 'done': True, 'done_reason': self.server.reason})
 
     def log_message(self, *args):
         pass
@@ -36,6 +37,7 @@ def start(models):
     server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
     server.models = models
     server.questions = []
+    server.reason = 'stop'
     server.reply = lambda question: {}
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server
