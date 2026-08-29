@@ -5,6 +5,7 @@ from helpers import make_pdf
 from test_jobs import work
 from test_ocr import make_scan
 
+from eval.scans import count_found, count_wrong, split_words
 from paperkit import settings
 from paperkit.ask.client import NoModel
 from paperkit.ask.scan import clean, read_scan
@@ -87,3 +88,11 @@ def test_route(client, queue, reader, tmpdir):
     work()
     with fitz.open(stream=client.get(f'{r.url}/file').content) as doc:
         assert 'Dear Anna' in doc[0].get_text()
+
+
+def test_count_of_the_comparison():
+    right = split_words('The re-\nport of 1.\nEuroſt')
+    assert right == ['the', 'report', 'of', '1', 'eurost']
+    assert count_wrong(right, right) == 0
+    assert count_wrong(right, ['the', 'port', 'of', 'x', '1']) == 3
+    assert count_found(right, ['1', 'of', 'of', 'the']) == 3

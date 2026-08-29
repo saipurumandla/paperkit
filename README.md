@@ -122,6 +122,11 @@ The model does not say where a word is on the page. The text is put behind the r
 summary and ask find it, but you can not mark a word at its place. It can also write something that
 is not there and it sounds right, so check names and numbers.
 
+Both were compared on [45 real scans](eval/README.md). The model made less mistakes with typed paper
+(4.5% wrong words, tesseract 16.8%), handwriting (21.9%, tesseract can not read it) and old books. It
+made more with old German letters (46.3%, tesseract 12.6%) and with tables of numbers. So tesseract
+stays the default.
+
 ## Tables and compare
 
 Pdf to excel looks for tables with lines. For a table without lines choose it on the page, then
