@@ -63,12 +63,13 @@ def finish(client, *args):
 @pytest.mark.parametrize('tool', PDF_TOOLS, ids=lambda tool: tool.name)
 def test_every_tool_after_another(client, worker, everything, tool):  # noqa: F811
     steps = [('page_numbers', {}), (tool.name, OPTIONS.get(tool.name, {}))]
-    if tool.gives == 'pdf':
+    if tool.gives == 'pdf' or tool.only_looks:
         steps.append(('hidden_data', {}))
     job = finish(client, text(*steps), everything)
     assert job.get('error') is None
     assert [step['state'] for step in job['steps']] == ['done'] * len(steps)
-    start = {'pdf': b'%PDF-', 'md': b'Write to'}.get(tool.gives, b'PK')
+    kind = 'pdf' if tool.only_looks else tool.gives
+    start = {'pdf': b'%PDF-', 'md': b'Write to'}.get(kind, b'PK')
     assert client.get(job['file']).content.startswith(start)
 
 
@@ -117,12 +118,4 @@ def test_the_upload_is_not_changed(client, queue, everything):
 def test_names_in_every_kind_of_tool():
     # a new tool has to say if it can be in a workflow
     left_out = {tool.name for tool in TOOLS.values() if not tool.in_workflows}
-    assert left_out == {
-        'sign',
-        'password',
-        'unlock',
-        'compare',
-        'signatures',
-        'accessibility',
-        'invoices',
-    }
+    assert left_out == {'sign', 'password', 'unlock', 'compare'}

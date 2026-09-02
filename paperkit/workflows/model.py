@@ -35,7 +35,7 @@ class Workflow(BaseModel):
 
 def check_order(tools: list[Tool]) -> None:
     for before, tool in zip(tools, tools[1:]):
-        if before.gives != 'pdf':
+        if before.gives != 'pdf' and not before.only_looks:
             raise ValueError(f'{before.title} makes no pdf, so it can only be the last step')
         if tool.kind != 'pdf' or tool.least > 1:
             raise ValueError(f'{tool.title} can only be the first step')

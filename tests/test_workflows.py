@@ -215,3 +215,43 @@ def test_workflow_page(client, queue, four):
     assert r.status_code == 400
     assert 'step 1: angle must be' in r.text
     assert '&#34;angle&#34;: 1' in r.text
+
+
+def test_check_passes_the_file_on(client, queue, four):
+    job = run(
+        client,
+        text(('remove', {'pages': '1'}), ('signatures', {}), ('remove', {'pages': '1'})),
+        four,
+    )
+    assert widths(BytesIO(client.get(job['file']).content)) == [103, 104]
+    assert client.get(job['steps'][1]['file']).text.startswith('No signature found')
+    assert '>Report</a>' in client.get(f'/job/{job["id"]}').text
+
+
+@pytest.mark.parametrize('check_first', [True, False])
+def test_result_is_the_pdf_and_not_the_report(client, queue, four, check_first):
+    steps = [('accessibility', {}), ('remove', {'pages': '1'})]
+    job = run(client, text(*(steps if check_first else steps[::-1])), four)
+    assert widths(BytesIO(client.get(job['file']).content)) == [102, 103, 104]
+
+
+def test_only_a_check(client, queue, four):
+    job = run(client, text(('signatures', {})), four)
+    assert client.get(job['file']).text.startswith('No signature found')
+
+
+def test_reports_of_many_files(client, queue, four):
+    job = run(client, text(('remove', {'pages': '1'}), ('signatures', {})), four, four)
+    with zipfile.ZipFile(BytesIO(client.get(job['file']).content)) as z:
+        assert sorted(z.namelist()) == [
+            *('bill1-signatures.txt', 'bill1.pdf'),
+            *('bill2-signatures.txt', 'bill2.pdf'),
+        ]
+    job = run(client, text(('signatures', {})), four, four)
+    with zipfile.ZipFile(BytesIO(client.get(job['file']).content)) as z:
+        assert sorted(z.namelist()) == ['bill1.txt', 'bill2.txt']
+
+
+def test_nothing_after_invoices(client, queue, four):
+    r = send(client, text(('invoices', {}), ('rotate', {})), four)
+    assert (r.status_code, 'only be the last step' in r.json()['error']) == (400, True)

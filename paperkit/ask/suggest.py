@@ -62,7 +62,9 @@ def describe_tool(tool: Tool) -> str:
     line = f'- {tool.name}: {tool.title}, {tool.text}. Other words: {tool.words}.'
     if fields:
         line += ' Options: ' + '; '.join(describe_option(*field) for field in fields.items()) + '.'
-    if tool.gives != 'pdf':
+    if tool.only_looks:
+        line += ' The file stays the same, other steps can follow.'
+    elif tool.gives != 'pdf':
         line += f' Makes {tool.gives}, so only as the last step.'
     if tool.kind != 'pdf' or tool.least > 1:
         line += ' Only as the first step.'

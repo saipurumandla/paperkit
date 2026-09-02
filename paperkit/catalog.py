@@ -23,9 +23,14 @@ class Tool(namedtuple('Tool', FIELDS, defaults=DEFAULTS)):
         return [name for name, field in self.options.model_fields.items() if field.is_required()]
 
     @property
+    def only_looks(self):
+        """The next step of a workflow gets the same file and not the report."""
+        return self.check and self.gives == 'txt'
+
+    @property
     def in_workflows(self):
         # the options of a workflow wait in redis, no place for passwords and keys
-        if self.check or self.extra or self.ordered:
+        if self.extra or self.ordered:
             return False
         return not options.has_secret(self.options)
 

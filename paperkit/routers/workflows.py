@@ -21,7 +21,7 @@ def describe(tool):
         'kind': tool.kind,
         'many': tool.many,
         'least': tool.least,
-        'gives': tool.gives,
+        'gives': 'pdf' if tool.only_looks else tool.gives,
         'fields': schema['properties'],
         'required': tool.required,
     }

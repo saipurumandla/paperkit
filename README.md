@@ -72,6 +72,9 @@ has only the names of the tools and the options, but also the text you typed, so
 before you send it. Who opens a link sees the steps first and nothing runs alone. Tools with a
 password or a key (add and remove a password, sign) can not be in a workflow.
 
+A check (signatures, accessibility) does not change the file. The next step gets the same one and
+the report is in the list of steps, with many files in the zip.
+
 A workflow file looks like this:
 
     {"name": "Bills", "steps": [

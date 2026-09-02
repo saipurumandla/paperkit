@@ -55,6 +55,7 @@ def run_workflow(
     """Stops at the first step that fails. Show gets all reports when something changes."""
     upload = list(files.values())[0] if files else 'page.pdf'
     reports = [new_report(step) for step in workflow.steps]
+    result = ''
     for number, (step, report) in enumerate(zip(workflow.steps, reports), 1):
 
         def progress(done: int, total: int) -> None:
@@ -73,7 +74,11 @@ def run_workflow(
                 # a scan that is straight already must not stop the other steps
                 output = shutil.copy(list(files)[0], os.path.join(place, 'document.pdf'))
                 report['chosen'] = 'nothing to do'
-            files = {output: upload}
+            if step.find_tool().only_looks:
+                report['report'] = step.find_tool().name
+                result = result or output
+            else:
+                files, result = {output: upload}, output
             report.update(describe(output), seconds=round(time.monotonic() - start, 1))
         except Exception as e:
             report['state'] = 'failed'
@@ -82,7 +87,7 @@ def run_workflow(
                 raise ValueError(f'step {number}, {report["title"]}: {e}')
             raise
         show(reports)
-    return reports[-1]['result']
+    return result
 
 
 def run_on_many(
@@ -92,9 +97,12 @@ def run_on_many(
     reports = [
         {'title': name, 'chosen': '', 'state': 'waiting', 'progress': ''} for name in files.values()
     ]
+    results = []
     for number, (path, report) in enumerate(zip(files, reports), 1):
+        looks = {}
 
         def show_steps(steps: list[Report]) -> None:
+            looks.update({step['report']: step['result'] for step in steps if 'report' in step})
             done = sum(step['state'] == 'done' for step in steps)
             report['progress'] = f'{done}/{len(steps)}'
             show(reports)
@@ -105,19 +113,19 @@ def run_on_many(
         os.mkdir(place)
         try:
             report.update(describe(run_workflow({path: files[path]}, place, workflow, show_steps)))
+            base = os.path.splitext(report['title'])[0]
+            results.append((report['result'], base + os.path.splitext(report['result'])[1]))
+            results += [
+                (text, f'{base}-{name}.txt')
+                for name, text in looks.items()
+                if text != report['result']
+            ]
         except ValueError as e:
             report.update(state='failed', chosen=str(e))
         show(reports)
-    good = [report for report in reports if report['state'] == 'done']
-    if not good:
+    if not results:
         raise ValueError('it did not work with any of the files')
     output = os.path.join(folder, 'results.zip')
-    zip_with_names(
-        [report['result'] for report in good],
-        output,
-        [
-            os.path.splitext(report['title'])[0] + os.path.splitext(report['result'])[1]
-            for report in good
-        ],
-    )
+    paths, names = zip(*results)
+    zip_with_names(paths, output, names)
     return output
