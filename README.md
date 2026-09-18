@@ -378,8 +378,12 @@ Or with docker, then nothing has to be installed:
 
 It only sees files that are directly in this folder, no other folders and no links. Results are
 new files beside them, the old ones are never changed. The tools with a password or a key are
-not there, and web page, summary, ask and translate neither. Compare gives its text back to
-the program, so a program that uses a model in the cloud sends it there.
+not there, and web page, summary, ask and translate neither.
+
+The checks of signatures and accessibility, and compare when it looks at the words, make no file. They
+only give a text back.
+Pdf to markdown gives the text and makes a file. If the program uses a model in the cloud, it sends
+this text there.
 
 ## Command line
 

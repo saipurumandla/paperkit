@@ -7,6 +7,7 @@ from helpers import make_pdf, widths
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from mcp.shared.memory import create_connected_server_and_client_session as connect
+from test_pdfa import needs_vera
 
 from paperkit import mcp_server, settings
 from paperkit.catalog import TOOLS
@@ -69,6 +70,55 @@ def test_compare_gives_the_text(papers):
     make_pdf(papers.join('new.pdf'), [201, 202, 204])
     worked, text = use('compare', files=['bill.pdf', 'new.pdf'])
     assert worked and '204' in text
+    assert sorted(os.listdir(papers)) == ['bill.pdf', 'new.pdf']
+    worked, text = use('compare', files=['bill.pdf', 'new.pdf'], look_at='pages')
+    assert worked and text.startswith('saved as bill-compare.pdf')
+
+
+def test_checks_make_no_file(papers):
+    assert 'No signature found' in use('signatures', files=['bill.pdf'])[1]
+    worked, text = use('accessibility', files=['bill.pdf'])
+    assert worked and 'There is no title' in text
+    assert os.listdir(papers) == ['bill.pdf']
+    tools = list_tools()
+    readers = {name for name, tool in tools.items() if tool.annotations.readOnlyHint}
+    assert readers == {'list_files', 'signatures', 'accessibility'}
+    assert 'makes no file' in tools['signatures'].description
+
+
+def test_markdown_gives_the_text_too(papers):
+    worked, text = use('markdown', files=['bill.pdf'])
+    assert worked and text.startswith('saved as bill-markdown.md') and '201' in text
+
+
+def test_invoices_say_what_is_missing(papers):
+    worked, text = use('invoices', files=['bill.pdf', 'bill.pdf'])
+    assert worked and text.startswith('saved as bill-invoices.xlsx')
+    assert text.count('bill.pdf: no total, there is no xml inside') == 2
+
+
+def test_redact_that_finds_nothing(papers):
+    assert use('redact', files=['bill.pdf'], find='email,phone') == (
+        False,
+        'found no email or phone in this file',
+    )
+
+
+def test_long_text_is_cut(papers, monkeypatch):
+    monkeypatch.setattr(mcp_server, 'MOST_LETTERS', 5)
+    text = use('signatures', files=['bill.pdf'])[1]
+    assert text == 'No si\n(there is more, this is only the start)'
+
+
+def test_pdfa_says_what_was_checked(papers, monkeypatch):
+    monkeypatch.setattr('paperkit.checks.pdfa.shutil.which', lambda name: None)
+    worked, text = use('pdfa', files=['bill.pdf'])
+    assert worked and 'not checked, verapdf is missing' in text
+
+
+@needs_vera
+def test_pdfa_with_verapdf(papers):
+    assert 'found no problem with' in use('pdfa', files=['bill.pdf'])[1]
 
 
 def test_list_files(papers, tmpdir):

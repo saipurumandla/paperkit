@@ -103,6 +103,8 @@ def redact(files, folder, options):
         if kind.strip():
             found = tools.find_text(path, kind.strip(), options.text)
             boxes += [','.join(str(value) for value in place) for place in found]
+    if options.find and not any(boxes):
+        raise ValueError(f'found no {options.find.replace(",", " or ")} in this file')
     tools.redact(path, output, ';'.join(boxes))
     return output
 

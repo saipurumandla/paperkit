@@ -19,6 +19,7 @@ from mcp.server.stdio import stdio_server
 from paperkit import jobs, options, settings
 from paperkit.catalog import TOOLS, Tool
 from paperkit.files import user_message
+from paperkit.views import load_view
 from paperkit.work import KINDS, PREFIX
 from paperkit.workflows.run import describe, run_tool
 
@@ -53,8 +54,19 @@ def describe_tool(tool: Tool) -> types.Tool:
         files['maxItems'] = tool.least
     schema['properties'] = {'files': files, **schema['properties']}
     schema['required'] = ['files', *tool.required]
-    text = f'{tool.title}, {tool.text}. Makes a new file ({tool.gives}).'
-    return types.Tool(name=tool.name, description=text, inputSchema=schema)
+    text = f'{tool.title}, {tool.text}.'
+    if tool.only_looks:
+        text += ' Gives back a text and makes no file.'
+    elif tool.name == 'compare':
+        text += ' Gives back a text, or makes a new file when it looks at the pages.'
+    else:
+        text += f' Makes a new file ({tool.gives}).'
+    hints = types.ToolAnnotations(
+        readOnlyHint=tool.only_looks, destructiveHint=False, openWorldHint=False
+    )
+    return types.Tool(
+        name=tool.name, title=tool.title, description=text, inputSchema=schema, annotations=hints
+    )
 
 
 def list_files() -> str:
@@ -115,6 +127,32 @@ def save_result(result: str, first: str, tool: Tool) -> str:
     raise ValueError(f'there are too many results of {first}, move some away')
 
 
+def read_text(path: str) -> str:
+    with open(path, encoding='utf-8') as f:
+        text = f.read(MOST_LETTERS + 1)
+    if len(text) > MOST_LETTERS:
+        return text[:MOST_LETTERS] + '\n(there is more, this is only the start)'
+    return text
+
+
+def describe_pdfa(folder: str) -> str:
+    report = load_view(folder)['report']
+    if not report:
+        return 'not checked, verapdf is missing or could not read it'
+    if report['passed']:
+        return f'{report["program"]} found no problem with {report["rules"]} rules of PDF/A-2b'
+    problems = '\n'.join(problem['text'] for problem in report['problems'])
+    return f'{report["program"]} found problems, this is not a correct PDF/A-2b:\n{problems}'
+
+
+def describe_invoices(folder: str) -> str:
+    return '\n'.join(
+        f'{one["file"]}: {one["total"] or "no total"} {one["currency"]}'.strip() + ', '
+        f'{", ".join(one["problems"]) or "no problem found"}'
+        for one in load_view(folder)['invoices']
+    )
+
+
 def use_tool(name: str, values: dict[str, Any]) -> str:
     tool = TOOLS.get(name)
     if tool is None or not is_here(tool):
@@ -135,14 +173,19 @@ def use_tool(name: str, values: dict[str, Any]) -> str:
         except Exception as e:
             log.error('%s broke, %s', name, type(e).__name__)
             raise ValueError(jobs.BROKEN)
+        if result.endswith('.txt'):
+            return read_text(result)
         report = describe(result)
         saved = save_result(result, names[0], tool)
         answer = f'saved as {saved}, {report["size"]} bytes'
         if report['pages']:
             answer += f', {report["pages"]} pages'
-        if result.endswith('.txt'):
-            with open(result, encoding='utf-8') as f:
-                answer += '\n\n' + f.read(MOST_LETTERS)
+        if name == 'pdfa':
+            answer += f', {describe_pdfa(folder)}'
+        if name == 'invoices':
+            answer += f'\n\n{describe_invoices(folder)}'
+        if name == 'markdown':
+            answer += f'\n\n{read_text(result)}'
     return answer
 
 
@@ -152,6 +195,7 @@ async def show_tools() -> list[types.Tool]:
         name='list_files',
         description='Names of the pdf files, images and documents that can be used.',
         inputSchema={'type': 'object', 'properties': {}},
+        annotations=types.ToolAnnotations(readOnlyHint=True, openWorldHint=False),
     )
     return [files, *(describe_tool(tool) for tool in TOOLS.values() if is_here(tool))]
 
