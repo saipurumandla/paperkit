@@ -286,6 +286,7 @@ All of them are environment variables.
 | PAPERKIT_MODEL_SECONDS | 300 | time limit for one question to the model |
 | PAPERKIT_CONTEXT | 8192 | how much the model reads at once, in tokens, more needs more memory |
 | PAPERKIT_MCP_FOLDER | | the one folder for the mcp server |
+| PAPERKIT_MCP_ASK | yes | `no` lets the mcp server make files without a question |
 
 ## Api
 
@@ -377,7 +378,10 @@ Or with docker, then nothing has to be installed:
         -e PAPERKIT_MCP_FOLDER=/papers -v ~/papers:/papers paperkit python -m paperkit.mcp_server
 
 It only sees files that are directly in this folder, no other folders and no links. Results are
-new files beside them, the old ones are never changed. The tools with a password or a key are
+new files beside them, the old ones are never changed. Before a tool makes a file your program has
+to ask you, and nothing happens without a yes. Some programs can not show such a question (it is
+called elicitation). They can only use the tools that make no file, or you set
+`PAPERKIT_MCP_ASK` to `no`. The tools with a password or a key are
 not there, and web page, summary, ask and translate neither.
 
 The checks of signatures and accessibility, and compare when it looks at the words, make no file. They

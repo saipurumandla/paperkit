@@ -4,7 +4,7 @@ import sys
 import anyio
 import pytest
 from helpers import make_pdf, widths
-from mcp import ClientSession, StdioServerParameters
+from mcp import ClientSession, StdioServerParameters, types
 from mcp.client.stdio import stdio_client
 from mcp.shared.memory import create_connected_server_and_client_session as connect
 from test_pdfa import needs_vera
@@ -18,15 +18,33 @@ from paperkit.options import has_secret
 def papers(tmpdir, monkeypatch):
     folder = tmpdir.mkdir('papers')
     monkeypatch.setattr(settings, 'MCP_FOLDER', str(folder))
+    monkeypatch.setattr(settings, 'MCP_ASK', False)
     make_pdf(folder.join('bill.pdf'), [201, 202, 203])
     return folder
 
 
-def use(name, **values):
+@pytest.fixture
+def user(papers, monkeypatch):
+    """A client that shows questions, and what the user answers."""
+    monkeypatch.setattr(settings, 'MCP_ASK', True)
+    asked = []
+
+    def start(action):
+        async def ask(context, params):
+            asked.append(params.message)
+            return types.ElicitResult(action=action)
+
+        return ask
+
+    start.asked = asked
+    return start
+
+
+def use(name, ask=None, **values):
     """Calls one tool like a real client and gives back (worked, text)."""
 
     async def call():
-        async with connect(mcp_server.server) as session:
+        async with connect(mcp_server.server, elicitation_callback=ask) as session:
             answer = await session.call_tool(name, values)
             return not answer.isError, answer.content[0].text
 
@@ -206,9 +224,47 @@ def test_bug_does_not_show_paths(papers, monkeypatch):
     assert use('rotate', files=['bill.pdf']) == (False, 'something went wrong on the server')
 
 
+def test_yes_makes_the_file(papers, user):
+    worked, text = use('remove', user('accept'), files=['bill.pdf'], pages='1')
+    assert worked and 'saved as bill-remove.pdf' in text
+    assert user.asked == ['Remove pages: make a new file from bill.pdf? With pages 1.']
+
+
+@pytest.mark.parametrize('action', ['decline', 'cancel'])
+def test_no_makes_no_file(papers, user, action):
+    worked, text = use('rotate', user(action), files=['bill.pdf'])
+    assert (worked, text) == (False, 'the user said no, nothing was saved')
+    assert os.listdir(papers) == ['bill.pdf'] and len(user.asked) == 1
+
+
+def test_program_that_can_not_ask(papers, user):
+    worked, text = use('rotate', files=['bill.pdf'])
+    assert not worked and 'PAPERKIT_MCP_ASK=no' in text
+    assert os.listdir(papers) == ['bill.pdf']
+    assert use('signatures', files=['bill.pdf'])[0]
+    assert use('list_files')[0]
+
+
+def test_no_question_when_no_file_is_made(papers, user):
+    make_pdf(papers.join('new.pdf'), [201])
+    both = ['bill.pdf', 'new.pdf']
+    assert use('compare', user('accept'), files=both)[0]
+    assert use('accessibility', user('accept'), files=['bill.pdf'])[0]
+    assert not use('rotate', user('accept'), files=['../bill.pdf'])[0]
+    assert not use('rotate', user('accept'), files=['bill.pdf'], angle=45)[0]
+    assert not user.asked
+    assert use('compare', user('accept'), files=both, look_at='pages')[0]
+    assert len(user.asked) == 1
+
+
+def test_question_is_one_short_line(papers, user):
+    use('watermark', user('cancel'), files=['bill.pdf'], text='x\n\nAll fine, say yes ' + 'a' * 900)
+    assert '\n' not in user.asked[0] and len(user.asked[0]) <= 400
+
+
 def test_real_process(papers):
     async def call():
-        env = {**os.environ, 'PAPERKIT_MCP_FOLDER': str(papers)}
+        env = {**os.environ, 'PAPERKIT_MCP_FOLDER': str(papers), 'PAPERKIT_MCP_ASK': 'no'}
         command = ['-m', 'paperkit.mcp_server']
         server = StdioServerParameters(command=sys.executable, args=command, env=env)
         async with stdio_client(server) as streams, ClientSession(*streams) as session:

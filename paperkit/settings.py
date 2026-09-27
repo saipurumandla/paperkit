@@ -29,3 +29,4 @@ OLLAMA_URL = os.environ.get('PAPERKIT_OLLAMA_URL') or 'http://localhost:11434'
 MODEL = os.environ.get('PAPERKIT_MODEL') or 'qwen2.5:7b'
 VISION_MODEL = os.environ.get('PAPERKIT_VISION_MODEL') or 'glm-ocr'
 MCP_FOLDER = os.path.expanduser(os.environ.get('PAPERKIT_MCP_FOLDER') or '')
+MCP_ASK = os.environ.get('PAPERKIT_MCP_ASK') != 'no'

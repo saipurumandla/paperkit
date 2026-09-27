@@ -9,7 +9,7 @@ import shutil
 import stat
 import tempfile
 import uuid
-from typing import Any
+from typing import Any, NamedTuple
 
 import anyio
 from mcp import types
@@ -31,6 +31,7 @@ ENDINGS = {
 # longer results are only in the file
 MOST_LETTERS = 20000
 MOST_RESULTS = 100
+LONGEST_QUESTION = 400
 
 log = logging.getLogger('paperkit')
 server: Server = Server('paperkit', instructions='Results are new files, the old ones stay.')
@@ -84,10 +85,6 @@ def list_files() -> str:
 
 def take_file(name: str, tool: Tool, folder: str) -> str:
     """Copies a file out of the one folder, so no tool ever gets a path from outside."""
-    if not name.lower().endswith(ENDINGS[tool.kind]):
-        raise ValueError(f'{tool.title} needs a file with {" ".join(ENDINGS[tool.kind])}')
-    if os.path.basename(name) != name or name.startswith('.') or not name.isprintable():
-        raise ValueError('only names of files in the folder work here, no paths')
     path = os.path.join(settings.MCP_FOLDER, name)
     try:
         # a link could go to any file of this computer, and opening a pipe would wait forever
@@ -153,7 +150,26 @@ def describe_invoices(folder: str) -> str:
     )
 
 
-def use_tool(name: str, values: dict[str, Any]) -> str:
+class Call(NamedTuple):
+    tool: Tool
+    names: list[str]
+    options: options.Options
+
+    @property
+    def writes(self) -> bool:
+        if self.tool.name == 'compare':
+            return self.options.look_at == 'pages'
+        return not self.tool.only_looks
+
+
+def check_name(name: str, tool: Tool) -> None:
+    if not name.lower().endswith(ENDINGS[tool.kind]):
+        raise ValueError(f'{tool.title} needs a file with {" ".join(ENDINGS[tool.kind])}')
+    if os.path.basename(name) != name or name.startswith('.') or not name.isprintable():
+        raise ValueError('only names of files in the folder work here, no paths')
+
+
+def read_call(name: str, values: dict[str, Any]) -> Call:
     tool = TOOLS.get(name)
     if tool is None or not is_here(tool):
         raise ValueError(f'there is no tool with the name "{name[:40]}"')
@@ -163,28 +179,59 @@ def use_tool(name: str, values: dict[str, Any]) -> str:
     most = len(names) if tool.many and not tool.ordered else tool.least
     if not tool.least <= len(names) <= most:
         raise ValueError(f'{tool.title} needs {tool.least} file{"s" if tool.least > 1 else ""}')
-    chosen = options.read_options(tool.options, values)
+    for file in names:
+        check_name(file, tool)
+    return Call(tool, names, options.read_options(tool.options, values))
+
+
+def describe_call(call: Call) -> str:
+    chosen = call.options.model_dump(exclude_defaults=True)
+    text = f'{call.tool.title}: make a new file from {", ".join(call.names)}?'
+    if chosen:
+        text += ' With ' + ', '.join(f'{name} {value}' for name, value in chosen.items()) + '.'
+    # one line, a value must not look like a second question
+    return ' '.join(text.split())[:LONGEST_QUESTION]
+
+
+async def ask_user(call: Call) -> None:
+    """The program shows the question, and only a yes of the user makes a file."""
+    context = server.request_context
+    wanted = types.ClientCapabilities(elicitation=types.ElicitationCapability())
+    if not context.session.check_client_capability(wanted):
+        raise ValueError(
+            'this program can not ask you before a file is made. '
+            'Start paperkit with PAPERKIT_MCP_ASK=no when it should work without a question'
+        )
+    answer = await context.session.elicit(
+        describe_call(call), {'type': 'object', 'properties': {}}, context.request_id
+    )
+    if answer.action != 'accept':
+        raise ValueError('the user said no, nothing was saved')
+
+
+def use_tool(call: Call) -> str:
+    tool = call.tool
     with tempfile.TemporaryDirectory(prefix=PREFIX) as folder:
-        files = {take_file(file, tool, folder): file for file in names}
+        files = {take_file(file, tool, folder): file for file in call.names}
         try:
-            result = run_tool(name, chosen, files, folder)
+            result = run_tool(tool.name, call.options, files, folder)
         except ValueError as e:
             raise ValueError(user_message(e, files))
         except Exception as e:
-            log.error('%s broke, %s', name, type(e).__name__)
+            log.error('%s broke, %s', tool.name, type(e).__name__)
             raise ValueError(jobs.BROKEN)
         if result.endswith('.txt'):
             return read_text(result)
         report = describe(result)
-        saved = save_result(result, names[0], tool)
+        saved = save_result(result, call.names[0], tool)
         answer = f'saved as {saved}, {report["size"]} bytes'
         if report['pages']:
             answer += f', {report["pages"]} pages'
-        if name == 'pdfa':
+        if tool.name == 'pdfa':
             answer += f', {describe_pdfa(folder)}'
-        if name == 'invoices':
+        if tool.name == 'invoices':
             answer += f'\n\n{describe_invoices(folder)}'
-        if name == 'markdown':
+        if tool.name == 'markdown':
             answer += f'\n\n{read_text(result)}'
     return answer
 
@@ -205,7 +252,10 @@ async def call_tool(name: str, arguments: dict[str, Any]) -> list[types.TextCont
     if name == 'list_files':
         text = list_files()
     else:
-        text = await anyio.to_thread.run_sync(use_tool, name, dict(arguments))
+        call = read_call(name, dict(arguments))
+        if settings.MCP_ASK and call.writes:
+            await ask_user(call)
+        text = await anyio.to_thread.run_sync(use_tool, call)
     return [types.TextContent(type='text', text=text)]
 
 
