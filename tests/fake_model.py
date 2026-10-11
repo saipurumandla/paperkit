@@ -24,6 +24,8 @@ class Handler(BaseHTTPRequestHandler):
         # ollama adds latest alone
         if not {question['model'], question['model'] + ':latest'} & set(self.server.models):
             return self.answer({'error': 'model not found'}, 404)
+        if self.server.broken:
+            return self.answer({'error': 'model runner has stopped'}, 500)
         answer = self.server.reply(question)
         text = answer if isinstance(answer, str) else json.dumps(answer)
         message = {'role': 'assistant', 'content': text}
@@ -38,6 +40,7 @@ def start(models):
     server.models = models
     server.questions = []
     server.reason = 'stop'
+    server.broken = False
     server.reply = lambda question: {}
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server

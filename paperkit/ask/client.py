@@ -49,7 +49,9 @@ def clear_errors(model: str) -> Iterator[None]:
     except httpx.TimeoutException:
         raise ValueError('the model takes too long, try less pages')
     except ResponseError as e:
-        raise missing(model) if e.status_code == 404 else offline()
+        if e.status_code == 404:
+            raise missing(model)
+        raise ValueError(f'Ollama could not run {model}, the reason is in its log')
     except (ConnectionError, httpx.HTTPError):
         raise offline()
 

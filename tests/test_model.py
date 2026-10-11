@@ -54,6 +54,12 @@ def test_answer_that_can_not_be_read(model, answer):
         ask_model('', '', City)
 
 
+def test_model_that_crashes(model):
+    model.broken = True
+    with pytest.raises(ValueError, match='could not run qwen2.5:7b, the reason is in its log'):
+        ask_model('', 'Where?', City)
+
+
 def test_too_slow(model, monkeypatch):
     monkeypatch.setattr(settings, 'MODEL_SECONDS', 0.01)
     model.reply = lambda question: time.sleep(0.5) or {}
