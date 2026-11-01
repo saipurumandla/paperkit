@@ -77,3 +77,33 @@ So there is no winner for everything. The model stays an option and tesseract st
 
 The two pages with tables were split from the other print after the first run, because the
 difference was so big. In that run an answer was cut at the end of a page, this is fixed now.
+
+## More models, 2026-10-31
+
+The same pages with Ollama 0.40.13. Glm-ocr was run again, because a new Ollama can change the result.
+A page that the model does not finish counts as a page without words. Wrong words:
+
+| pages | tesseract | glm-ocr | PaddleOCR-VL-1.8 | qwen3.8:27b-q8_0 |
+| --- | --- | --- | --- | --- |
+| 13 printed | 13.2% | 3.4% | 9.8% | 4.8% |
+| 11 typed | 16.8% | 4.7% | 10.7% | 3.8% |
+| 14 handwritten | 100.7% | 21.1% | 28.4% | 99.4% |
+| 2 tables | 40.3% | 64.6% | 41.1% | 199.7% |
+| 5 in old German letters | 12.6% | 46.2% | 64.0% | 7.9% |
+| all 45 | 28.9% | 29.8% | 37.3% | 41.7% |
+| not finished | 0 | 2 | 1 | 1 |
+| found words, all 45 | 77.5% | 73.8% | 77.1% | 87.1% |
+| seconds for a page | 3.4 | 3.9 | 2.8 | 37.9 |
+| memory of the graphics card | none | 4 GB | 2 GB | 2 x 15 GB |
+
+- Glm-ocr stays the default model. Nothing here is better on normal pages.
+- The big model reads well, but when it is lost it writes the same line again and again. This happened on
+  both tables and on one letter. Without this letter it has 13.6% wrong in handwriting, glm-ocr 17.8%. It is
+  ten times slower.
+- PaddleOCR-VL-1.8 (official gguf files of 2026-09-08, prompt "OCR:") is made to work with a second
+  model that cuts the page in pieces first. Here it got the whole page, so it can do better than this.
+- OvisOCR3 has no row, it is not stable in Ollama yet. With two graphics cards it crashed on 9 of the first
+  24 pages. With only one card there was no crash, but 4 pages were not finished.
+- Unlimited-OCR-2 does not run in Ollama yet, its kind of model is unknown there.
+
+Digests: glm-ocr 89d735dd9c07, qwen3.8:27b-q8_0 8f5fb6b71ea0, text model of PaddleOCR-VL 5d41408e48c7.

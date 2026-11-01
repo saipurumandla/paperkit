@@ -64,6 +64,8 @@ def ask_model[Answer: BaseModel](rules: str, text: str, answer: type[Answer]) ->
             settings.MODEL,
             messages=[{'role': 'system', 'content': rules}, {'role': 'user', 'content': text}],
             format=answer.model_json_schema(),
+            # newer models write long thoughts first, they need no help for this
+            think=False,
             # ollama cuts longer text without a word, so the size is set here
             options={'num_ctx': settings.CONTEXT, 'temperature': 0, 'seed': 1},
         )
@@ -77,6 +79,7 @@ def read_picture(picture: bytes) -> str:
         reply = client.chat(
             settings.VISION_MODEL,
             messages=[{'role': 'user', 'content': READ, 'images': [picture]}],
+            think=False,
             # on a bad page it can write the same line for ever
             options={
                 'num_ctx': 2 * settings.CONTEXT,

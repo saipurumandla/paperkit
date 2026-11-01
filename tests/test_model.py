@@ -20,6 +20,7 @@ def test_question(model):
     assert question['format']['required'] == ['name']
     # the text would be cut without a word
     assert question['options']['num_ctx'] == settings.CONTEXT
+    assert question['think'] is False
 
 
 def test_ollama_is_off(client):

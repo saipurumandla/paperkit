@@ -42,7 +42,7 @@ services:
   # docker compose --profile ask up -d
   # docker compose exec ollama ollama pull qwen2.5:7b
   ollama:
-    image: ollama/ollama:0.31.1
+    image: ollama/ollama:0.40.13
     profiles: [ask]
     restart: unless-stopped
     volumes:

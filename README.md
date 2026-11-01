@@ -126,8 +126,8 @@ summary and ask find it, but you can not mark a word at its place. It can also w
 is not there and it sounds right, so check names and numbers.
 
 Both were compared on [45 real scans](eval/README.md). The model made less mistakes with typed paper
-(4.5% wrong words, tesseract 16.8%), handwriting (21.9%, tesseract can not read it) and old books. It
-made more with old German letters (46.3%, tesseract 12.6%) and with tables of numbers. So tesseract
+(4.7% wrong words, tesseract 16.8%), handwriting (21.1%, tesseract can not read it) and old books. It
+made more with old German letters (46.2%, tesseract 12.6%) and with tables of numbers. So tesseract
 stays the default.
 
 ## Tables and compare

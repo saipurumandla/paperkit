@@ -87,8 +87,13 @@ def main() -> None:
                 (settings.VISION_MODEL, lambda: read_scan(scan, output)),
             ):
                 start = time.monotonic()
-                read()
-                words = split_words(read_text(output))
+                try:
+                    read()
+                    words = split_words(read_text(output))
+                except ValueError as e:
+                    # a page that is refused counts as a page without words
+                    print(f'{name} refused {page["id"]}: {e}')
+                    words = []
                 counts = Counter(
                     words=len(right),
                     wrong=count_wrong(right, words),
