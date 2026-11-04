@@ -12,18 +12,25 @@ right. For a question without an answer only "not in this document" is right.
 | --- | --- | --- | --- |
 | 2025-04-22, old rules | qwen2.5:7b | 28 of 43 | 11 of 12 |
 | 2025-04-22 | qwen2.5:7b | 40 of 43 | 11 of 12 |
+| 2026-11-03 | qwen2.5:7b | 40 of 43 | 11 of 12 |
+| 2026-11-03 | qwen3.8:27b-q4_K_M | 43 of 43 | 12 of 12 |
+| 2026-11-03 | qwen3.8:27b-q8_0 | 43 of 43 | 12 of 12 |
 
 With the old rules the model said "not in this document" 14 times when the answer was there. The
 new rules were tried on other documents, not on these. Still it is a small set with easy
 documents, so your files can be worse.
 
-What went wrong at the last run:
+On a graphics card (RTX 3090) a question took 0.7 seconds with the small model, 2.0 with q4_K_M and 2.7
+with q8_0 on two cards. Everything right does not mean that the big one is never wrong, the set is too small
+for that.
+
+What the small model got wrong, the same four every time:
 
 - It copied the two calls to Portugal and did not add the minutes.
 - It wrote "25 euro for every missing hour" and did not count for two hours.
 - It did not find what to do when water comes out of the coffee machine.
 - Asked for the price of a boat that is not bought yet, it gave the most it can cost.
-- An English question about the German letter got a German answer. The date is right, so it counts.
+- An English question about the German letter got a German answer in 2025. The date is right, so it counts.
 
 # Vision model and tesseract on real scans
 

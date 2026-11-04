@@ -115,6 +115,20 @@ How good is it? qwen2.5:7b got 40 of 43 questions right, and for 11 of 12 questi
 answer in the file it said so. This is a small test with six short documents, see
 [eval](eval/README.md).
 
+### Bigger computer
+
+With a graphics card of 24 GB a bigger model is worth it. qwen3.8:27b got all 55 questions right, the
+small one 51. It uses 17 GB on the disk, 17 GB of the card, and 2 seconds for a question about a short file.
+
+    docker compose exec ollama ollama pull qwen3.8:27b-q4_K_M
+
+Then write `PAPERKIT_MODEL=qwen3.8:27b-q4_K_M` into `.env` and run `docker compose --profile ask up -d`
+again. Ollama must use the card, on a processor this model is too slow. The version with 8 bit
+(`qwen3.8:27b-q8_0`) needs two such cards and was not better here.
+
+Do not use it for scans. It is ten times slower than glm-ocr there and on some pages it repeats the same
+line until the end.
+
 ### Scans
 
 Ocr uses tesseract. You can choose a local vision model for it, `glm-ocr` needs 2.7 GB:
