@@ -11,17 +11,43 @@ let current = 0;
 let pdf = null;
 let counts = true;
 
-const observer = new IntersectionObserver(drawVisible, {rootMargin: '300px'});
+// pages that are on the screen and have no picture yet
+const waiting = new Set();
+const AT_ONCE = 12;
+let drawing = 0;
+
+const observer = new IntersectionObserver(noticeVisible, {rootMargin: '300px'});
 
 async function drawNumber(canvas) {
   await drawPage(await pdf.getPage(Number(canvas.closest('li').getAttribute('data-page'))), canvas);
 }
 
-function drawVisible(entries) {
-  entries.filter(entry => entry.isIntersecting).forEach(entry => {
-    observer.unobserve(entry.target);
-    drawNumber(entry.target).catch(() => {});
+async function drawWaiting() {
+  if (!waiting.size || drawing >= AT_ONCE) {
+    return;
+  }
+  const middle = window.innerHeight / 2;
+  const away = canvas => Math.abs(canvas.getBoundingClientRect().top - middle);
+  const canvas = [...waiting].reduce((near, other) => away(other) < away(near) ? other : near);
+  waiting.delete(canvas);
+  observer.unobserve(canvas);
+  drawing++;
+  await drawNumber(canvas).catch(() => {});
+  drawing--;
+  drawWaiting();
+}
+
+function noticeVisible(entries) {
+  // a page that is away again after a fast scroll is not drawn
+  entries.forEach(({isIntersecting, target}) => {
+    waiting.delete(target);
+    if (isIntersecting) {
+      waiting.add(target);
+    }
   });
+  for (let free = drawing; free < AT_ONCE; free++) {
+    drawWaiting();
+  }
 }
 
 function addSheet(picture, label) {
@@ -109,6 +135,7 @@ async function show() {
   const files = [].slice.call(input.files).sort(byName);
   counts = input.hasAttribute('data-count');
   observer.disconnect();
+  waiting.clear();
   list.textContent = '';
   chosen.textContent = '';
   chosen.className = '';
