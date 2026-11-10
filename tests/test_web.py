@@ -261,9 +261,11 @@ def test_dark_colors_have_a_light_one(client):
 
 
 def test_every_icon_is_in_the_file(client):
+    pages = [client.get(address).text for address in ('/', '/merge', '/crop', '/workflow')]
+    used = set(re.findall(r'icons\.svg#([\w-]+)', ''.join(pages)))
     icons = client.get('/static/feather/icons.svg').text
-    for name in [tool.icon for tool in TOOLS.values()] + ['moon', 'sun']:
-        assert f'id="{name}"' in icons
+    assert used >= {'moon', 'monitor', 'arrow-up'}
+    assert used <= set(re.findall(r'id="([\w-]+)"', icons))
 
 
 def test_tools_that_stay_on_the_device(client):

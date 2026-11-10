@@ -6,6 +6,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock %} - paperkit</title>
+  <link rel="preload" href="/static/fonts/atkinson-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/fonts/fonts.css">
   <link rel="stylesheet" href="/static/style.css">
   <link rel="stylesheet" href="/static/dark.css" id="dark" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="/static/favicon.png">
@@ -21,7 +23,7 @@
 <body>
   <header class="folder">
     <a href="/" {% if tool %}class="behind"{% endif %}>paperkit</a>
-    {% if tool %}{% block tab %}<a href="{{ tool.url }}">{{ icon(tool.icon) }}{{ tool.title }}</a>{% endblock %}{% endif %}
+    {% if tool %}{% block tab %}<a href="{{ tool.url }}">{{ tool.title }}</a>{% endblock %}{% endif %}
     <button type="button" class="theme" id="theme" aria-label="Dark theme" hidden>{{ icon('moon', 'moon') }}{{ icon('sun', 'sun') }}</button>
     {% if tool %}
     <details class="menu" id="menu">

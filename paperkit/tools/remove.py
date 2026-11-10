@@ -9,7 +9,7 @@ def remove(name: str, output: str, pages: str) -> None:
     total = len(reader.pages)
     wanted = set(range(1, total + 1)) - parse_pages(pages, total)
     if not wanted:
-        raise ValueError('cant remove every page')
+        raise ValueError('can not remove every page')
     writer = PdfWriter()
     with only_pages(reader, wanted):
         for number in sorted(wanted):

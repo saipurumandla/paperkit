@@ -42,7 +42,7 @@
     {% if marked %}<p>{{ marked }} of {{ count }} need{{ 's' if marked == 1 }} a look and {{ 'is' if marked == 1 else 'are' }} not in the sum.</p>{% endif %}
     {% set exact = invoices | selectattr('source', 'equalto', 'xml in the pdf') | list | length %}
     {% if exact %}<p class="hint">{{ exact }} of {{ count }} from the xml inside of the file. Paperkit reads it but does not check if it follows all rules for e-invoices.</p>{% endif %}
-    {% if invoices | selectattr('source', 'equalto', model) | list %}<p class="hint">The others are read by {{ model }} on this server. All their sums and dates were found in the text, but it can take the wrong one.</p>{% endif %}
+    {% if invoices | selectattr('source', 'equalto', model) | list %}<p class="hint">{{ 'The others' if exact else 'They' }} are read by {{ model }} on this server. All their sums and dates were found in the text, but it can take the wrong one.</p>{% endif %}
     <p class="hint">Compare with the invoice before you pay or send it to the tax office.</p>
     <div class="go">
       <a class="button main" href="/job/{{ job.id }}/file">Download invoices.xlsx</a>

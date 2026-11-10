@@ -37,7 +37,7 @@ def parse_boxes(text: str, total: int) -> Boxes:
             number = int(page)
             x, y, w, h = (float(value) * MM for value in (left, top, width, height))
         except ValueError:
-            raise ValueError(f'cant read the box "{part}", use page,left,top,width,height')
+            raise ValueError(f'can not read the box "{part}", use page,left,top,width,height')
         if not 1 <= number <= total:
             raise ValueError(f'no page {number}, the file has {total}')
         if not (0 < w < 1e5 and 0 < h < 1e5 and abs(x) < 1e5 and abs(y) < 1e5):

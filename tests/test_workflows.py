@@ -134,7 +134,7 @@ def test_error_has_the_name_of_the_upload(client, queue, tmpdir):
     path = tmpdir.join('a.pdf')
     path.write_binary(b'%PDF-1.4 cut')
     job = run(client, text(('rotate', {}), ('split', {})), str(path))
-    assert job['error'].startswith('step 1, Rotate: cant read bill1.pdf')
+    assert job['error'].startswith('step 1, Rotate: can not read bill1.pdf')
 
 
 def test_first_step_can_have_many_files(client, queue, tmpdir, four):

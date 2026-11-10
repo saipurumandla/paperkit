@@ -13,7 +13,7 @@ def test_reorder(tmpdir):
 @pytest.mark.parametrize(
     'order,message',
     [
-        ('', 'cant read pages'),
+        ('', 'can not read pages'),
         ('1,2', 'page 3 is missing'),
         ('1,2,3,3', 'only once'),
         ('1,2,4', 'no page 4'),

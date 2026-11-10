@@ -114,7 +114,7 @@ def test_wrong_request(client, three, tool, names, options, message):
 def test_error_has_no_path(client):
     r = post(client, 'rotate', [('bill.pdf', b'%PDF-1.4 cut')])
     assert r.status_code == 400
-    assert answer(r)['error'].startswith('cant read bill.pdf')
+    assert answer(r)['error'].startswith('can not read bill.pdf')
 
 
 @pytest.mark.parametrize(

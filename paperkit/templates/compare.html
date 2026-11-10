@@ -5,7 +5,7 @@
   {% for label in ['Old file', 'New file'] %}
   <div class="files">
     <input type="file" name="files" id="file-{{ loop.index }}" accept=".pdf">
-    <label for="file-{{ loop.index }}">{{ icon(tool.icon) }}<strong>{{ label }}</strong> <span>choose or drop it here</span></label>
+    <label for="file-{{ loop.index }}"><strong>{{ label }}</strong> <span>choose or drop it here</span></label>
   </div>
   {% endfor %}
 </div>

@@ -67,7 +67,7 @@ def ocr(name: str, output: str, language: str = 'eng', progress: Progress | None
     if not ocr_languages():
         raise ValueError('tesseract is not installed on this server')
     if language not in ocr_languages():
-        raise ValueError(f'this server cant read the language {language}')
+        raise ValueError(f'this server can not read the language {language}')
     pages = len(open_pdf(name).pages)
     folder = os.path.dirname(os.path.abspath(name))
     text_file = output + '.txt'

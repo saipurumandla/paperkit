@@ -32,7 +32,7 @@ def load_key(data: bytes, password: str) -> signers.SimpleSigner:
     try:
         key, certificate, others = pkcs12.load_key_and_certificates(data, password.encode() or None)
     except (ValueError, TypeError):
-        raise ValueError('cant open the key file, wrong password or not a .p12 or .pfx file')
+        raise ValueError('can not open the key file, wrong password or not a .p12 or .pfx file')
     if key is None or certificate is None:
         raise ValueError('the key file needs a private key and its certificate')
     der = serialization.Encoding.DER
@@ -76,7 +76,7 @@ def open_picture(data: bytes, turn: int) -> Image.Image:
         return image.convert('RGBA').rotate(turn, expand=True)
     except Exception:
         # pillow can raise anything on a broken picture
-        raise ValueError('cant read the picture of the signature, use a small png or jpg')
+        raise ValueError('can not read the picture of the signature, use a small png or jpg')
 
 
 def find_place(pdf: pikepdf.Pdf, text: str) -> tuple[int, Box, int]:

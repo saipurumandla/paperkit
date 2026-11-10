@@ -18,7 +18,7 @@ export function readPages(text, total) {
   text.split(',').map(part => part.trim()).forEach(part => {
     const match = part.match(/^(\d+)(?:\s*-\s*(\d+))?$/);
     if (!match) {
-      throw new Problem(`cant read pages "${text}", use for example 1,4-6`);
+      throw new Problem(`can not read pages "${text}", use for example 1,4-6`);
     }
     const first = Number(match[1]);
     const last = Number(match[2] || match[1]);

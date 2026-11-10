@@ -1,15 +1,16 @@
 :root {
   color-scheme: dark;
-  --ink: #ece8de;
-  --gray: #aca79b;
-  --sheet: #262421;
-  --desk: #191816;
-  --line: #45423c;
-  --edge: #8f8b80;
-  --open: #3d3210;
-  --light: #453915;
-  --pale: #3b3320;
+  --ink: #e9ebec;
+  --gray: #a5abb0;
+  --sheet: #202325;
+  --desk: #151718;
+  --line: #373c40;
+  --edge: #7f868c;
+  --light: #2c3134;
+  --pale: #2a2e31;
   --bad: #ff9d8f;
+  --hover: #c5cacd;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
 .theme .sun {

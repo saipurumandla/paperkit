@@ -14,7 +14,7 @@ def web_page_to_pdf(url: str, output: str) -> None:
     try:
         result = fetch(url)
     except Exception:
-        raise ValueError(f'cant open {url}')
+        raise ValueError(f'can not open {url}')
     if result['mime_type'] not in ('text/html', 'application/xhtml+xml'):
         raise ValueError(f'{url} is not a web page')
     page = HTML(
@@ -29,4 +29,4 @@ def web_page_to_pdf(url: str, output: str) -> None:
         raise
     except Exception:
         # weasyprint give up on some big pages with an assert
-        raise ValueError(f'cant make a pdf of {url}, the page is too complex')
+        raise ValueError(f'can not make a pdf of {url}, the page is too complex')

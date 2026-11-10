@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "icon.html" import icon %}
 {% block title %}{{ tool.title }}{% endblock %}
-{% block tab %}<h1>{{ icon(tool.icon) }}{{ tool.title }}</h1>{% endblock %}
+{% block tab %}<h1>{{ tool.title }}</h1>{% endblock %}
 {% block page %}
 <form class="work" method="post" enctype="multipart/form-data">
   <div class="desk">
@@ -10,7 +10,7 @@
       <p id="chosen" aria-live="polite"></p>
       <div class="files">
         <input type="file" name="files" id="files" accept="{% block accept %}.pdf{% endblock %}" {% block multiple %}{% endblock %} {% block count %}data-count{% endblock %}>
-        <label for="files">{{ icon(tool.icon) }}<strong>{% block label %}Choose a pdf file{% endblock %}</strong> <span>or drop {% block it %}it{% endblock %} here</span></label>
+        <label for="files"><strong>{% block label %}Choose a pdf file{% endblock %}</strong> <span>or drop {% block it %}it{% endblock %} here</span></label>
       </div>
       {% if tool.here %}
       <p class="where" id="here" hidden>{{ icon('monitor') }} Stays on your device, your browser does the work.</p>

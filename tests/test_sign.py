@@ -192,7 +192,7 @@ def test_picture_breaks_no_signature(tmpdir, letter, key):
     'picture,place,error',
     [
         (b'', '', 'draw your signature'),
-        (b'GIF89a', '1,1,1,9,9', 'cant read the picture'),
+        (b'GIF89a', '1,1,1,9,9', 'can not read the picture'),
         (signature_picture(), '', 'where'),
         (signature_picture(), '1,1,1,9,9;2,1,1,9,9', 'one place'),
         (signature_picture(), '5,1,1,9,9', 'no page'),

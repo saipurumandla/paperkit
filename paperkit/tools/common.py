@@ -23,7 +23,7 @@ def parse_pages(text: str, total: int) -> set[int]:
             first = int(start)
             last = int(end) if dash else first
         except ValueError:
-            raise ValueError(f'cant read pages "{text}", use for example 1,4-6')
+            raise ValueError(f'can not read pages "{text}", use for example 1,4-6')
         if first > last:
             raise ValueError(f'"{part.strip()}" is backwards')
         if first < 1 or last > total:
@@ -37,7 +37,7 @@ class NothingToDo(ValueError):
 
 
 def damaged(name: str) -> ValueError:
-    return ValueError(f'cant read {os.path.basename(name)}, the file is damaged')
+    return ValueError(f'can not read {os.path.basename(name)}, the file is damaged')
 
 
 def check_header(name: str) -> None:
@@ -73,7 +73,7 @@ def save(writer: PdfWriter, output: str) -> None:
         raise
     except Exception:
         os.remove(output)
-        raise ValueError('cant save the result, a page is damaged')
+        raise ValueError('can not save the result, a page is damaged')
 
 
 @contextmanager

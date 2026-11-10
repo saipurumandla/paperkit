@@ -15,7 +15,7 @@ async def read_form(request: Request):
     try:
         form = await request.form()
     except (KeyError, TypeError, ValueError):
-        raise HTTPException(400, 'cant read this upload, it is broken')
+        raise HTTPException(400, 'can not read this upload, it is broken')
     uploads, fields, files = [], {}, {}
     for name, value in form.multi_items():
         if not isinstance(value, UploadFile):
