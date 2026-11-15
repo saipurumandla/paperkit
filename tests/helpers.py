@@ -1,8 +1,15 @@
 import re
+import socket
 
 import pikepdf
 from pypdf import PdfReader
 from reportlab.pdfgen import canvas
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(('127.0.0.1', 0))
+        return s.getsockname()[1]
 
 
 def make_pdf(path, widths):

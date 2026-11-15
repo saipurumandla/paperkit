@@ -34,6 +34,20 @@ jobs:
             tesseract-ocr tesseract-ocr-deu
       - run: uv run --locked pytest
 
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+      - name: Install programs
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            redis-server poppler-utils qpdf libpango-1.0-0 libpangoft2-1.0-0
+      - run: uv run --locked --group browser playwright install --with-deps chromium
+      - run: uv run --locked --group browser pytest tests/browser
+
   docker:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

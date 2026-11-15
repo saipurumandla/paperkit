@@ -1,5 +1,4 @@
 import shutil
-import socket
 import subprocess
 import tempfile
 import time
@@ -8,6 +7,7 @@ import fake_model
 import pytest
 import redis
 from fastapi.testclient import TestClient
+from helpers import free_port
 
 from paperkit import jobs, settings
 from paperkit.app import app
@@ -30,9 +30,7 @@ def client(folder):
 def redis_server():
     if not shutil.which('redis-server'):
         pytest.skip('redis-server is not installed')
-    with socket.socket() as s:
-        s.bind(('127.0.0.1', 0))
-        port = s.getsockname()[1]
+    port = free_port()
     server = subprocess.Popen(
         ['redis-server', '--port', str(port), '--save', '', '--bind', '127.0.0.1'],
         stdout=subprocess.DEVNULL,

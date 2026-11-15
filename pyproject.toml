@@ -46,6 +46,9 @@ dev = [
     "pytest>=8.4.2",
     "ruff>=0.14.4",
 ]
+browser = [
+    "pytest-playwright>=0.10.0",
+]
 
 [project.scripts]
 paperkit = "paperkit.__main__:main"
@@ -60,6 +63,8 @@ paperkit = ["templates/*.html", "static/**/*"]
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+# these need a browser, run them with pytest tests/browser
+norecursedirs = ["browser"]
 
 [tool.ruff]
 line-length = 100

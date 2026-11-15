@@ -418,3 +418,8 @@ The input file is never changed.
 
     uv run pytest
     uv run ruff check . && uv run ruff format --check .
+
+The main tools are also tried in a real browser:
+
+    uv run --group browser playwright install chromium
+    uv run --group browser pytest tests/browser
