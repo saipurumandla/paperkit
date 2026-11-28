@@ -8,7 +8,8 @@ hour or two.
     git clone <this repo> && cd paperkit
     docker compose up -d
 
-Then open http://localhost:8000.
+Then open http://localhost:8000, choose a tool and a file, and press the button. The first build
+downloads a lot, the image has a bit more than 2 GB.
 
 ## Tools
 
@@ -180,6 +181,9 @@ Suggest private text makes a list of accounts, cards, email addresses and phone 
 covers nothing alone, you pick from the list or on the page. The model misses things, so read the
 pages yourself.
 
+When a box touches a tight line above or below it, letters of this line go too, so look at the lines
+around a box in the result.
+
 It can not know what you forgot. The length of a box also tells something, and the same name
 can be on another page. Read the result before you send it.
 
@@ -342,40 +346,51 @@ file or an option, 429 means too many requests, `Retry-After` has the seconds to
 | remove | pages |  |
 | reorder | order |  |
 | crop | top=0, right=0, bottom=0, left=0, pages |  |
-| ocr | language=eng | yes |
+| ocr | language=eng, reader=tesseract | yes |
 | straighten |  | yes |
 | blank |  | yes |
 | compress | level=normal | yes |
 | images-to-pdf | paper |  |
 | office |  | yes |
 | web-page | url | yes |
+| pdf-to-word | pages | yes |
+| markdown | pages | yes |
+| tables | pages, borders=lines | yes |
 | pdf-to-jpg | dpi=150, pages | yes |
 | extract-images |  | yes |
-| pdf-to-word | pages | yes |
-| tables | pages, borders=lines | yes |
 | compare | look_at=text | yes |
+| pdfa |  | yes |
+| signatures |  | yes |
+| accessibility |  | yes |
+| title | title, language |  |
 | summary | length=short, pages | yes |
 | ask | question, pages | yes |
 | translate | language=english, pages | yes |
+| invoices |  | yes |
 | fill | values |  |
+| flatten | what=all |  |
 | watermark | text, place=across, opacity=30 |  |
 | page-numbers | place=bottom, style=number, first=1, from_page=1 |  |
 | bates | prefix, first=1, digits=6, place=bottom right |  |
 | password | password |  |
+| sign | place, password, reason |  |
 | unlock | password |  |
 | hidden-data |  |  |
 | redact | boxes, find, text |  |
-| sign | place, password, reason |  |
 | repair |  | yes |
 
 Pages are written like `1,4-6`, boxes like `1,20,30,50,8;2,20,30,50,8` with page, left, top, width
 and height in mm. For redact `find=email,phone,iban,card` covers all of them without a question, `find=text`
 looks for `text`. The values of fill are json, like `{"name": "Anna", "agree": true}`, for radio buttons
 the name of the choice. Sign takes two more files, `-F key=@me.p12` and `-F picture=@signature.png`,
-the place of the picture is written like a box. Merge, bates and images-to-pdf take many files,
-web-page takes none. Compare takes two, the old one first.
+the place of the picture is written like a box. Merge, bates, images-to-pdf and invoices take many
+files, web-page takes none. Compare takes two, the old one first.
 
-PyMuPDF and Ghostscript are under the AGPL, think of it if you build something on top.
+For ocr `reader=model` takes the vision model. Flatten takes `what=form` for the fields or `what=notes`
+for notes and marks. Title needs a title or a language, written like `en` or `de-CH`.
+
+PyMuPDF and Ghostscript are under the AGPL, think of it if you build something on top. The fonts of the
+pages are Atkinson Hyperlegible Next and Literata, both under the Open Font License.
 
 ## Mcp server
 
