@@ -141,9 +141,12 @@ summary and ask find it, but you can not mark a word at its place. It can also w
 is not there and it sounds right, so check names and numbers.
 
 Both were compared on [45 real scans](eval/README.md). The model made less mistakes with typed paper
-(4.7% wrong words, tesseract 16.8%), handwriting (21.1%, tesseract can not read it) and old books. It
-made more with old German letters (46.2%, tesseract 12.6%) and with tables of numbers. So tesseract
-stays the default.
+(4.6% wrong words, tesseract 16.8%), handwriting (22.5%, tesseract can not read it) and old books. It
+made more with old German letters (26.3%, tesseract 12.6%), and in tables it writes wrong numbers that look
+right. So tesseract stays the default.
+
+With a graphics card a page takes about 4 seconds. On a processor with 24 threads it was one and a half to three
+minutes, and a page full of numbers was stopped after 5 minutes. `PAPERKIT_MODEL_SECONDS` gives it more time.
 
 ## Tables and compare
 

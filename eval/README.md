@@ -114,3 +114,40 @@ A page that the model does not finish counts as a page without words. Wrong word
 - Unlimited-OCR-2 does not run in Ollama yet, its kind of model is unknown there.
 
 Digests: glm-ocr 89d735dd9c07, qwen3.8:27b-q8_0 8f5fb6b71ea0, text model of PaddleOCR-VL 5d41408e48c7.
+
+## Bigger pictures, 2026-12-02
+
+Until now the longer side of a page had 1600 pixels for the model, now it has 2400. Same pages, same
+Ollama 0.40.13 and digests as above, qwen3-vl:8b-instruct is 70e58e37beb1. The size was chosen on these 45
+pages, so this is not a blind test. Wrong words:
+
+| pages | glm-ocr, 1600 | glm-ocr, 2400 | qwen3-vl, 2400 |
+| --- | --- | --- | --- |
+| 13 printed | 3.4% | 3.5% | 5.0% |
+| 11 typed | 4.7% | 4.6% | 4.2% |
+| 14 handwritten | 21.1% | 22.5% | 23.9% |
+| 2 tables | 64.6% | 41.1% | 36.5% |
+| 5 in old German letters | 46.2% | 26.3% | 3.8% |
+| all 45 | 29.8% | 19.5% | 10.7% |
+| not finished | 2 | 0 | 0 |
+| found words, all 45 | 73.8% | 87.9% | 93.6% |
+| seconds for a page | 3.9 | 4.3 | 11.4 |
+
+- It helps with small letters and full pages. Handwriting got a bit worse, normal print is the same.
+- Without a graphics card it is slower. On 24 threads a typed page took 88 seconds (45 before) and a full page in
+  old German letters 175 (111 before). The table print-5 was stopped after 300 seconds with both sizes.
+- Tesseract is still better than glm-ocr with old German letters. Qwen3-vl is better than both there.
+
+### Tables of numbers
+
+Glm-ocr also has the prompt "Table Recognition:", it gives an html table. It was tried on the 2 tables with
+2400 pixels. 97% of the numbers were somewhere in the answer, but many cells were wrong:
+
+- print-5 is a table of tangents, so every cell can be calculated. 89 of 732 cells were wrong. Most of them had
+  1.61200 for .61200 or 64240 for .64240. All rows had the right length, so nothing shows the mistake.
+- On print-4 about every 25th cell was compared with the picture by eye. 4 of 41 were wrong, parts of some rows were one
+  column too far to the right and some numbers were missing.
+
+So this is not in the app, and pdf to excel does not read scans with a model. PaddleOCR-VL-1.8 repeated itself on both
+pages with the same prompt, also when it got only the table. The reason is not known, so this says something
+about this setup and not about its full program.

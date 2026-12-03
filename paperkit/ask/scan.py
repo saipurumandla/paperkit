@@ -7,7 +7,7 @@ from paperkit.ask.client import check_model, read_picture
 from paperkit.tools.common import NothingToDo, Progress, check_output, damaged, open_pdf
 
 # pixels of the longer side, small letters need them
-SIZE = 1600
+SIZE = 2400
 LINE = 1.3
 INVISIBLE = 3
 
